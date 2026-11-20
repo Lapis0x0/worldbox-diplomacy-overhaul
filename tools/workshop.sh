@@ -4,6 +4,8 @@
 #   tools/workshop.sh          外交大修
 #   tools/workshop.sh perf     性能大修。packages/performance-overhaul/workshop_id 为空时新建物品（设为私密），
 #                              把新 ID 写进这个文件，提交它
+#   加 --cover                 只换封面（仓库里的 preview.png），不上传文件、不加更新说明。
+#                              发版之间换封面用这个：整包重推会把还没发版的代码顶着旧版本号推给订阅者
 # Steam 账号名放在 bin/steam_user；登录状态由 SteamCMD 缓存，第一次要在终端里手动登录：
 #   HOME=~/.steamcmd steamcmd +login <账号名> +quit
 # macOS 上 SteamCMD 默认和 Steam 客户端共用 ~/Library/Application Support/Steam，
@@ -14,7 +16,15 @@ cd "$(dirname "$0")/.."
 fail() { echo "✗ $*" >&2; exit 1; }
 
 app_id=1206560          # WorldBox
-case "${1:-}" in
+target=""
+cover_only=""
+for arg in "$@"; do
+  case "$arg" in
+    --cover) cover_only=1 ;;
+    *) target="$arg" ;;
+  esac
+done
+case "$target" in
   "")
     item_id=3817246294  # 外交大修
     mod_dir=.
@@ -32,7 +42,7 @@ case "${1:-}" in
     folder=PerformanceOverhaul
     title="Performance Overhaul 性能大修"
     ;;
-  *) fail "用法：tools/workshop.sh [perf]" ;;
+  *) fail "用法：tools/workshop.sh [perf] [--cover]" ;;
 esac
 
 command -v steamcmd >/dev/null || fail "没装 SteamCMD：brew install --cask steamcmd"
@@ -40,6 +50,20 @@ command -v steamcmd >/dev/null || fail "没装 SteamCMD：brew install --cask st
 user=$(tr -d '[:space:]' < bin/steam_user)
 steam_home="$HOME/.steamcmd"
 mkdir -p "$steam_home"
+
+if [ -n "$cover_only" ]; then
+  [ -n "$item_id" ] || fail "还没有创意工坊物品"
+  preview="$(cd "$mod_dir" && pwd)/preview.png"
+  [ -f "$preview" ] || fail "没有 $preview"
+  stage="$(mktemp -d)"
+  trap 'rm -rf "$stage"' EXIT
+  printf '"workshopitem"\n{\n\t"appid"\t"%s"\n\t"publishedfileid"\t"%s"\n\t"previewfile"\t"%s"\n}\n' "$app_id" "$item_id" "$preview" > "$stage/item.vdf"
+  log="$stage/steamcmd.log"
+  HOME="$steam_home" steamcmd +@NoPromptForPassword 1 +login "$user" +workshop_build_item "$stage/item.vdf" +quit 2>&1 | tee "$log" | grep -E "Uploading|Success|ERROR|FAILED|Failed|failed" || true
+  grep -q "Success" "$log" || { tail -20 "$log" >&2; fail "上传没成功"; }
+  echo "✓ 已换封面：https://steamcommunity.com/sharedfiles/filedetails/?id=$item_id"
+  exit 0
+fi
 
 version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' "$mod_dir/mod.json")
 notes=$(tools/release-notes.sh "$version" "$changelog")
