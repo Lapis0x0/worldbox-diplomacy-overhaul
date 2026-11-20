@@ -106,9 +106,7 @@ namespace DiplomacyOverhaul
         static void Create()
         {
             float h = Height();
-            _window = WindowCreator.CreateEmptyWindow(WindowId, "vd_settings");
-            // 新建的窗口会先播一段收起动画，动画没完原版不接受打开窗口，直接放完
-            ScrollWindow.finishAnimations();
+            _window = UiKit.CreateEmptyWindow(WindowId, "vd_settings");
             Transform background = _window.transform.Find("Background");
             background.Find("Scroll View")?.gameObject.SetActive(false);
             background.GetComponent<RectTransform>().sizeDelta = new Vector2(W, h);

@@ -147,9 +147,7 @@ namespace DiplomacyOverhaul
         {
             if (window != null) return false;
             _shift = 0f;
-            window = WindowCreator.CreateEmptyWindow(id, id);
-            // 新建的窗口会先播一段收起动画，动画没完原版不接受打开窗口，直接放完
-            ScrollWindow.finishAnimations();
+            window = UiKit.CreateEmptyWindow(id, id);
             Transform background = window.transform.Find("Background");
             background.Find("Scroll View")?.gameObject.SetActive(false);
             RectTransform bg = background.GetComponent<RectTransform>();

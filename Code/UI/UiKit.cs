@@ -23,6 +23,27 @@ namespace DiplomacyOverhaul
 
         public static string Tag(Color pColor) => "#" + ColorUtility.ToHtmlStringRGB(pColor);
 
+        // 建一个空窗口，照原版建窗口的路子（ScrollWindow.checkWindowExist）。不用 NML 的 WindowCreator：
+        // 它建完会走原版的收起，而原版收起任何窗口都会清掉「当前窗口」的记录，正开着的窗口从此切不走。
+        // 这里建好直接藏起来，等 showWindow 正式打开
+        public static ScrollWindow CreateEmptyWindow(string pId, string pTitleKey)
+        {
+            if (ScrollWindow._all_windows.TryGetValue(pId, out ScrollWindow existing) && existing != null) return existing;
+            ScrollWindow window = UnityEngine.Object.Instantiate(Resources.Load<ScrollWindow>("windows/empty"), CanvasMain.instance.transformWindows);
+            window.screen_id = pId;
+            window.name = pId;
+            LocalizedText title = window.titleText.GetComponent<LocalizedText>();
+            title.key = pTitleKey;
+            if (!title.autoField) LocalizedTextManager.addTextField(title);
+            ScrollWindow._all_windows[pId] = window;
+            // 原版的返回按钮按窗口 id 查这条资源
+            if (!AssetManager.window_library.dict.ContainsKey(pId))
+                AssetManager.window_library.add(new WindowAsset { id = pId, icon_path = "iconAye" });
+            window.create();
+            window.gameObject.SetActive(false);
+            return window;
+        }
+
         public static RectTransform Box(Transform pParent, float pX, float pY, float pW, float pH, string pName = "box")
         {
             var go = new GameObject(pName, typeof(RectTransform));
