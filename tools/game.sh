@@ -14,8 +14,36 @@ stop() {
   pkill -KILL -f "$proc" || true
 }
 
+# 当前前台应用的 bundle id
+front() { lsappinfo info -only bundleid "$(lsappinfo front)" 2>/dev/null | grep -o 'bundleID="[^"]*"' | cut -d'"' -f2 || true; }
+
+# 游戏全屏会独占一个桌面空间，启动时系统会切过去。启动期间（和就绪后几秒）每 0.3 秒看一眼，
+# 游戏或 Steam 抢到前台就把原来的应用切回来；游戏在后台照常运行
+give_back() {
+  local prev="$1" until=$(( $(date +%s) + 400 ))
+  case "$prev" in ""|com.mkarpenko.worldbox|com.valvesoftware.steam) return 0 ;; esac
+  while [ "$(date +%s)" -lt "$until" ] && [ ! -f "$2" ]; do
+    case "$(front)" in com.mkarpenko.worldbox|com.valvesoftware.steam) open -b "$prev" ;; esac
+    sleep 0.3
+  done
+  for _ in $(seq 20); do
+    case "$(front)" in com.mkarpenko.worldbox|com.valvesoftware.steam) open -b "$prev" ;; esac
+    sleep 0.3
+  done
+  rm -f "$2"
+}
+
 start() {
   running && { echo "游戏已在运行"; return 0; }
+  local flag rc=0; flag=$(mktemp -u "${TMPDIR:-/tmp}/wb_started.XXXXXX")
+  give_back "$(front)" "$flag" </dev/null >/dev/null 2>&1 &
+  disown
+  launch || rc=$?
+  touch "$flag"
+  return "$rc"
+}
+
+launch() {
   local t0; t0=$(date +%s)
   open "steam://rungameid/1206560"
   for _ in $(seq 180); do

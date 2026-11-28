@@ -74,6 +74,9 @@ namespace DiplomacyOverhaul.Perf
     //   arms [数量] | arms run | arms storage <国家>   城市最多的几个国家的军械制式、禁军装备分布；run 立即结算一次军械；storage 列出一个国家每座城的兵和仓库装备
     //   bench stress <附庸数>      城市最多的国家把最小的几个国家收为附庸、吞并其余所有国家，造一个大帝国（tools/perf-check.sh 用）
     //   bench realms <国家数>      测议会用：城市最多的几个国家留下，其余国家的城并入首都最近的那个；关掉叛乱和外交（停战）
+    //   bench battle <每边人数>     两个最大的国家开战，在两国之间的平地造一道带缺口的山脊，两边各放一批拿弓的战士（测远程视线类模组）
+    //   watch <标签> <游戏秒>       统计 bench battle 放下的兵：存活、射箭和命中、隔山射出的箭、各状态（射击/射程内被挡/接近中/没目标/卡住）占比、
+    //                           翻过山脊的、扎堆的、忽略名单长度，写一行 @watch（见 BattleDev.cs）
     //   bench run                 直接调用议会、好感、各定期结算系统等重函数计时，每项一行 @bench <名字> <毫秒>
     //   bench arrow [stale|restore|null]   射一支箭，把它记下的国家换成已销毁的国家，检查弹道兜底（变体见 BenchDev.Arrow）
     //   safety [fail <系统> [次数] | reset | throw on|off | throw kingdom on|off]   各系统熔断状态；fail 模拟某个系统的补丁出错，reset 全部恢复；
@@ -84,6 +87,7 @@ namespace DiplomacyOverhaul.Perf
     //   check                    巡检对象之间的关系（附庸、城市、单位、军队、弹道、战争指向的国家都还在），每条违规一行 @violation（tools/soak.sh 用）
     //   year                     写一行 @year <当前年份>
     //   sprites <资源目录> [关键词]  列出目录下的贴图名、所在纹理、尺寸和九宫格边距
+    //   field <类型.字段> [值]     读或改任意已加载程序集里的静态字段（测其他模组用），如 field mountain_barrier.barrier_bench.mode 1
     //   end <token>              写一行 @done <token>，脚本据此判断结束
     //   一批命令执行期间世界保持运行（玩家暂停了会自动恢复，结果里记一行 @note），跑完自动暂停；
     //   批里写了 pause on|off 就照最后一次写的
@@ -112,11 +116,13 @@ namespace DiplomacyOverhaul.Perf
             _blocker = null;
             _ready = false;
             Measure.Abort();
+            BattleDev.Abort();
         }
 
         public static void Stop()
         {
             Measure.Abort();
+            BattleDev.Abort();
             Enabled = false;
         }
 
@@ -173,6 +179,7 @@ namespace DiplomacyOverhaul.Perf
             }
             Measure.Tick();
             HudDev.Tick();
+            BattleDev.Tick();
             _poll += Time.unscaledDeltaTime;
             if (_poll >= 0.5f)
             {
@@ -309,6 +316,10 @@ namespace DiplomacyOverhaul.Perf
                     _blocker = () => !Measure.Running;
                     break;
                 case "hudspam": HudDev.Start(F(a[1]), F(a[2])); break;
+                case "watch":
+                    BattleDev.Begin(a[1], F(a[2]));
+                    _blocker = () => !BattleDev.Running;
+                    break;
                 case "shot":
                     string shots = Path.Combine(_dir, "shots");
                     Directory.CreateDirectory(shots);
@@ -488,6 +499,16 @@ namespace DiplomacyOverhaul.Perf
                     else if (a.Length > 2 && a[1] == "throw") Dev_ThrowInCity.On = a[2] == "on";
                     Log("  " + string.Join(" ", Enum.GetValues(typeof(Sys)).Cast<Sys>().Select(s => s + "=" + (Safety.On(s) ? "on" : "off"))));
                     break;
+                case "field":
+                {
+                    int dot = a[1].LastIndexOf('.');
+                    Type type = AccessTools.TypeByName(a[1].Substring(0, dot));
+                    var field = type == null ? null : AccessTools.Field(type, a[1].Substring(dot + 1));
+                    if (field == null || !field.IsStatic) { Log("! no static field " + a[1]); break; }
+                    if (a.Length > 2) field.SetValue(null, Convert.ChangeType(a[2], field.FieldType, CultureInfo.InvariantCulture));
+                    Log($"  {a[1]} = {field.GetValue(null)}");
+                    break;
+                }
                 case "end":
                     if (_resumed > 0) Log($"@note 执行期间游戏被暂停了 {_resumed} 次，已自动恢复");
                     if (_queue.Count == 0)
