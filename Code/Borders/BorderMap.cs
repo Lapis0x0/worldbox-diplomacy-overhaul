@@ -61,6 +61,8 @@ namespace DiplomacyOverhaul.Borders
         static readonly Color32 FrontRed = new Color32(226, 64, 52, 255);
 
         public static bool Enabled = true;
+        // 开发命令 borders lift off：截图时不画悬停、外交高亮
+        public static bool NoLift;
 
         // 开发命令 borders stats 读：每次上色的耗时、整张重画的耗时、重算几何的块数
         public static int Builds, Calls;
@@ -448,16 +450,12 @@ namespace DiplomacyOverhaul.Borders
                         // 墨线：深色，带一点本方的颜色
                         ink = Color32.Lerp(InkDark, edge, 0.1f);
                         ink.a = edge.a;
-                        inner = Color32.Lerp(InkDark, edge, 0.12f);
-                        inner.a = (byte)(edge.a * 0.93f);
                     }
                     else
                     {
                         // 底色暗到压住深色墨线：用提亮的本色
                         ink = Color32.Lerp(tone, InkLight, 0.45f);
                         ink.a = (byte)(edge.a * 0.85f);
-                        inner = ink;
-                        inner.a = (byte)(edge.a * 0.7f);
                     }
                     if (clear)
                     {
@@ -465,13 +463,20 @@ namespace DiplomacyOverhaul.Borders
                         ink = Color32.Lerp(edge, InkDark, 0.3f);
                         ink.a = edge.a;
                         inner = ink;
-                        inner.a = (byte)(edge.a * 0.8f);
+                        inner.a = (byte)(edge.a * 0.6f);
                     }
                     // 内侧浅带带出原版描边色（附庸的描边是宗主色）
                     rim = Color32.Lerp(tone, edge, 0.5f);
                     rim.a = (byte)Math.Min(edge.a, fill.a + (cities ? 80 : 60));
                     // 悬停、外交神力选中的一方提亮，敌国泛红（原版是按块叠方片）
-                    if (_lift[m] != LiftNone) fill = Lift(fill, _lift[m] == LiftSelf ? _liftColor : _enemyColor, clear);
+                    if (_lift[m] != LiftNone && !NoLift) fill = Lift(fill, _lift[m] == LiftSelf ? _liftColor : _enemyColor, clear);
+                    // 省界：按（提亮之后的）填充取对比色，亮的压暗一半，暗的提亮三成，比国界淡、不带浅带
+                    if (!clear)
+                    {
+                        bool bright = fill.r * 0.2126f + fill.g * 0.7152f + fill.b * 0.0722f >= 40f;
+                        inner = bright ? Color32.Lerp(fill, InkDark, 0.5f) : Color32.Lerp(fill, InkLight, 0.3f);
+                        inner.a = (byte)(edge.a * (bright ? 1f : 0.85f));
+                    }
                 }
                 // 颜色键变了（如附庸并成行省）：和邻居之间是实线还是虚线要重判
                 _keyChanged[m] = key != _key[m];
@@ -525,6 +530,31 @@ namespace DiplomacyOverhaul.Borders
         static bool _enemies;
         static float _liftAt;
         static Color32 _liftColor = new Color32(255, 255, 255, 255), _enemyColor = new Color32(255, 40, 40, 255);
+
+        // 开发命令 borders probe：一行格子的显示归属、边的种类、贴图颜色，只列变化处
+        public static IEnumerable<string> Probe(int pX, int pY, int pLength)
+        {
+            string last = null;
+            for (int x = pX; x < pX + pLength && x < _w; x++)
+            {
+                int t = x + pY * _w;
+                int m = MetaAt(t);
+                string line = $"meta={(m == 0 ? "-" : _metas[m]?.name)} edge={_edge[t]} px={_calc.pixels[t]}";
+                if (line == last) continue;
+                last = line;
+                yield return $"  x={x} {line}";
+            }
+        }
+
+        public static string EdgeCounts
+        {
+            get
+            {
+                var n = new int[4];
+                foreach (byte e in _edge) n[e]++;
+                return $"inner={n[EdgeInner]} outer={n[EdgeOuter]} front={n[EdgeFront]}";
+            }
+        }
 
         public static string HoverName => _hover > 0 && _hover < _metas.Count ? _metas[_hover]?.name + " focus=" + _focus?.name : "-";
 
@@ -677,7 +707,6 @@ namespace DiplomacyOverhaul.Borders
         {
             Color32[] pixels = _calc.pixels;
             int x0 = pZone % _zonesX * BorderGeometry.ZoneSize, y0 = pZone / _zonesX * BorderGeometry.ZoneSize;
-            bool cities = CityLayer;
             bool changed = false;
             for (int y = y0; y < y0 + BorderGeometry.ZoneSize && y < _h; y++)
             for (int x = x0; x < x0 + BorderGeometry.ZoneSize && x < _w; x++)
@@ -695,12 +724,8 @@ namespace DiplomacyOverhaul.Borders
                             color.a = _ink[m].a;
                         }
                         else if (edge == EdgeOuter) color = _ink[m];
-                        else if (edge == EdgeInner)
-                        {
-                            // 同国城界：虚线
-                            bool dash = cities ? (x + y) % 5 < 3 : ((x + y) & 2) == 0;
-                            color = dash ? _inner[m] : _rim[m];
-                        }
+                        // 省界：一格实线，不带浅带
+                        else if (edge == EdgeInner) color = _inner[m];
                         else if (NextToOuter(m, x, y, t)) color = _rim[m];
                         else color = _fill[m];
                     }

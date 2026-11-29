@@ -5,7 +5,7 @@ A vassal is a kingdom that is subordinate to another kingdom, its overlord. A va
 ## Overlords and Vassals
 
 - A vassal's kingdom window has an "Overlord" row, and its subtitle reads "Duchy · overlord name". An overlord's kingdom window gets a "Vassals" row below Diplomacy, ordered from highest to lowest Integration. Hover over a banner to see the Integration, opinion of the overlord, and last year's tribute.
-- On the map, a vassal's border is tinted with the overlord's color. A province is filled with the overlord's color too, separated from the overlord by a dashed line.
+- On the map, a vassal's border is tinted with the overlord's color. A province is filled with the overlord's color too, separated from the overlord by a fainter province line.
 - An overlord cannot also be someone's vassal, and a kingdom that has vassals cannot become someone's vassal.
 - When an overlord is destroyed, all its vassals are freed.
 

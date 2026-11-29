@@ -92,7 +92,8 @@ namespace DiplomacyOverhaul.Perf
     //   borders on|off|stats|palette   平滑边界开关；stats 打印上次清零以来每次上色的平均和最大耗时、最近一次整张重画的耗时、重算几何的块数，并清零；
     //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色；sieges 列出正在被攻的城、进攻方、进度和城中心坐标；
     //                           siege <城名> <秒> 挑一个邻国宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）；
-    //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）
+    //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）；
+    //                           lift on|off 截图时关掉悬停、外交高亮；probe <x> <y> <格数> 一行格子的显示归属、边、贴图颜色
     //   end <token>              写一行 @done <token>，脚本据此判断结束
     //   一批命令执行期间世界保持运行（玩家暂停了会自动恢复，结果里记一行 @note），跑完自动暂停；
     //   批里写了 pause on|off 就照最后一次写的
@@ -431,7 +432,7 @@ namespace DiplomacyOverhaul.Perf
                     if (a[1] == "stats")
                     {
                         int calls = Borders.BorderMap.Calls;
-                        Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds} layer={Zones.getMapMetaAsset()?.id} option={Zones.getMapMetaAsset()?.getZoneOptionState()} fluid={Zones.getMapMetaAsset()?.isMetaZoneOptionSelectedFluid()} owned={Borders.BorderMap.Owns(Zones.getMapMetaAsset())} hover={Borders.BorderMap.HoverName} mouse={World.world.getMouseTilePosCachedFrame()?.pos} overUI={World.world.isOverUI()}");
+                        Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds} layer={Zones.getMapMetaAsset()?.id} option={Zones.getMapMetaAsset()?.getZoneOptionState()} fluid={Zones.getMapMetaAsset()?.isMetaZoneOptionSelectedFluid()} owned={Borders.BorderMap.Owns(Zones.getMapMetaAsset())} edges[{Borders.BorderMap.EdgeCounts}] hover={Borders.BorderMap.HoverName} mouse={World.world.getMouseTilePosCachedFrame()?.pos} overUI={World.world.isOverUI()}");
                         Borders.BorderMap.Calls = Borders.BorderMap.Builds = 0;
                         Borders.BorderMap.TotalMs = Borders.BorderMap.MaxMs = 0;
                     }
@@ -441,6 +442,9 @@ namespace DiplomacyOverhaul.Perf
                         float siegeUntil = Time.realtimeSinceStartup + 0.5f;
                         _blocker = () => Time.realtimeSinceStartup >= siegeUntil;
                     }
+                    else if (a[1] == "lift") Borders.BorderMap.NoLift = a[2] == "off";
+                    else if (a[1] == "probe")
+                        foreach (string line in Borders.BorderMap.Probe(int.Parse(a[2]), int.Parse(a[3]), int.Parse(a[4]))) Log(line);
                     else if (a[1] == "annex") Log(SiegeDev.Annex(a[2], a.Length > 3 ? a[3] : null));
                     else if (a[1] == "sieges")
                     {
