@@ -42,7 +42,7 @@ namespace DiplomacyOverhaul.Borders
         static readonly List<IMetaObject> _metas = new List<IMetaObject> { null };
         static readonly Dictionary<IMetaObject, int> _metaOf = new Dictionary<IMetaObject, int>();
         static Color32[] _fill = new Color32[1], _ink = new Color32[1], _inner = new Color32[1], _rim = new Color32[1];
-        static bool[] _metaChanged = new bool[1], _keyChanged = new bool[1], _enemy = new bool[1];
+        static bool[] _metaChanged = new bool[1], _keyChanged = new bool[1], _enemy = new bool[1], _isCity = new bool[1];
         static int[] _key = new int[1];
         static TileZone[] _metaAnchor = new TileZone[1];
 
@@ -74,10 +74,17 @@ namespace DiplomacyOverhaul.Borders
             _option = -1;
         }
 
-        // 原版的城市、国家图层（按城归属那一档）
+        // 原版按城取归属的图层：城、城的国家；国家或城的文化、宗教、语言、王族、（城主或国王的）家族、主体物种。流体档按单位统计，不接手
+        static readonly HashSet<string> CityLayers = new HashSet<string>
+            { "city", "kingdom", "culture", "religion", "language", "clan", "family", "subspecies" };
+        // 模组自己按城取归属的图层（阵营视图、集团视图）：地块 → 图层上的一方，只看地块的城
+        static readonly Dictionary<MetaTypeAsset, MetaZoneGetMetaSimple> _custom = new Dictionary<MetaTypeAsset, MetaZoneGetMetaSimple>();
+
+        public static void Register(MetaTypeAsset pAsset, MetaZoneGetMetaSimple pOf) => _custom[pAsset] = pOf;
+
         static bool Handles(MetaTypeAsset pAsset) =>
-            pAsset != null && pAsset.getZoneOptionState() == 0 && !pAsset.isMetaZoneOptionSelectedFluid() &&
-            (pAsset.map_mode == MetaType.City || pAsset.map_mode == MetaType.Kingdom);
+            pAsset != null && (_custom.ContainsKey(pAsset) ||
+            CityLayers.Contains(pAsset.id) && pAsset.getZoneOptionState() <= 1 && !pAsset.isMetaZoneOptionSelectedFluid());
 
         static bool CityLayer => _layer != null && _layer.map_mode == MetaType.City;
 
@@ -265,10 +272,12 @@ namespace DiplomacyOverhaul.Borders
                 Array.Resize(ref _metaChanged, size);
                 Array.Resize(ref _keyChanged, size);
                 Array.Resize(ref _enemy, size);
+                Array.Resize(ref _isCity, size);
                 Array.Resize(ref _metaAnchor, size);
             }
             _fill[index] = _ink[index] = _inner[index] = _rim[index] = Clear;
             _key[index] = int.MinValue;
+            _isCity[index] = pMeta is City;
             return index;
         }
 
@@ -365,7 +374,7 @@ namespace DiplomacyOverhaul.Borders
         // 城 → 图层上的一方；换了一方的城，它的块连同四周重判边、重涂
         static void Remap()
         {
-            MetaZoneGetMetaSimple getter = AssetManager.meta_type_library.getZoneDelegate(_layer);
+            if (!_custom.TryGetValue(_layer, out MetaZoneGetMetaSimple getter)) getter = AssetManager.meta_type_library.getZoneDelegate(_layer);
             // 各方取颜色时用的地块（原版的选中规则和附庸配色按地块取国家）：每次重新挑
             Array.Clear(_metaAnchor, 0, _metaAnchor.Length);
             for (int slot = 1; slot < _slots.Count; slot++)
@@ -537,6 +546,13 @@ namespace DiplomacyOverhaul.Borders
 
         static Kingdom KingdomOf(IMetaObject pMeta) => pMeta as Kingdom ?? (pMeta as City)?.kingdom;
 
+        // 模组自己的图层的提示、点击：按显示的轮廓换地块（地格）；不接手时原样返回
+        public static TileZone Shown(TileZone pZone, MetaTypeAsset pAsset) =>
+            Owns(pAsset) ? DisplayedZone(World.world.getMouseTilePosCachedFrame()) ?? pZone : pZone;
+
+        public static WorldTile Shown(WorldTile pTile) =>
+            Owns(World.world?.getCachedMapMetaAsset()) ? DisplayedZone(pTile)?.centerTile ?? pTile : pTile;
+
         // 鼠标所在格显示归 A 城、地块却属于 B 城时：A 城离这一格最近的一块地，原版的提示和点击按它取；不用换时返回 null
         public static TileZone DisplayedZone(WorldTile pTile)
         {
@@ -576,7 +592,6 @@ namespace DiplomacyOverhaul.Borders
         static void Edges(int pZone)
         {
             int x0 = pZone % _zonesX * BorderGeometry.ZoneSize, y0 = pZone / _zonesX * BorderGeometry.ZoneSize;
-            bool cities = CityLayer;
             for (int y = y0; y < y0 + BorderGeometry.ZoneSize && y < _h; y++)
             for (int x = x0; x < x0 + BorderGeometry.ZoneSize && x < _w; x++)
             {
@@ -585,16 +600,16 @@ namespace DiplomacyOverhaul.Borders
                 byte edge = EdgeNone;
                 if (c != 0 && c != Water && _slotMeta[c] != 0)
                 {
-                    edge = Classify(c, x + 1 < _w ? t + 1 : -1, cities);
-                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, x > 0 ? t - 1 : -1, cities));
-                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, y + 1 < _h ? t + _w : -1, cities));
-                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, y > 0 ? t - _w : -1, cities));
+                    edge = Classify(c, x + 1 < _w ? t + 1 : -1);
+                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, x > 0 ? t - 1 : -1));
+                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, y + 1 < _h ? t + _w : -1));
+                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, y > 0 ? t - _w : -1));
                 }
                 _edge[t] = edge;
             }
         }
 
-        static byte Classify(int c, int pNeighbor, bool pCities)
+        static byte Classify(int c, int pNeighbor)
         {
             if (pNeighbor < 0) return EdgeNone;
             int n = _tile[pNeighbor];
@@ -602,8 +617,8 @@ namespace DiplomacyOverhaul.Borders
             int nm = n == 0 ? 0 : _slotMeta[n];
             int m = _slotMeta[c];
             if (nm == m) return EdgeNone;
-            // 城市图层上同国的两座城、其他图层上颜色相同的两方（附庸配色把行省涂成宗主色）：同一片版图里的分界
-            bool within = nm != 0 && (pCities ? ReferenceEquals(_slotKingdom[n], _slotKingdom[c]) : _key[nm] == _key[m]);
+            // 同国的两座城（各方就是城本身时）、颜色相同的两方（附庸配色把行省涂成宗主色）：同一片版图里的分界
+            bool within = nm != 0 && (_key[nm] == _key[m] || _isCity[m] && _isCity[nm] && ReferenceEquals(_slotKingdom[n], _slotKingdom[c]));
             if (within) return c < n ? EdgeInner : EdgeNone;
             return EdgeOuter;
         }
@@ -663,7 +678,7 @@ namespace DiplomacyOverhaul.Borders
         [HarmonyPriority(Priority.First)]
         static bool Prefix(ZoneCalculator __instance)
         {
-            if (!Safety.On(Sys.Interface))
+            if (!Safety.On(Sys.Interface) || !Settings.BordersEnabled)
             {
                 BorderMap.Abandon(__instance);
                 return true;

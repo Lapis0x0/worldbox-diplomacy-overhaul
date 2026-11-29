@@ -15,6 +15,20 @@ namespace DiplomacyOverhaul
             a.check_tile_has_meta = HasMeta;
             a.check_cursor_tooltip = Tooltip;
             a.click_action_zone = Click;
+            Borders.BorderMap.Register(a, _campOnZone);
+        }
+
+        // 平滑边界按城取这块地画成哪一方，和 Draw 的规则一致：联盟、宗藩的宗主、或者城自己
+        static readonly MetaZoneGetMetaSimple _campOnZone = CampOnZone;
+
+        static IMetaObject CampOnZone(TileZone pZone)
+        {
+            Kingdom k = KingdomOn(pZone);
+            if (k == null) return null;
+            Kingdom root = Vassals.Root(k);
+            if (root.getAlliance() != null) return pZone.getAllianceOnZone(MetaTypeLibrary.alliance.getZoneOptionState());
+            if (root != k || Vassals.HasVassals(k)) return root;
+            return pZone.city;
         }
 
         static Kingdom KingdomOn(TileZone pZone)
@@ -75,7 +89,7 @@ namespace DiplomacyOverhaul
 
         static bool Tooltip(TileZone pZone, MetaTypeAsset pAsset, int pZoneOption)
         {
-            Kingdom k = KingdomOn(pZone);
+            Kingdom k = KingdomOn(Borders.BorderMap.Shown(pZone, pAsset));
             if (k == null) return false;
             NanoObject faction = Camp.Of(k);
             if (faction is Alliance)
@@ -107,7 +121,7 @@ namespace DiplomacyOverhaul
 
         static bool Click(WorldTile pTile, string pPower)
         {
-            Kingdom k = KingdomOn(pTile?.zone);
+            Kingdom k = KingdomOn(Borders.BorderMap.Shown(pTile)?.zone);
             if (k == null || k.isNeutral()) return false;
             NanoObject faction = Camp.Of(k);
             if (faction is Alliance) MetaTypeLibrary.alliance.selectAndInspect(faction);

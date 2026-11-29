@@ -46,6 +46,7 @@ Open them with the settings button at the far left of the tab. Each system has o
 | Military | Military overhaul | The Guard, national command, orders and box selection, sieges, armament, and pay; when off, armies behave as in vanilla and the army command powers are removed |
 | Display | Government in names | For example, Duchy of Coimbra |
 | | Policy notices | A notice at the top left when a kingdom enacts a policy; when off, it is recorded only in world history |
+| | Smooth borders | Borders on the city, kingdom and other map layers follow the land; when off, the base game's square borders return |
 | Performance | Optimize base game | Does not change outcomes. Raises the frame rate on large maps by about 20%, and can be turned off if something behaves strangely |
 
 All switches are on by default, and "Defaults" turns them all back on.

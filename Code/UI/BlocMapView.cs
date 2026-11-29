@@ -57,6 +57,7 @@ namespace DiplomacyOverhaul
                 check_cursor_tooltip = Tooltip,
                 click_action_zone = Click
             };
+            Borders.BorderMap.Register(_asset, _metaOf);
         }
 
         // 和原版的地图视图开关一样：打开时关掉其他视图
@@ -294,7 +295,7 @@ namespace DiplomacyOverhaul
 
         static bool Tooltip(TileZone pZone, MetaTypeAsset pAsset, int pZoneOption) => Guard("集团视图提示", () =>
         {
-            Entry e = Of(pZone?.city);
+            Entry e = Of(Borders.BorderMap.Shown(pZone, pAsset)?.city);
             if (e == null) return false;
             ShowTip(e);
             return true;
@@ -311,7 +312,7 @@ namespace DiplomacyOverhaul
 
         static bool Click(WorldTile pTile, string pPower) => Guard("集团视图点击", () =>
         {
-            Entry e = Of(pTile?.zone?.city);
+            Entry e = Of(Borders.BorderMap.Shown(pTile)?.zone?.city);
             if (e == null) return false;
             ParliamentWindow.OpenBloc(e.kingdom, e.bloc.Key);
             return true;

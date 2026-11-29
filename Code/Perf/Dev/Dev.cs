@@ -408,7 +408,7 @@ namespace DiplomacyOverhaul.Perf
                     if (a[1] == "stats")
                     {
                         int calls = Borders.BorderMap.Calls;
-                        Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds}");
+                        Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds} layer={Zones.getMapMetaAsset()?.id} option={Zones.getMapMetaAsset()?.getZoneOptionState()} fluid={Zones.getMapMetaAsset()?.isMetaZoneOptionSelectedFluid()} owned={Borders.BorderMap.Owns(Zones.getMapMetaAsset())}");
                         Borders.BorderMap.Calls = Borders.BorderMap.Builds = 0;
                         Borders.BorderMap.TotalMs = Borders.BorderMap.MaxMs = 0;
                     }

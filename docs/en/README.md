@@ -4,7 +4,7 @@ Diplomacy Overhaul gives WorldBox kingdoms internal politics and foreign relatio
 
 ## What you will see after installing
 
-- **Smoother map borders.** On the city and kingdom layers, borders follow the land as curves instead of square blocks. Territory no longer covers water, and borders run along the coast.
+- **Smoother map borders.** On the city, kingdom and other map layers, borders follow the land as curves instead of square blocks. Territory no longer covers water, and borders run along the coast.
 - **Kingdom names include the government.** For example "Duchy of Coimbra" or "Empire of Castile". The kingdom window subtitle shows the government. A vassal adds its overlord's name, and a large kingdom adds its dynasty phase, such as "Empire · Prime".
 - **New kingdom traits.** Government, Dynastic Cycle (Renewal, Prime, Decline, Collapse), and vassal Integration (Resentful, Estranged, Settled, United). Hover over a trait to see the exact numbers.
 - **New tabs on the left of the kingdom window.** Parliament, and Elections & Offices; the treasury page sits above the Interesting People tab.

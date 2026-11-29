@@ -80,5 +80,13 @@
       "IconPath": "ui/Icons/iconMoney",
       "BoolVal": true
     }
+  ],
+  "vd_group_display": [
+    {
+      "Id": "vd_borders_enabled",
+      "Type": "SWITCH",
+      "IconPath": "ui/Icons/iconKingdom",
+      "BoolVal": true
+    }
   ]
 }
