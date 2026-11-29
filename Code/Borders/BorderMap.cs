@@ -42,7 +42,7 @@ namespace DiplomacyOverhaul.Borders
         static readonly List<IMetaObject> _metas = new List<IMetaObject> { null };
         static readonly Dictionary<IMetaObject, int> _metaOf = new Dictionary<IMetaObject, int>();
         static Color32[] _fill = new Color32[1], _ink = new Color32[1], _inner = new Color32[1], _rim = new Color32[1];
-        static bool[] _metaChanged = new bool[1], _keyChanged = new bool[1], _enemy = new bool[1], _isCity = new bool[1];
+        static bool[] _metaChanged = new bool[1], _keyChanged = new bool[1], _isCity = new bool[1];
         static int[] _key = new int[1];
         static TileZone[] _metaAnchor = new TileZone[1];
 
@@ -228,8 +228,9 @@ namespace DiplomacyOverhaul.Borders
             _metas.Add(null);
             _metaOf.Clear();
             Array.Clear(_slotMeta, 0, _slotMeta.Length);
-            Array.Clear(_enemy, 0, _enemy.Length);
+            Array.Clear(_lift, 0, _lift.Length);
             _hover = 0;
+            _liftAt = 0f;
         }
 
         static int SlotOf(City pCity)
@@ -271,7 +272,7 @@ namespace DiplomacyOverhaul.Borders
                 Array.Resize(ref _key, size);
                 Array.Resize(ref _metaChanged, size);
                 Array.Resize(ref _keyChanged, size);
-                Array.Resize(ref _enemy, size);
+                Array.Resize(ref _lift, size);
                 Array.Resize(ref _isCity, size);
                 Array.Resize(ref _metaAnchor, size);
             }
@@ -449,8 +450,8 @@ namespace DiplomacyOverhaul.Borders
                     // 内侧浅带带出原版描边色（附庸的描边是宗主色）
                     rim = Color32.Lerp(tone, edge, 0.5f);
                     rim.a = (byte)Math.Min(edge.a, fill.a + (cities ? 80 : 60));
-                    // 悬停的一方提亮，它的敌国泛红（原版是按块叠方片）
-                    if (m == _hover || _enemy[m]) fill = Lift(fill, m == _hover ? _hoverColor : _enemyColor, clear);
+                    // 悬停、外交神力选中的一方提亮，敌国泛红（原版是按块叠方片）
+                    if (_lift[m] != LiftNone) fill = Lift(fill, _lift[m] == LiftSelf ? _liftColor : _enemyColor, clear);
                 }
                 // 颜色键变了（如附庸并成行省）：和邻居之间是实线还是虚线要重判
                 _keyChanged[m] = key != _key[m];
@@ -495,56 +496,86 @@ namespace DiplomacyOverhaul.Borders
 
         // ---------- 悬停、点击按显示的轮廓 ----------
 
+        // 高亮：原版按块叠方片的几处（悬停、外交神力选中的王国、它们的敌国）都改成上色时提亮这一方的格子。
+        // 输入（悬停的一方和它所在的国家、外交神力选中的国家、高亮敌国开关）变了才重算；战争会变，另外每秒对一遍
+        const byte LiftNone = 0, LiftSelf = 1, LiftEnemy = 2;
+        static byte[] _lift = new byte[1];
         static int _hover;
-        static bool _hoverEnemies;
-        static float _enemiesAt;
-        static Color32 _hoverColor, _enemyColor;
+        static Kingdom _hoverKingdom, _focus;
+        static bool _enemies;
+        static float _liftAt;
+        static Color32 _liftColor = new Color32(255, 255, 255, 255), _enemyColor = new Color32(255, 40, 40, 255);
 
         public static bool Owns(MetaTypeAsset pAsset) => _owned && pAsset != null && pAsset == _layer;
 
-        // 原版 drawCursorZones 每帧调：记下鼠标下显示归属的一方（及其敌国），上色时提亮；返回 true 表示原版的方片不用画
+        // 原版 drawCursorZones 每帧调：记下鼠标所在格显示归属的一方；返回 true 表示原版的方片不用画
         public static bool Highlight(QuantumSpriteAsset pAsset)
         {
             if (!Owns(World.world?.getCachedMapMetaAsset()))
             {
-                SetHover(0, false);
+                _hover = 0;
+                _hoverKingdom = null;
                 return false;
             }
             int meta = 0;
+            Kingdom kingdom = null;
             if (!World.world.isBusyWithUI() && InputHelpers.mouseSupported && Zones.showMapBorders())
             {
                 WorldTile tile = World.world.getMouseTilePosCachedFrame();
                 if (tile != null && (uint)tile.data.tile_id < (uint)_tile.Length)
                 {
                     int c = _tile[tile.data.tile_id];
-                    if (c != 0 && c != Water) meta = _slotMeta[c];
+                    if (c != 0 && c != Water)
+                    {
+                        meta = _slotMeta[c];
+                        kingdom = _slotKingdom[c] as Kingdom;
+                    }
                 }
             }
-            _hoverColor = pAsset.color;
+            _liftColor = pAsset.color;
             _enemyColor = pAsset.color_2;
-            SetHover(meta, PlayerConfig.optionBoolEnabled("highlight_kingdom_enemies"));
+            UpdateLift(meta, kingdom, _focus, PlayerConfig.optionBoolEnabled("highlight_kingdom_enemies"));
             return true;
         }
 
-        // 换了悬停的一方才重算敌国；战争会变，另外每秒对一遍
-        static void SetHover(int pMeta, bool pEnemies)
+        // 原版 drawSelectedKingdomZones 每帧调（外交神力选中了王国时叠方片）：记下这个国家；返回 true 表示原版的方片不用画
+        public static bool HighlightSelected()
+        {
+            Kingdom focus = World.world.isSelectedPower("relations") ? SelectedMetas.selected_kingdom : null;
+            if (!Owns(World.world?.getCachedMapMetaAsset()))
+            {
+                _focus = null;
+                return false;
+            }
+            UpdateLift(_hover, _hoverKingdom, focus, _enemies);
+            return true;
+        }
+
+        static void UpdateLift(int pHover, Kingdom pHoverKingdom, Kingdom pFocus, bool pEnemies)
         {
             float now = Time.unscaledTime;
-            if (pMeta == _hover && pEnemies == _hoverEnemies && (pMeta == 0 || !pEnemies || now < _enemiesAt)) return;
-            _hover = pMeta;
-            _hoverEnemies = pEnemies;
-            _enemiesAt = now + 1f;
-            Array.Clear(_enemy, 0, _enemy.Length);
-            Kingdom hovered = pEnemies && pMeta != 0 && pMeta < _metas.Count ? KingdomOf(_metas[pMeta]) : null;
-            if (hovered == null || !hovered.isAlive()) return;
-            for (int m = 1; m < _metas.Count; m++)
+            if (pHover == _hover && pHoverKingdom == _hoverKingdom && pFocus == _focus && pEnemies == _enemies && now < _liftAt) return;
+            _hover = pHover;
+            _hoverKingdom = pHoverKingdom;
+            _focus = pFocus;
+            _enemies = pEnemies;
+            _liftAt = now + 1f;
+            Array.Clear(_lift, 0, _lift.Length);
+            if (pHover > 0 && pHover < _lift.Length) _lift[pHover] = LiftSelf;
+            // 外交神力：选中的国家连同它的敌国；悬停：原版只在城市、王国、联盟图层上标敌国，且要开着高亮敌国
+            Kingdom enemiesOf = pFocus != null && pFocus.isAlive() ? pFocus
+                : pEnemies && pHoverKingdom != null && pHoverKingdom.isAlive() && EnemyLayer ? pHoverKingdom : null;
+            if (pFocus == null && enemiesOf == null) return;
+            for (int slot = 1; slot < _slots.Count; slot++)
             {
-                Kingdom kingdom = KingdomOf(_metas[m]);
-                if (kingdom != null && kingdom.isAlive() && kingdom.isEnemy(hovered)) _enemy[m] = true;
+                int m = _slotMeta[slot];
+                if (m == 0 || !(_slotKingdom[slot] is Kingdom kingdom) || !kingdom.isAlive()) continue;
+                if (kingdom == pFocus) _lift[m] = LiftSelf;
+                else if (enemiesOf != null && _lift[m] == LiftNone && kingdom.isEnemy(enemiesOf)) _lift[m] = LiftEnemy;
             }
         }
 
-        static Kingdom KingdomOf(IMetaObject pMeta) => pMeta as Kingdom ?? (pMeta as City)?.kingdom;
+        static bool EnemyLayer => _layer != null && (_layer.id == "city" || _layer.id == "kingdom" || _layer.id == "alliance");
 
         // 模组自己的图层的提示、点击：按显示的轮廓换地块（地格）；不接手时原样返回
         public static TileZone Shown(TileZone pZone, MetaTypeAsset pAsset) =>
@@ -704,6 +735,22 @@ namespace DiplomacyOverhaul.Borders
             catch (Exception e)
             {
                 Safety.Fail(Sys.Interface, "平滑边界·悬停高亮", e);
+                return true;
+            }
+        }
+    }
+
+    // 外交神力选中王国的高亮：同上
+    [HarmonyPatch(typeof(QuantumSpriteLibrary), "drawSelectedKingdomZones")]
+    static class Patch_SmoothBorderSelected
+    {
+        static bool Prefix()
+        {
+            if (!Safety.On(Sys.Interface)) return true;
+            try { return !BorderMap.HighlightSelected(); }
+            catch (Exception e)
+            {
+                Safety.Fail(Sys.Interface, "平滑边界·外交神力高亮", e);
                 return true;
             }
         }

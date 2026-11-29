@@ -40,7 +40,7 @@
 
 接手的图层上，悬停、提示、点击都按鼠标所在格显示的归属取：
 
-- **悬停高亮**：`QuantumSpriteLibrary.drawCursorZones` 的前缀记下鼠标所在格显示归属的一方，不画原版按块叠的方片；上色时这一方的填充向原版高亮色（`QuantumSpriteAsset.color`）插值 0.3、不透明度 +40。原版的「高亮敌国」开着时，它的敌国（城市图层上是敌国的城）向 `color_2` 插值，敌国每秒重算一次。拉近只画边时，高亮的格子直接涂高亮色，不透明度 60
+- **高亮**：原版按块叠方片的两处改成上色时提亮这一方的格子，不画方片：悬停（`QuantumSpriteLibrary.drawCursorZones`）和外交神力选中的王国（`drawSelectedKingdomZones`）。提亮 = 填充向原版高亮色（`QuantumSpriteAsset.color`）插值 0.3、不透明度 +40；敌国向 `color_2` 插值。敌国：外交神力选中的王国的敌国；悬停时开着原版的「高亮敌国」、且在城市、王国、联盟图层上，悬停处所在国家的敌国（阵营视图里悬停联盟也按悬停处的国家取）。输入变了才重算，另外每秒一次。拉近只画边时，高亮的格子直接涂高亮色，不透明度 60
 - **提示、点击**（模组自己的图层在自己的提示、点击里调 `BorderMap.Shown`）：鼠标所在格显示归 A 城、地块属于 B 城时，`MetaTypeLibrary.checkCursorTooltipDefault` 的地块和 `ActionLibrary.inspectCity`、`inspectKingdom` 的地格换成 A 城在周围两圈里离这一格最近的一块地（的中心格）
 
 ## 接管绘制
