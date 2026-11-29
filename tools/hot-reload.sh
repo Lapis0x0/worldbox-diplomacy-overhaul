@@ -21,7 +21,7 @@ mv bin/reload.signal.tmp bin/reload.signal
 echo "已通知游戏重载 $name"
 
 # 等游戏真正载入新版本再退出：重载会清空正在执行的开发命令，紧接着跑 tools/dev.sh 不能和它撞上
-pgrep -qf "worldbox.app/Contents/MacOS/WorldBox" || exit 0
+pgrep -qx WorldBox || exit 0
 for _ in $(seq 60); do
   new=$(tail -n +$((before + 1)) "$log")
   if grep -qF "hot reloaded $name.dll" <<< "$new"; then echo "✓ 重载完成"; exit 0; fi

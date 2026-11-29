@@ -3,15 +3,20 @@
 # 用法：tools/game.sh start|stop|restart|status
 set -euo pipefail
 log="$HOME/Library/Logs/mkarpenko/WorldBox/Player.log"
-proc="worldbox.app/Contents/MacOS/WorldBox"
+# 按进程名精确匹配（Steam 原版和 arm64 原生副本都叫 WorldBox）
+proc="WorldBox"
 
-running() { pgrep -qf "$proc"; }
+running() { pgrep -qx "$proc"; }
 
+# 卡死的游戏主线程不响应 TERM：等 15 秒再强制结束，确认进程真的没了才算退出
 stop() {
   running || return 0
-  pkill -TERM -f "$proc" || true
-  for _ in $(seq 30); do running || return 0; sleep 1; done
-  pkill -KILL -f "$proc" || true
+  pkill -TERM -x "$proc" || true
+  for _ in $(seq 15); do running || return 0; sleep 1; done
+  pkill -KILL -x "$proc" || true
+  for _ in $(seq 10); do running || return 0; sleep 1; done
+  echo "✗ 游戏进程没有退出：$(pgrep -x "$proc" | tr '\n' ' ')" >&2
+  return 1
 }
 
 # 当前前台应用的 bundle id
@@ -68,7 +73,7 @@ launch() {
 
 case "${1:-}" in
   start) start ;;
-  stop) stop; echo "游戏已退出" ;;
+  stop) stop && echo "游戏已退出" ;;
   restart) stop; sleep 2; start ;;
   status) running && echo "运行中" || echo "未运行" ;;
   *) echo "用法：$0 start|stop|restart|status" >&2; exit 2 ;;
