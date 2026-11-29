@@ -1,0 +1,578 @@
+using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using UnityEngine;
+
+namespace DiplomacyOverhaul.Borders
+{
+    // 平滑边界：接手的图层由这里整张画，不走原版逐块巡检。只改画法，地块归属、征税、占领照旧按块。
+    // 三层数据各自只在变的时候算：
+    //   几何（每格属于哪座城）：每 0.1 秒比一遍各块地的城，变了的块连同周围两圈重算（BorderGeometry）
+    //   映射（城 → 图层上的一方）：每次上色前按原版取归属的函数对一遍各城
+    //   颜色（一方的填充、描边）：原版颜色加原版的选中、淡出规则，变了只重涂这一方的块
+    // 水面不归任何城、不画边，国界贴着海岸走。描边：外界一格墨线、内侧一格浅带，城市图层同国城界画虚线
+    internal static class BorderMap
+    {
+        const ushort Water = ushort.MaxValue;
+        const byte EdgeNone = 0, EdgeOuter = 1, EdgeInner = 2;
+        const float ScanInterval = 0.1f, PaintInterval = 0.05f;
+        // 每次扫描顺带核对这么多分之一的地块的水陆（地形变了的地方慢慢跟上）
+        const int WaterAuditParts = 50;
+
+        static ZoneCalculator _calc;
+        static TileZone[,] _map;
+        static int _w, _h, _zonesX, _zonesY;
+
+        // 各块：上次看到的城、它的编号、块里各格出现过哪些编号
+        static City[] _zoneCity = Array.Empty<City>();
+        static int[] _zoneSlot = Array.Empty<int>();
+        static int[][] _zoneOwners = Array.Empty<int[]>();
+        // 各格：属于哪个编号（0 无主，Water 水面）、边的种类
+        static ushort[] _tile = Array.Empty<ushort>();
+        static byte[] _edge = Array.Empty<byte>();
+
+        // 城的编号：只增不减，换世界时清空
+        static readonly List<City> _slots = new List<City> { null };
+        static readonly Dictionary<City, int> _slotOf = new Dictionary<City, int>();
+        static readonly List<HashSet<int>> _slotZones = new List<HashSet<int>> { null };
+        static int[] _slotMeta = new int[1];
+        static object[] _slotKingdom = new object[1];
+
+        // 当前图层上的各方与颜色，换图层时清空
+        static readonly List<IMetaObject> _metas = new List<IMetaObject> { null };
+        static readonly Dictionary<IMetaObject, int> _metaOf = new Dictionary<IMetaObject, int>();
+        static Color32[] _fill = new Color32[1], _ink = new Color32[1], _inner = new Color32[1], _rim = new Color32[1];
+        static bool[] _metaChanged = new bool[1], _keyChanged = new bool[1];
+        static int[] _key = new int[1];
+        static TileZone[] _metaAnchor = new TileZone[1];
+
+        static readonly HashSet<int> _reshape = new HashSet<int>(), _edgeDirty = new HashSet<int>(), _paintDirty = new HashSet<int>();
+        static readonly List<int> _scratch = new List<int>(9);
+
+        static MetaTypeAsset _layer;
+        static int _option = -1;
+        static bool _owned, _whole, _paintedWhole;
+        static float _scanAt, _paintAt;
+        static int _auditCursor;
+
+        static readonly Color32 Clear = new Color32(0, 0, 0, 0);
+        static readonly Color32 InkDark = new Color32(16, 23, 29, 255), InkLight = new Color32(235, 233, 214, 255);
+
+        public static bool Enabled = true;
+
+        // 开发命令 borders stats 读：每次上色的耗时、整张重画的耗时、重算几何的块数
+        public static int Builds, Calls;
+        public static double TotalMs, MaxMs, WholeMs;
+
+        // 读档、新建世界前
+        public static void Reset()
+        {
+            _calc = null;
+            _map = null;
+            _owned = false;
+            _layer = null;
+            _option = -1;
+        }
+
+        // 原版的城市、国家图层（按城归属那一档）
+        static bool Handles(MetaTypeAsset pAsset) =>
+            pAsset != null && pAsset.getZoneOptionState() == 0 && !pAsset.isMetaZoneOptionSelectedFluid() &&
+            (pAsset.map_mode == MetaType.City || pAsset.map_mode == MetaType.Kingdom);
+
+        static bool CityLayer => _layer != null && _layer.map_mode == MetaType.City;
+
+        // 返回 true 表示这一帧由平滑边界画好了，跳过原版
+        public static bool Draw(ZoneCalculator pCalc)
+        {
+            if (!Enabled)
+            {
+                Abandon(pCalc);
+                return false;
+            }
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            _paintedWhole = false;
+            bool drawn = DrawInner(pCalc);
+            double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            Calls++;
+            TotalMs += ms;
+            if (ms > MaxMs) MaxMs = ms;
+            if (_paintedWhole) WholeMs = ms;
+            return drawn;
+        }
+
+        static bool DrawInner(ZoneCalculator pCalc)
+        {
+            // 读档中：接手着就两边都不画，免得原版画进一半
+            if (pCalc?.pixels == null || pCalc.map == null || World.world?.map_stats == null || SmoothLoader.isLoading()) return _owned;
+            MetaTypeAsset asset = pCalc._mode_asset;
+            if (!Handles(asset))
+            {
+                if (_owned && _calc == pCalc) Release(pCalc);
+                return false;
+            }
+            Ensure(pCalc);
+            int option = asset.getZoneOptionState();
+            if (!_owned || asset != _layer || option != _option)
+            {
+                if (!_owned) TakeOver(pCalc);
+                _layer = asset;
+                _option = option;
+                ResetMetas();
+                _whole = true;
+            }
+
+            float now = Time.unscaledTime;
+            if (now >= _scanAt)
+            {
+                _scanAt = now + ScanInterval;
+                Scan();
+            }
+            if (!_whole && _reshape.Count == 0 && now < _paintAt) return true;
+            _paintAt = now + PaintInterval;
+
+            foreach (int id in _reshape) Shape(id);
+            _reshape.Clear();
+            Remap();
+            Recolor();
+            if (_whole)
+            {
+                for (int id = 0; id < _zoneSlot.Length; id++)
+                {
+                    _edgeDirty.Add(id);
+                    _paintDirty.Add(id);
+                }
+                _whole = false;
+                _paintedWhole = true;
+            }
+            foreach (int id in _edgeDirty) Edges(id);
+            _edgeDirty.Clear();
+            bool changed = false;
+            foreach (int id in _paintDirty) changed |= Paint(id);
+            _paintDirty.Clear();
+            if (changed) _calc.updatePixels();
+            return true;
+        }
+
+        // 系统停用时：交还原版
+        public static void Abandon(ZoneCalculator pCalc)
+        {
+            if (!_owned || pCalc != _calc) return;
+            try { Release(pCalc); }
+            catch (Exception e) { Debug.LogError("[外交大修] 平滑边界交还原版时出错：" + e); }
+            _owned = false;
+        }
+
+        static void TakeOver(ZoneCalculator pCalc)
+        {
+            pCalc.clearCurrentDrawnZones(false);
+            pCalc._to_clean_up.Clear();
+            Array.Clear(pCalc.pixels, 0, pCalc.pixels.Length);
+            pCalc.updatePixels();
+            _owned = true;
+        }
+
+        // 换到不接手的图层：清掉自己画的，所有块的重画记号作废，原版下一轮整张重画
+        static void Release(ZoneCalculator pCalc)
+        {
+            _owned = false;
+            _layer = null;
+            _option = -1;
+            Array.Clear(pCalc.pixels, 0, pCalc.pixels.Length);
+            pCalc.updatePixels();
+            foreach (TileZone zone in pCalc.zones) zone.resetRenderHelpers();
+            pCalc.clearCurrentDrawnZones(true);
+        }
+
+        static void Ensure(ZoneCalculator pCalc)
+        {
+            if (_calc == pCalc && ReferenceEquals(_map, pCalc.map) && _tile.Length == pCalc.pixels.Length) return;
+            _calc = pCalc;
+            _map = pCalc.map;
+            _w = MapBox.width;
+            _h = MapBox.height;
+            _zonesX = pCalc.zones_total_x;
+            _zonesY = pCalc.zones_total_y;
+            int zones = _zonesX * _zonesY;
+            _zoneCity = new City[zones];
+            _zoneSlot = new int[zones];
+            _zoneOwners = new int[zones][];
+            _tile = new ushort[pCalc.pixels.Length];
+            _edge = new byte[pCalc.pixels.Length];
+            _slots.Clear();
+            _slots.Add(null);
+            _slotOf.Clear();
+            _slotZones.Clear();
+            _slotZones.Add(null);
+            _slotMeta = new int[64];
+            _slotKingdom = new object[64];
+            _reshape.Clear();
+            _edgeDirty.Clear();
+            _paintDirty.Clear();
+            ResetMetas();
+            _whole = true;
+            _scanAt = _paintAt = 0f;
+            // 先全部标成要重算：Scan 比对之前各块都还没有城
+            for (int id = 0; id < zones; id++) _reshape.Add(id);
+        }
+
+        static void ResetMetas()
+        {
+            _metas.Clear();
+            _metas.Add(null);
+            _metaOf.Clear();
+            Array.Clear(_slotMeta, 0, _slotMeta.Length);
+        }
+
+        static int SlotOf(City pCity)
+        {
+            if (pCity == null) return 0;
+            if (_slotOf.TryGetValue(pCity, out int slot)) return slot;
+            slot = _slots.Count;
+            if (slot >= Water)
+            {
+                // 编号用尽（极长的局）：下一帧整张重建
+                _calc = null;
+                return 0;
+            }
+            _slots.Add(pCity);
+            _slotOf[pCity] = slot;
+            _slotZones.Add(new HashSet<int>());
+            if (slot >= _slotMeta.Length)
+            {
+                Array.Resize(ref _slotMeta, _slotMeta.Length * 2);
+                Array.Resize(ref _slotKingdom, _slotKingdom.Length * 2);
+            }
+            return slot;
+        }
+
+        static int MetaOf(IMetaObject pMeta)
+        {
+            if (pMeta == null || !pMeta.isAlive()) return 0;
+            if (_metaOf.TryGetValue(pMeta, out int index)) return index;
+            index = _metas.Count;
+            _metas.Add(pMeta);
+            _metaOf[pMeta] = index;
+            if (index >= _fill.Length)
+            {
+                int size = Math.Max(index + 1, _fill.Length * 2);
+                Array.Resize(ref _fill, size);
+                Array.Resize(ref _ink, size);
+                Array.Resize(ref _inner, size);
+                Array.Resize(ref _rim, size);
+                Array.Resize(ref _key, size);
+                Array.Resize(ref _metaChanged, size);
+                Array.Resize(ref _keyChanged, size);
+                Array.Resize(ref _metaAnchor, size);
+            }
+            _fill[index] = _ink[index] = _inner[index] = _rim[index] = Clear;
+            _key[index] = int.MinValue;
+            return index;
+        }
+
+        // 各块的城变了：连同周围两圈重算几何
+        static void Scan()
+        {
+            List<TileZone> zones = _calc.zones;
+            for (int i = 0; i < zones.Count; i++)
+            {
+                TileZone zone = zones[i];
+                City city = zone.city;
+                if (city != null && city.isRekt()) city = null;
+                if (ReferenceEquals(city, _zoneCity[zone.id])) continue;
+                _zoneCity[zone.id] = city;
+                _zoneSlot[zone.id] = SlotOf(city);
+                MarkAround(zone.x, zone.y, BorderGeometry.Reach, _reshape);
+            }
+            // 水陆：轮流核对一部分块
+            int count = Math.Max(1, zones.Count / WaterAuditParts);
+            for (int i = 0; i < count; i++)
+            {
+                if (_auditCursor >= zones.Count) _auditCursor = 0;
+                TileZone zone = zones[_auditCursor++];
+                foreach (WorldTile tile in zone.tiles)
+                {
+                    if (IsWater(tile) == (_tile[tile.data.tile_id] == Water)) continue;
+                    _reshape.Add(zone.id);
+                    break;
+                }
+            }
+        }
+
+        static void MarkAround(int pX, int pY, int pReach, HashSet<int> pSet)
+        {
+            for (int dy = -pReach; dy <= pReach; dy++)
+            {
+                int y = pY + dy;
+                if (y < 0 || y >= _zonesY) continue;
+                for (int dx = -pReach; dx <= pReach; dx++)
+                {
+                    int x = pX + dx;
+                    if (x >= 0 && x < _zonesX) pSet.Add(x + y * _zonesX);
+                }
+            }
+        }
+
+        static bool IsWater(WorldTile pTile)
+        {
+            TileTypeBase type = pTile.Type;
+            return type != null && (type.ocean || type.liquid && !type.lava);
+        }
+
+        // 重算一块地里每格的归属
+        static void Shape(int pZone)
+        {
+            TileZone zone = _calc.getZone(pZone % _zonesX, pZone / _zonesX);
+            if (zone == null) return;
+            int[] old = _zoneOwners[pZone];
+            if (old != null)
+                foreach (int slot in old) _slotZones[slot].Remove(pZone);
+
+            // 周围两圈都是同一座城：不用投票
+            int uniform = _zoneSlot[pZone];
+            for (int dy = -BorderGeometry.Reach; dy <= BorderGeometry.Reach && uniform >= 0; dy++)
+            for (int dx = -BorderGeometry.Reach; dx <= BorderGeometry.Reach; dx++)
+            {
+                int x = Mathf.Clamp(zone.x + dx, 0, _zonesX - 1), y = Mathf.Clamp(zone.y + dy, 0, _zonesY - 1);
+                if (_zoneSlot[x + y * _zonesX] == uniform) continue;
+                uniform = -1;
+                break;
+            }
+
+            _scratch.Clear();
+            foreach (WorldTile tile in zone.tiles)
+            {
+                int t = tile.data.tile_id;
+                if (IsWater(tile))
+                {
+                    _tile[t] = Water;
+                    continue;
+                }
+                int slot = uniform >= 0 ? uniform : BorderGeometry.Owner(tile.x, tile.y, _zoneSlot, _zonesX, _zonesY);
+                _tile[t] = (ushort)slot;
+                if (slot != 0 && !_scratch.Contains(slot)) _scratch.Add(slot);
+            }
+            int[] owners = _scratch.ToArray();
+            _zoneOwners[pZone] = owners;
+            foreach (int slot in owners) _slotZones[slot].Add(pZone);
+            MarkAround(zone.x, zone.y, 1, _edgeDirty);
+            MarkAround(zone.x, zone.y, 1, _paintDirty);
+            Builds++;
+        }
+
+        // 城 → 图层上的一方；换了一方的城，它的块连同四周重判边、重涂
+        static void Remap()
+        {
+            MetaZoneGetMetaSimple getter = AssetManager.meta_type_library.getZoneDelegate(_layer);
+            // 各方取颜色时用的地块（原版的选中规则和附庸配色按地块取国家）：每次重新挑
+            Array.Clear(_metaAnchor, 0, _metaAnchor.Length);
+            for (int slot = 1; slot < _slots.Count; slot++)
+            {
+                City city = _slots[slot];
+                int meta = 0;
+                object kingdom = null;
+                if (city != null && !city.isRekt() && city.zones.Count > 0)
+                {
+                    TileZone anchor = city.zones[0];
+                    meta = MetaOf(getter(anchor));
+                    kingdom = city.kingdom;
+                    if (meta != 0 && _metaAnchor[meta] == null) _metaAnchor[meta] = anchor;
+                }
+                if (meta == _slotMeta[slot] && ReferenceEquals(kingdom, _slotKingdom[slot])) continue;
+                _slotMeta[slot] = meta;
+                _slotKingdom[slot] = kingdom;
+                foreach (int id in _slotZones[slot])
+                {
+                    MarkAround(id % _zonesX, id / _zonesX, 1, _edgeDirty);
+                    MarkAround(id % _zonesX, id / _zonesX, 1, _paintDirty);
+                }
+            }
+        }
+
+        // 各方的颜色：原版颜色，经原版的选中、淡出规则（以及挂在那里的附庸配色）；变了的一方重涂它的块
+        static void Recolor()
+        {
+            bool clear = _calc._cached_should_be_clear_color;
+            bool cities = CityLayer;
+            for (int m = 1; m < _metas.Count; m++)
+            {
+                _metaChanged[m] = false;
+                IMetaObject meta = _metas[m];
+                TileZone anchor = _metaAnchor[m];
+                Color32 fill = Clear, ink = Clear, inner = Clear, rim = Clear;
+                int key = -1;
+                if (meta != null && meta.isAlive() && anchor?.city != null)
+                {
+                    ColorAsset color = meta.getColor();
+                    // 拉近时原版清掉填充只留边：先按不清的取色，颜色键和墨线的深浅都按它
+                    fill = color.getColorBorderInsideAlpha32();
+                    Color32 edge = color.getColorMainSecond32();
+                    _calc.checkFadeAndSelectionColors(anchor, ref fill, ref edge, 0f, meta, _layer, meta.isFavorite());
+                    Color32 tone = fill;
+                    key = tone.r << 16 | tone.g << 8 | tone.b;
+                    if (clear) fill = Clear;
+                    if (tone.r * 0.2126f + tone.g * 0.7152f + tone.b * 0.0722f >= 40f)
+                    {
+                        // 墨线：深色，带一点本方的颜色
+                        ink = Color32.Lerp(InkDark, edge, 0.1f);
+                        ink.a = edge.a;
+                        inner = Color32.Lerp(InkDark, edge, 0.12f);
+                        inner.a = (byte)(edge.a * 0.93f);
+                    }
+                    else
+                    {
+                        // 底色暗到压住深色墨线：用提亮的本色
+                        ink = Color32.Lerp(tone, InkLight, 0.45f);
+                        ink.a = (byte)(edge.a * 0.85f);
+                        inner = ink;
+                        inner.a = (byte)(edge.a * 0.7f);
+                    }
+                    // 内侧浅带带出原版描边色（附庸的描边是宗主色）
+                    rim = Color32.Lerp(tone, edge, 0.5f);
+                    rim.a = (byte)Math.Min(edge.a, fill.a + (cities ? 80 : 60));
+                }
+                // 颜色键变了（如附庸并成行省）：和邻居之间是实线还是虚线要重判
+                _keyChanged[m] = key != _key[m];
+                _key[m] = key;
+                if (Same(fill, _fill[m]) && Same(ink, _ink[m]) && Same(inner, _inner[m]) && Same(rim, _rim[m])) continue;
+                _fill[m] = fill;
+                _ink[m] = ink;
+                _inner[m] = inner;
+                _rim[m] = rim;
+                _metaChanged[m] = true;
+            }
+            for (int slot = 1; slot < _slots.Count; slot++)
+            {
+                int m = _slotMeta[slot];
+                if (_keyChanged[m])
+                {
+                    foreach (int id in _slotZones[slot])
+                    {
+                        MarkAround(id % _zonesX, id / _zonesX, 1, _edgeDirty);
+                        MarkAround(id % _zonesX, id / _zonesX, 1, _paintDirty);
+                    }
+                }
+                else if (_metaChanged[m])
+                    foreach (int id in _slotZones[slot]) _paintDirty.Add(id);
+            }
+        }
+
+        static bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+
+        // 开发命令 borders palette：当前图层各方的颜色
+        public static IEnumerable<string> DescribePalette()
+        {
+            for (int m = 1; m < _metas.Count; m++)
+            {
+                IMetaObject meta = _metas[m];
+                if (meta == null || !meta.isAlive()) continue;
+                ColorAsset color = meta.getColor();
+                yield return $"  {meta.name} fill={_fill[m]} ink={_ink[m]} rim={_rim[m]} inside={color.getColorBorderInsideAlpha32()} main2={color.getColorMainSecond32()}";
+            }
+        }
+
+        // 每格边的种类：四邻有归别方的就是外界；同一片版图里的分界是内界（只在编号小的一侧画一格虚线）
+        static void Edges(int pZone)
+        {
+            int x0 = pZone % _zonesX * BorderGeometry.ZoneSize, y0 = pZone / _zonesX * BorderGeometry.ZoneSize;
+            bool cities = CityLayer;
+            for (int y = y0; y < y0 + BorderGeometry.ZoneSize && y < _h; y++)
+            for (int x = x0; x < x0 + BorderGeometry.ZoneSize && x < _w; x++)
+            {
+                int t = x + y * _w;
+                int c = _tile[t];
+                byte edge = EdgeNone;
+                if (c != 0 && c != Water && _slotMeta[c] != 0)
+                {
+                    edge = Classify(c, x + 1 < _w ? t + 1 : -1, cities);
+                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, x > 0 ? t - 1 : -1, cities));
+                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, y + 1 < _h ? t + _w : -1, cities));
+                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, y > 0 ? t - _w : -1, cities));
+                }
+                _edge[t] = edge;
+            }
+        }
+
+        static byte Classify(int c, int pNeighbor, bool pCities)
+        {
+            if (pNeighbor < 0) return EdgeNone;
+            int n = _tile[pNeighbor];
+            if (n == c || n == Water) return EdgeNone;
+            int nm = n == 0 ? 0 : _slotMeta[n];
+            int m = _slotMeta[c];
+            if (nm == m) return EdgeNone;
+            // 城市图层上同国的两座城、其他图层上颜色相同的两方（附庸配色把行省涂成宗主色）：同一片版图里的分界
+            bool within = nm != 0 && (pCities ? ReferenceEquals(_slotKingdom[n], _slotKingdom[c]) : _key[nm] == _key[m]);
+            if (within) return c < n ? EdgeInner : EdgeNone;
+            return EdgeOuter;
+        }
+
+        static bool Paint(int pZone)
+        {
+            Color32[] pixels = _calc.pixels;
+            int x0 = pZone % _zonesX * BorderGeometry.ZoneSize, y0 = pZone / _zonesX * BorderGeometry.ZoneSize;
+            bool cities = CityLayer;
+            bool changed = false;
+            for (int y = y0; y < y0 + BorderGeometry.ZoneSize && y < _h; y++)
+            for (int x = x0; x < x0 + BorderGeometry.ZoneSize && x < _w; x++)
+            {
+                int t = x + y * _w;
+                int c = _tile[t];
+                Color32 color = Clear;
+                if (c != 0 && c != Water)
+                {
+                    int m = _slotMeta[c];
+                    if (m != 0)
+                    {
+                        byte edge = _edge[t];
+                        if (edge == EdgeOuter) color = _ink[m];
+                        else if (edge == EdgeInner)
+                        {
+                            // 同国城界：虚线
+                            bool dash = cities ? (x + y) % 5 < 3 : ((x + y) & 2) == 0;
+                            color = dash ? _inner[m] : _rim[m];
+                        }
+                        else if (NextToOuter(m, x, y, t)) color = _rim[m];
+                        else color = _fill[m];
+                    }
+                }
+                if (Same(pixels[t], color)) continue;
+                pixels[t] = color;
+                changed = true;
+            }
+            return changed;
+        }
+
+        // 紧挨着同一方外界墨线的一格：内侧浅带
+        static bool NextToOuter(int m, int x, int y, int t) =>
+            x + 1 < _w && Outer(m, t + 1) || x > 0 && Outer(m, t - 1) ||
+            y + 1 < _h && Outer(m, t + _w) || y > 0 && Outer(m, t - _w);
+
+        static bool Outer(int m, int t)
+        {
+            int c = _tile[t];
+            return _edge[t] == EdgeOuter && c != 0 && c != Water && _slotMeta[c] == m;
+        }
+    }
+
+    // 接手的图层跳过原版的逐块巡检
+    [HarmonyPatch(typeof(ZoneCalculator), "redrawZones")]
+    static class Patch_SmoothBorders
+    {
+        [HarmonyPriority(Priority.First)]
+        static bool Prefix(ZoneCalculator __instance)
+        {
+            if (!Safety.On(Sys.Interface))
+            {
+                BorderMap.Abandon(__instance);
+                return true;
+            }
+            try { return !BorderMap.Draw(__instance); }
+            catch (Exception e)
+            {
+                Safety.Fail(Sys.Interface, "平滑边界", e);
+                BorderMap.Abandon(__instance);
+                return true;
+            }
+        }
+    }
+}

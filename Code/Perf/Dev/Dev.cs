@@ -88,6 +88,8 @@ namespace DiplomacyOverhaul.Perf
     //   year                     写一行 @year <当前年份>
     //   sprites <资源目录> [关键词]  列出目录下的贴图名、所在纹理、尺寸和九宫格边距
     //   field <类型.字段> [值]     读或改任意已加载程序集里的静态字段（测其他模组用），如 field mountain_barrier.barrier_bench.mode 1
+    //   borders on|off|stats|palette   平滑边界开关；stats 打印上次清零以来每次上色的平均和最大耗时、最近一次整张重画的耗时、重算几何的块数，并清零；
+    //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色
     //   end <token>              写一行 @done <token>，脚本据此判断结束
     //   一批命令执行期间世界保持运行（玩家暂停了会自动恢复，结果里记一行 @note），跑完自动暂停；
     //   批里写了 pause on|off 就照最后一次写的
@@ -401,6 +403,18 @@ namespace DiplomacyOverhaul.Perf
                         if (shown != null) shown.tryToShowTab();
                         else Log("  ! no tab " + a[1]);
                     }
+                    break;
+                case "borders":
+                    if (a[1] == "stats")
+                    {
+                        int calls = Borders.BorderMap.Calls;
+                        Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds}");
+                        Borders.BorderMap.Calls = Borders.BorderMap.Builds = 0;
+                        Borders.BorderMap.TotalMs = Borders.BorderMap.MaxMs = 0;
+                    }
+                    else if (a[1] == "palette")
+                        foreach (string line in Borders.BorderMap.DescribePalette()) Log(line);
+                    else Borders.BorderMap.Enabled = a[1] == "on";
                     break;
                 case "zones":
                     // zones <1|-1>：等于按一下 X / Z 轮换地图图层，打印换到的图层

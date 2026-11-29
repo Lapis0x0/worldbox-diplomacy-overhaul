@@ -31,6 +31,7 @@ namespace DiplomacyOverhaul
             Blocs.ResetSession();
             Safety.Reset();
             Isolation.Reset();
+            Borders.BorderMap.Reset();
         }
     }
 
