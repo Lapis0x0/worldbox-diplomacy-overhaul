@@ -42,7 +42,7 @@ namespace DiplomacyOverhaul.Borders
         static readonly List<IMetaObject> _metas = new List<IMetaObject> { null };
         static readonly Dictionary<IMetaObject, int> _metaOf = new Dictionary<IMetaObject, int>();
         static Color32[] _fill = new Color32[1], _ink = new Color32[1], _inner = new Color32[1], _rim = new Color32[1];
-        static bool[] _metaChanged = new bool[1], _keyChanged = new bool[1];
+        static bool[] _metaChanged = new bool[1], _keyChanged = new bool[1], _enemy = new bool[1];
         static int[] _key = new int[1];
         static TileZone[] _metaAnchor = new TileZone[1];
 
@@ -221,6 +221,8 @@ namespace DiplomacyOverhaul.Borders
             _metas.Add(null);
             _metaOf.Clear();
             Array.Clear(_slotMeta, 0, _slotMeta.Length);
+            Array.Clear(_enemy, 0, _enemy.Length);
+            _hover = 0;
         }
 
         static int SlotOf(City pCity)
@@ -262,6 +264,7 @@ namespace DiplomacyOverhaul.Borders
                 Array.Resize(ref _key, size);
                 Array.Resize(ref _metaChanged, size);
                 Array.Resize(ref _keyChanged, size);
+                Array.Resize(ref _enemy, size);
                 Array.Resize(ref _metaAnchor, size);
             }
             _fill[index] = _ink[index] = _inner[index] = _rim[index] = Clear;
@@ -426,9 +429,19 @@ namespace DiplomacyOverhaul.Borders
                         inner = ink;
                         inner.a = (byte)(edge.a * 0.7f);
                     }
+                    if (clear)
+                    {
+                        // 拉近只画边：深色墨线会埋进山地和森林，改用压暗的原版描边色
+                        ink = Color32.Lerp(edge, InkDark, 0.3f);
+                        ink.a = edge.a;
+                        inner = ink;
+                        inner.a = (byte)(edge.a * 0.8f);
+                    }
                     // 内侧浅带带出原版描边色（附庸的描边是宗主色）
                     rim = Color32.Lerp(tone, edge, 0.5f);
                     rim.a = (byte)Math.Min(edge.a, fill.a + (cities ? 80 : 60));
+                    // 悬停的一方提亮，它的敌国泛红（原版是按块叠方片）
+                    if (m == _hover || _enemy[m]) fill = Lift(fill, m == _hover ? _hoverColor : _enemyColor, clear);
                 }
                 // 颜色键变了（如附庸并成行省）：和邻居之间是实线还是虚线要重判
                 _keyChanged[m] = key != _key[m];
@@ -457,6 +470,95 @@ namespace DiplomacyOverhaul.Borders
         }
 
         static bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+
+        static Color32 Lift(Color32 pFill, Color32 pTarget, bool pClear)
+        {
+            if (pClear)
+            {
+                pTarget.a = 60;
+                return pTarget;
+            }
+            byte alpha = pFill.a;
+            Color32 lifted = Color32.Lerp(pFill, pTarget, 0.3f);
+            lifted.a = (byte)Math.Min(255, alpha + 40);
+            return lifted;
+        }
+
+        // ---------- 悬停、点击按显示的轮廓 ----------
+
+        static int _hover;
+        static bool _hoverEnemies;
+        static float _enemiesAt;
+        static Color32 _hoverColor, _enemyColor;
+
+        public static bool Owns(MetaTypeAsset pAsset) => _owned && pAsset != null && pAsset == _layer;
+
+        // 原版 drawCursorZones 每帧调：记下鼠标下显示归属的一方（及其敌国），上色时提亮；返回 true 表示原版的方片不用画
+        public static bool Highlight(QuantumSpriteAsset pAsset)
+        {
+            if (!Owns(World.world?.getCachedMapMetaAsset()))
+            {
+                SetHover(0, false);
+                return false;
+            }
+            int meta = 0;
+            if (!World.world.isBusyWithUI() && InputHelpers.mouseSupported && Zones.showMapBorders())
+            {
+                WorldTile tile = World.world.getMouseTilePosCachedFrame();
+                if (tile != null && (uint)tile.data.tile_id < (uint)_tile.Length)
+                {
+                    int c = _tile[tile.data.tile_id];
+                    if (c != 0 && c != Water) meta = _slotMeta[c];
+                }
+            }
+            _hoverColor = pAsset.color;
+            _enemyColor = pAsset.color_2;
+            SetHover(meta, PlayerConfig.optionBoolEnabled("highlight_kingdom_enemies"));
+            return true;
+        }
+
+        // 换了悬停的一方才重算敌国；战争会变，另外每秒对一遍
+        static void SetHover(int pMeta, bool pEnemies)
+        {
+            float now = Time.unscaledTime;
+            if (pMeta == _hover && pEnemies == _hoverEnemies && (pMeta == 0 || !pEnemies || now < _enemiesAt)) return;
+            _hover = pMeta;
+            _hoverEnemies = pEnemies;
+            _enemiesAt = now + 1f;
+            Array.Clear(_enemy, 0, _enemy.Length);
+            Kingdom hovered = pEnemies && pMeta != 0 && pMeta < _metas.Count ? KingdomOf(_metas[pMeta]) : null;
+            if (hovered == null || !hovered.isAlive()) return;
+            for (int m = 1; m < _metas.Count; m++)
+            {
+                Kingdom kingdom = KingdomOf(_metas[m]);
+                if (kingdom != null && kingdom.isAlive() && kingdom.isEnemy(hovered)) _enemy[m] = true;
+            }
+        }
+
+        static Kingdom KingdomOf(IMetaObject pMeta) => pMeta as Kingdom ?? (pMeta as City)?.kingdom;
+
+        // 鼠标所在格显示归 A 城、地块却属于 B 城时：A 城离这一格最近的一块地，原版的提示和点击按它取；不用换时返回 null
+        public static TileZone DisplayedZone(WorldTile pTile)
+        {
+            if (!_owned || pTile?.zone == null || _calc == null || (uint)pTile.data.tile_id >= (uint)_tile.Length) return null;
+            int c = _tile[pTile.data.tile_id];
+            if (c == 0 || c == Water) return null;
+            City city = _slots[c];
+            TileZone zone = pTile.zone;
+            if (city == null || zone.city == city) return null;
+            TileZone best = null;
+            int bestDistance = int.MaxValue;
+            for (int dy = -BorderGeometry.Reach; dy <= BorderGeometry.Reach; dy++)
+            for (int dx = -BorderGeometry.Reach; dx <= BorderGeometry.Reach; dx++)
+            {
+                TileZone near = _calc.getZone(zone.x + dx, zone.y + dy);
+                int distance = dx * dx + dy * dy;
+                if (near?.city != city || distance >= bestDistance) continue;
+                best = near;
+                bestDistance = distance;
+            }
+            return best;
+        }
 
         // 开发命令 borders palette：当前图层各方的颜色
         public static IEnumerable<string> DescribePalette()
@@ -573,6 +675,62 @@ namespace DiplomacyOverhaul.Borders
                 BorderMap.Abandon(__instance);
                 return true;
             }
+        }
+    }
+
+    // 悬停高亮：接手的图层按轮廓提亮，不画原版的整块方片
+    [HarmonyPatch(typeof(QuantumSpriteLibrary), "drawCursorZones")]
+    static class Patch_SmoothBorderHighlight
+    {
+        static bool Prefix(QuantumSpriteAsset pAsset)
+        {
+            if (!Safety.On(Sys.Interface)) return true;
+            try { return !BorderMap.Highlight(pAsset); }
+            catch (Exception e)
+            {
+                Safety.Fail(Sys.Interface, "平滑边界·悬停高亮", e);
+                return true;
+            }
+        }
+    }
+
+    // 悬停提示：按鼠标所在格显示的归属取城
+    [HarmonyPatch(typeof(MetaTypeLibrary), "checkCursorTooltipDefault")]
+    static class Patch_SmoothBorderTooltip
+    {
+        static void Prefix(ref TileZone pTile, MetaTypeAsset pAsset)
+        {
+            if (!Safety.On(Sys.Interface)) return;
+            try
+            {
+                if (!BorderMap.Owns(pAsset)) return;
+                TileZone shown = BorderMap.DisplayedZone(World.world.getMouseTilePosCachedFrame());
+                if (shown != null) pTile = shown;
+            }
+            catch (Exception e) { Safety.Fail(Sys.Interface, "平滑边界·悬停提示", e); }
+        }
+    }
+
+    // 点击地图打开城市、王国窗口：同上
+    [HarmonyPatch]
+    static class Patch_SmoothBorderClick
+    {
+        static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectCity));
+            yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectKingdom));
+        }
+
+        static void Prefix(ref WorldTile pTile)
+        {
+            if (!Safety.On(Sys.Interface)) return;
+            try
+            {
+                if (!BorderMap.Owns(World.world?.getCachedMapMetaAsset())) return;
+                TileZone shown = BorderMap.DisplayedZone(pTile);
+                if (shown != null) pTile = shown.centerTile;
+            }
+            catch (Exception e) { Safety.Fail(Sys.Interface, "平滑边界·点击", e); }
         }
     }
 }
