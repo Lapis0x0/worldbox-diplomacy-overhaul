@@ -32,7 +32,7 @@
 | `City.getArmyMaxMultiplier`、`City.getLimitOfBuildingsType`、`CityBehCheckFarms.behFindTileForFarm`、`BuildingTower.checkTargets` | `Buildings.cs` | 城市的征兵和建造判定（建造每城 5 秒 × 约 15 项）、城市状态重算、每座箭塔装填；兵额倍数还被屏幕上的城市名牌读 |
 | `ArmyManager.update` | `Guard.cs` | 每帧；`Guard.Tick` 每秒一次，所有军队在同一帧 |
 | `ZoneCalculator.checkFadeAndSelectionColors`、`TileZone.getAllianceOnZone` | `KingdomView.cs`、`AllianceView.cs` | 地图染色时每个区块一次（不管要不要重画） |
-| `ZoneCalculator.redrawZones` | `BorderMap.cs` | 每帧；接手的图层自己画：每 0.1 秒比一遍各块的城，至多每 0.05 秒对一遍各城和各方的颜色，只重画变了的块 |
+| `ZoneCalculator.redrawZones` | `BorderMap.cs` | 每帧；接手的图层自己画：每 0.1 秒比一遍各块的城，至多每 0.05 秒对一遍各城（含攻城进度）和各方的颜色，交战关系每秒一遍，只重画变了的块 |
 | `NameplateText.getStringForNameplate`、`NameplateLibrary.actionAlliance` | `KingdomView.cs`、`AllianceView.cs` | 屏幕上每个名牌 |
 
 ### 计算回调

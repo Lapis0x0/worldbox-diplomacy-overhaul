@@ -89,7 +89,8 @@ namespace DiplomacyOverhaul.Perf
     //   sprites <资源目录> [关键词]  列出目录下的贴图名、所在纹理、尺寸和九宫格边距
     //   field <类型.字段> [值]     读或改任意已加载程序集里的静态字段（测其他模组用），如 field mountain_barrier.barrier_bench.mode 1
     //   borders on|off|stats|palette   平滑边界开关；stats 打印上次清零以来每次上色的平均和最大耗时、最近一次整张重画的耗时、重算几何的块数，并清零；
-    //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色
+    //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色；sieges 列出正在被攻的城、进攻方、进度和城中心坐标；
+    //                           siege <城名> <秒> 挑一个邻国宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）
     //   end <token>              写一行 @done <token>，脚本据此判断结束
     //   一批命令执行期间世界保持运行（玩家暂停了会自动恢复，结果里记一行 @note），跑完自动暂停；
     //   批里写了 pause on|off 就照最后一次写的
@@ -182,6 +183,7 @@ namespace DiplomacyOverhaul.Perf
             Measure.Tick();
             HudDev.Tick();
             BattleDev.Tick();
+            SiegeDev.Tick();
             _poll += Time.unscaledDeltaTime;
             if (_poll >= 0.5f)
             {
@@ -411,6 +413,22 @@ namespace DiplomacyOverhaul.Perf
                         Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds} layer={Zones.getMapMetaAsset()?.id} option={Zones.getMapMetaAsset()?.getZoneOptionState()} fluid={Zones.getMapMetaAsset()?.isMetaZoneOptionSelectedFluid()} owned={Borders.BorderMap.Owns(Zones.getMapMetaAsset())}");
                         Borders.BorderMap.Calls = Borders.BorderMap.Builds = 0;
                         Borders.BorderMap.TotalMs = Borders.BorderMap.MaxMs = 0;
+                    }
+                    else if (a[1] == "siege")
+                    {
+                        Log(SiegeDev.Start(a[2], F(a[3])));
+                        float siegeUntil = Time.realtimeSinceStartup + 0.5f;
+                        _blocker = () => Time.realtimeSinceStartup >= siegeUntil;
+                    }
+                    else if (a[1] == "sieges")
+                    {
+                        // 正在被攻的城：城名、进攻方、进度、城中心坐标（可以拿去摆镜头）
+                        foreach (City c in World.world.cities)
+                        {
+                            if (c.being_captured_by == null || c.last_visual_capture_ticks <= 0) continue;
+                            WorldTile ct = c.getTile();
+                            Log($"  {c.name}（{c.kingdom?.name}）← {c.being_captured_by.name} {c.last_visual_capture_ticks}% at {ct?.x} {ct?.y}");
+                        }
                     }
                     else if (a[1] == "palette")
                         foreach (string line in Borders.BorderMap.DescribePalette()) Log(line);

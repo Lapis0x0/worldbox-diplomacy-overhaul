@@ -11,10 +11,11 @@ namespace DiplomacyOverhaul.Borders
     //   映射（城 → 图层上的一方）：每次上色前按原版取归属的函数对一遍各城
     //   颜色（一方的填充、描边）：原版颜色加原版的选中、淡出规则，变了只重涂这一方的块
     // 水面不归任何城、不画边，国界贴着海岸走。描边：外界一格墨线、内侧一格浅带，城市图层同国城界画虚线
-    internal static class BorderMap
+    internal static partial class BorderMap
     {
         const ushort Water = ushort.MaxValue;
-        const byte EdgeNone = 0, EdgeOuter = 1, EdgeInner = 2;
+        // 优先级从低到高：同一版图里的虚线、外界墨线、交战双方之间的战线
+        const byte EdgeNone = 0, EdgeInner = 1, EdgeOuter = 2, EdgeFront = 3;
         const float ScanInterval = 0.1f, PaintInterval = 0.05f;
         // 每次扫描顺带核对这么多分之一的地块的水陆（地形变了的地方慢慢跟上）
         const int WaterAuditParts = 50;
@@ -57,6 +58,7 @@ namespace DiplomacyOverhaul.Borders
 
         static readonly Color32 Clear = new Color32(0, 0, 0, 0);
         static readonly Color32 InkDark = new Color32(16, 23, 29, 255), InkLight = new Color32(235, 233, 214, 255);
+        static readonly Color32 FrontRed = new Color32(226, 64, 52, 255);
 
         public static bool Enabled = true;
 
@@ -140,6 +142,8 @@ namespace DiplomacyOverhaul.Borders
             foreach (int id in _reshape) Shape(id);
             _reshape.Clear();
             Remap();
+            UpdateWars();
+            UpdateSieges();
             Recolor();
             if (_whole)
             {
@@ -205,6 +209,8 @@ namespace DiplomacyOverhaul.Borders
             _zoneOwners = new int[zones][];
             _tile = new ushort[pCalc.pixels.Length];
             _edge = new byte[pCalc.pixels.Length];
+            _cap = new ushort[pCalc.pixels.Length];
+            ResetSieges();
             _slots.Clear();
             _slots.Add(null);
             _slotOf.Clear();
@@ -229,6 +235,7 @@ namespace DiplomacyOverhaul.Borders
             _metaOf.Clear();
             Array.Clear(_slotMeta, 0, _slotMeta.Length);
             Array.Clear(_lift, 0, _lift.Length);
+            ClearSieges();
             _hover = 0;
             _liftAt = 0f;
         }
@@ -365,6 +372,7 @@ namespace DiplomacyOverhaul.Borders
                 if (slot != 0 && !_scratch.Contains(slot)) _scratch.Add(slot);
             }
             int[] owners = _scratch.ToArray();
+            ReshapedSieges(pZone, old, owners);
             _zoneOwners[pZone] = owners;
             foreach (int slot in owners) _slotZones[slot].Add(pZone);
             MarkAround(zone.x, zone.y, 1, _edgeDirty);
@@ -524,12 +532,8 @@ namespace DiplomacyOverhaul.Borders
                 WorldTile tile = World.world.getMouseTilePosCachedFrame();
                 if (tile != null && (uint)tile.data.tile_id < (uint)_tile.Length)
                 {
-                    int c = _tile[tile.data.tile_id];
-                    if (c != 0 && c != Water)
-                    {
-                        meta = _slotMeta[c];
-                        kingdom = _slotKingdom[c] as Kingdom;
-                    }
+                    meta = MetaAt(tile.data.tile_id);
+                    kingdom = KingdomAt(tile.data.tile_id);
                 }
             }
             _liftColor = pAsset.color;
@@ -629,28 +633,29 @@ namespace DiplomacyOverhaul.Borders
                 int t = x + y * _w;
                 int c = _tile[t];
                 byte edge = EdgeNone;
-                if (c != 0 && c != Water && _slotMeta[c] != 0)
+                int m = MetaAt(t);
+                if (m != 0)
                 {
-                    edge = Classify(c, x + 1 < _w ? t + 1 : -1);
-                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, x > 0 ? t - 1 : -1));
-                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, y + 1 < _h ? t + _w : -1));
-                    if (edge != EdgeOuter) edge = Math.Max(edge, Classify(c, y > 0 ? t - _w : -1));
+                    edge = Classify(t, m, x + 1 < _w ? t + 1 : -1);
+                    if (edge < EdgeFront) edge = Math.Max(edge, Classify(t, m, x > 0 ? t - 1 : -1));
+                    if (edge < EdgeFront) edge = Math.Max(edge, Classify(t, m, y + 1 < _h ? t + _w : -1));
+                    if (edge < EdgeFront) edge = Math.Max(edge, Classify(t, m, y > 0 ? t - _w : -1));
                 }
                 _edge[t] = edge;
             }
         }
 
-        static byte Classify(int c, int pNeighbor)
+        static byte Classify(int t, int m, int pNeighbor)
         {
-            if (pNeighbor < 0) return EdgeNone;
-            int n = _tile[pNeighbor];
-            if (n == c || n == Water) return EdgeNone;
-            int nm = n == 0 ? 0 : _slotMeta[n];
-            int m = _slotMeta[c];
+            if (pNeighbor < 0 || _tile[pNeighbor] == Water) return EdgeNone;
+            int nm = MetaAt(pNeighbor);
             if (nm == m) return EdgeNone;
+            Kingdom a = KingdomAt(t), b = KingdomAt(pNeighbor);
+            // 交战双方相接（城市、王国、联盟图层）：战线
+            if (a != null && b != null && a != b && EnemyLayer && AtWar(a, b)) return EdgeFront;
             // 同国的两座城（各方就是城本身时）、颜色相同的两方（附庸配色把行省涂成宗主色）：同一片版图里的分界
-            bool within = nm != 0 && (_key[nm] == _key[m] || _isCity[m] && _isCity[nm] && ReferenceEquals(_slotKingdom[n], _slotKingdom[c]));
-            if (within) return c < n ? EdgeInner : EdgeNone;
+            bool within = nm != 0 && (_key[nm] == _key[m] || _isCity[m] && _isCity[nm] && a == b);
+            if (within) return m < nm ? EdgeInner : EdgeNone;
             return EdgeOuter;
         }
 
@@ -664,15 +669,18 @@ namespace DiplomacyOverhaul.Borders
             for (int x = x0; x < x0 + BorderGeometry.ZoneSize && x < _w; x++)
             {
                 int t = x + y * _w;
-                int c = _tile[t];
                 Color32 color = Clear;
-                if (c != 0 && c != Water)
                 {
-                    int m = _slotMeta[c];
+                    int m = MetaAt(t);
                     if (m != 0)
                     {
                         byte edge = _edge[t];
-                        if (edge == EdgeOuter) color = _ink[m];
+                        if (edge == EdgeFront)
+                        {
+                            color = FrontRed;
+                            color.a = _ink[m].a;
+                        }
+                        else if (edge == EdgeOuter) color = _ink[m];
                         else if (edge == EdgeInner)
                         {
                             // 同国城界：虚线
@@ -695,10 +703,23 @@ namespace DiplomacyOverhaul.Borders
             x + 1 < _w && Outer(m, t + 1) || x > 0 && Outer(m, t - 1) ||
             y + 1 < _h && Outer(m, t + _w) || y > 0 && Outer(m, t - _w);
 
-        static bool Outer(int m, int t)
+        static bool Outer(int m, int t) => _edge[t] >= EdgeOuter && MetaAt(t) == m;
+
+        // 一格显示归哪一方：攻城中被吃下的格子归进攻方，其余归所在的城对应的一方
+        static int MetaAt(int t)
         {
             int c = _tile[t];
-            return _edge[t] == EdgeOuter && c != 0 && c != Water && _slotMeta[c] == m;
+            if (c == 0 || c == Water) return 0;
+            int siege = _cap[t];
+            return siege != 0 ? _sieges[siege - 1].Meta : _slotMeta[c];
+        }
+
+        static Kingdom KingdomAt(int t)
+        {
+            int c = _tile[t];
+            if (c == 0 || c == Water) return null;
+            int siege = _cap[t];
+            return siege != 0 ? _sieges[siege - 1].By : _slotKingdom[c] as Kingdom;
         }
     }
 

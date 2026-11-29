@@ -63,8 +63,8 @@ namespace DiplomacyOverhaul.Borders
 
         static int Clamp(int pValue, int pCount) => pValue < 0 ? 0 : pValue >= pCount ? pCount - 1 : pValue;
 
-        // 两层值噪声，0~1
-        static float Fbm(int pX, int pY, int pSeed) =>
+        // 两层值噪声，0~1（攻城推进线的起伏也用它）
+        public static float Fbm(int pX, int pY, int pSeed) =>
             WeightLow * Noise(pX / ScaleLow, pY / ScaleLow, pSeed) + WeightHigh * Noise(pX / ScaleHigh, pY / ScaleHigh, pSeed + 0x51);
 
         static float Noise(float pX, float pY, int pSeed)
