@@ -29,6 +29,7 @@ namespace DiplomacyOverhaul.Perf
     //                           mono 给所有脚本的 Update/LateUpdate 计时（都有额外开销）
     //   probe <类型.方法> ...     detail 测量时额外计时这些方法（同名重载都算），不带参数则清空
     //   shot <名字>              截图到 bin/dev/shots/<名字>.png
+    //   burst <名字> <张数> <间隔秒>   连拍到 bin/dev/shots/<名字>_000.png……
     //   fav <items|units> <数量>  随机设一些收藏（走玩家切换收藏的同一个方法）
     //   hudspam <每秒条数> <秒>  往左上角事件提示里塞消息，结束时打印同时存活的条目数；不阻塞，可以接着 measure
     //   uitree <窗口 id|res:资源路径> [深度]   打印窗口或预制件的节点层级：名字、是否激活、组件、位置和尺寸、文字
@@ -90,7 +91,8 @@ namespace DiplomacyOverhaul.Perf
     //   field <类型.字段> [值]     读或改任意已加载程序集里的静态字段（测其他模组用），如 field mountain_barrier.barrier_bench.mode 1
     //   borders on|off|stats|palette   平滑边界开关；stats 打印上次清零以来每次上色的平均和最大耗时、最近一次整张重画的耗时、重算几何的块数，并清零；
     //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色；sieges 列出正在被攻的城、进攻方、进度和城中心坐标；
-    //                           siege <城名> <秒> 挑一个邻国宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）
+    //                           siege <城名> <秒> 挑一个邻国宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）；
+    //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）
     //   end <token>              写一行 @done <token>，脚本据此判断结束
     //   一批命令执行期间世界保持运行（玩家暂停了会自动恢复，结果里记一行 @note），跑完自动暂停；
     //   批里写了 pause on|off 就照最后一次写的
@@ -324,6 +326,25 @@ namespace DiplomacyOverhaul.Perf
                     BattleDev.Begin(a[1], F(a[2]));
                     _blocker = () => !BattleDev.Running;
                     break;
+                case "burst":
+                {
+                    // burst <名字> <张数> <间隔秒>：连拍，文件名 <名字>_000.png……，看动画用
+                    string dir = Path.Combine(_dir, "shots");
+                    Directory.CreateDirectory(dir);
+                    string name = a[1];
+                    int total = int.Parse(a[2]), taken = 0;
+                    float gap = F(a[3]), nextShot = 0f;
+                    _blocker = () =>
+                    {
+                        if (Time.realtimeSinceStartup < nextShot) return false;
+                        if (taken >= total) return true;
+                        ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"{name}_{taken:000}.png"));
+                        taken++;
+                        nextShot = Time.realtimeSinceStartup + gap;
+                        return false;
+                    };
+                    break;
+                }
                 case "shot":
                     string shots = Path.Combine(_dir, "shots");
                     Directory.CreateDirectory(shots);
@@ -410,7 +431,7 @@ namespace DiplomacyOverhaul.Perf
                     if (a[1] == "stats")
                     {
                         int calls = Borders.BorderMap.Calls;
-                        Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds} layer={Zones.getMapMetaAsset()?.id} option={Zones.getMapMetaAsset()?.getZoneOptionState()} fluid={Zones.getMapMetaAsset()?.isMetaZoneOptionSelectedFluid()} owned={Borders.BorderMap.Owns(Zones.getMapMetaAsset())}");
+                        Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds} layer={Zones.getMapMetaAsset()?.id} option={Zones.getMapMetaAsset()?.getZoneOptionState()} fluid={Zones.getMapMetaAsset()?.isMetaZoneOptionSelectedFluid()} owned={Borders.BorderMap.Owns(Zones.getMapMetaAsset())} hover={Borders.BorderMap.HoverName} mouse={World.world.getMouseTilePosCachedFrame()?.pos} overUI={World.world.isOverUI()}");
                         Borders.BorderMap.Calls = Borders.BorderMap.Builds = 0;
                         Borders.BorderMap.TotalMs = Borders.BorderMap.MaxMs = 0;
                     }
@@ -420,6 +441,7 @@ namespace DiplomacyOverhaul.Perf
                         float siegeUntil = Time.realtimeSinceStartup + 0.5f;
                         _blocker = () => Time.realtimeSinceStartup >= siegeUntil;
                     }
+                    else if (a[1] == "annex") Log(SiegeDev.Annex(a[2], a.Length > 3 ? a[3] : null));
                     else if (a[1] == "sieges")
                     {
                         // 正在被攻的城：城名、进攻方、进度、城中心坐标（可以拿去摆镜头）

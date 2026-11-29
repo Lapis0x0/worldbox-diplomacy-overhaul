@@ -36,6 +36,32 @@ namespace DiplomacyOverhaul.Perf
 
         public static bool Running => _city != null;
 
+        // borders annex <城名> [国名]：把这座城划给给定的国家，不给就划给挨着它的一个别国（看翻牌用）
+        public static string Annex(string pCity, string pKingdom)
+        {
+            City city = World.world.cities.FirstOrDefault(c => c.name == pCity && !c.isRekt());
+            if (city == null) return "! no city " + pCity;
+            Kingdom by = pKingdom != null ? World.world.kingdoms.FirstOrDefault(k => k.data.name == pKingdom && k.isAlive()) : Neighbor(city);
+            if (by == null) return "! no kingdom for " + pCity;
+            string from = city.kingdom?.name;
+            // 取消选中的神力，录动画时不叠外交神力的高亮
+            PowerButtonSelector.instance?.unselectAll();
+            city.joinAnotherKingdom(by);
+            WorldTile tile = city.getTile();
+            return $"  {city.name}：{from} → {by.name} at {tile?.x} {tile?.y}";
+        }
+
+        static Kingdom Neighbor(City pCity)
+        {
+            foreach (TileZone zone in pCity.zones)
+                foreach (TileZone n in zone.neighbours)
+                {
+                    Kingdom k = n.city?.kingdom;
+                    if (k != null && k != pCity.kingdom && k.isAlive() && k.isCiv()) return k;
+                }
+            return null;
+        }
+
         public static void Tick()
         {
             if (_city == null) return;

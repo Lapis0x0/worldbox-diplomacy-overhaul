@@ -136,7 +136,11 @@ namespace DiplomacyOverhaul.Borders
                 _scanAt = now + ScanInterval;
                 Scan();
             }
-            if (!_whole && _reshape.Count == 0 && now < _paintAt) return true;
+            if (!_whole && _reshape.Count == 0 && now < _paintAt)
+            {
+                if (Animate(now)) _calc.updatePixels();
+                return true;
+            }
             _paintAt = now + PaintInterval;
 
             foreach (int id in _reshape) Shape(id);
@@ -157,9 +161,12 @@ namespace DiplomacyOverhaul.Borders
             }
             foreach (int id in _edgeDirty) Edges(id);
             _edgeDirty.Clear();
+            CaptureOldFaces();
             bool changed = false;
             foreach (int id in _paintDirty) changed |= Paint(id);
+            if (_flips.Count > 0 || _flipCities.Count > 0) PlanFlips(now, _paintDirty);
             _paintDirty.Clear();
+            changed |= Animate(now);
             if (changed) _calc.updatePixels();
             return true;
         }
@@ -185,6 +192,7 @@ namespace DiplomacyOverhaul.Borders
         // 换到不接手的图层：清掉自己画的，所有块的重画记号作废，原版下一轮整张重画
         static void Release(ZoneCalculator pCalc)
         {
+            ClearFlips();
             _owned = false;
             _layer = null;
             _option = -1;
@@ -236,6 +244,7 @@ namespace DiplomacyOverhaul.Borders
             Array.Clear(_slotMeta, 0, _slotMeta.Length);
             Array.Clear(_lift, 0, _lift.Length);
             ClearSieges();
+            ClearFlips();
             _hover = 0;
             _liftAt = 0f;
         }
@@ -399,6 +408,9 @@ namespace DiplomacyOverhaul.Borders
                     if (meta != 0 && _metaAnchor[meta] == null) _metaAnchor[meta] = anchor;
                 }
                 if (meta == _slotMeta[slot] && ReferenceEquals(kingdom, _slotKingdom[slot])) continue;
+                // 城换了国家、显示的一方也变了：翻牌
+                if (meta != _slotMeta[slot] && _slotMeta[slot] != 0 && meta != 0 && _slotKingdom[slot] != null && !ReferenceEquals(kingdom, _slotKingdom[slot]))
+                    NoteFlip(slot, city, kingdom as Kingdom);
                 _slotMeta[slot] = meta;
                 _slotKingdom[slot] = kingdom;
                 foreach (int id in _slotZones[slot])
@@ -513,6 +525,8 @@ namespace DiplomacyOverhaul.Borders
         static bool _enemies;
         static float _liftAt;
         static Color32 _liftColor = new Color32(255, 255, 255, 255), _enemyColor = new Color32(255, 40, 40, 255);
+
+        public static string HoverName => _hover > 0 && _hover < _metas.Count ? _metas[_hover]?.name + " focus=" + _focus?.name : "-";
 
         public static bool Owns(MetaTypeAsset pAsset) => _owned && pAsset != null && pAsset == _layer;
 
