@@ -18,6 +18,7 @@ namespace DiplomacyOverhaul.Perf
     //   speed <x1|x5|...>       设置速度
     //   pause <on|off>
     //   wait <秒>
+    //   years <年数>             世界一直走到过了这么多年；每批跑完会自动暂停，要让世界跑一段时间用它，别自己轮询
     //   camera reset | camera <x> <y> <zoom>
     //   opt <字段名|all> <on|off>
     //   debugopt <选项> <on|off>   切换原版调试菜单的选项（DebugOption 的名字）
@@ -67,6 +68,7 @@ namespace DiplomacyOverhaul.Perf
     //   parl bill <国家> <政策 id> <选项>   按眼下的议会表决一份议案，只打印各氏族的票，不生效
     //   parl tally [reset]       表决过的议案数和通过数（玩家的不算），reset 清零
     //   parl blocs [国家|all]      各集团的成员和成员对集团的好感，每股势力眼下想拉拢谁、想不想脱离集团；all 每个国家一行集团概况
+    //   parl courts [reset]       各国拉拢的发起、完成和结果，没成的卡在哪一步
     //   parl found <国家> <氏族> <氏族>   两家直接结成集团（已有集团时把后一家拉进前一家的集团）
     //   parl court <国家> <氏族> <目标>   这一家立即拉拢目标一次（送礼、记恩情、够了就入伙）
     //   parl leave <国家> <氏族>    这一家立即脱离集团
@@ -253,6 +255,18 @@ namespace DiplomacyOverhaul.Perf
                     float until = Time.realtimeSinceStartup + F(a[1]);
                     _blocker = () => Time.realtimeSinceStartup >= until;
                     break;
+                case "years":
+                {
+                    // years <年数>：世界一直走到过了这么多年再往下执行，每过一年打一行 @year（dev.sh 有输出就不算超时）
+                    int untilYear = Date.getCurrentYear() + int.Parse(a[1]), last = Date.getCurrentYear();
+                    _blocker = () =>
+                    {
+                        int now = Date.getCurrentYear();
+                        if (now != last) { last = now; Log("@year " + now); }
+                        return now >= untilYear;
+                    };
+                    break;
+                }
                 case "camera": Camera(a); break;
                 case "debugopt":
                     DebugConfig.setOption((DebugOption)Enum.Parse(typeof(DebugOption), a[1]), a[2] == "on");

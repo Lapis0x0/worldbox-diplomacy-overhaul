@@ -20,9 +20,13 @@ start=$(wc -l < "$dir/out.log")
 } > "$dir/cmd.tmp"
 mv "$dir/cmd.tmp" "$dir/cmd.txt"
 
+# 超时按没有新输出的时长算：years 这类长命令一直在打进度就不会超时
 timeout="${DEV_TIMEOUT:-900}"
 waited=0
+lines=$(wc -l < "$dir/out.log")
 until grep -q "@done $token" "$dir/out.log"; do
+  now=$(wc -l < "$dir/out.log")
+  if [ "$now" -ne "$lines" ]; then lines=$now; waited=0; fi
   if ! pgrep -qx WorldBox; then echo "✗ 游戏没有在运行" >&2; exit 1; fi
   # 命令开始执行后又出现 ready：游戏中途热重载，剩下的命令被清空了
   if tail -n +$((start + 1)) "$dir/out.log" | awk '/^> /{run=1} run && /^ready$/{bad=1} END{exit !bad}'; then
