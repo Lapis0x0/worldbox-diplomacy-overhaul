@@ -42,6 +42,44 @@ namespace DiplomacyOverhaul
 
         // 对集团（或对发起人）的好感过了这条线才肯入伙；跌破退出线就想走；跳槽要比现在的集团高出这么多
         public const int JoinLine = 40, LeaveLine = 0, SwitchMargin = 15;
+        // 一个议会里最多这么多个集团：满了以后不在集团里的家族不再结新集团，只能被拉进现有的
+        public const int MaxBlocs = 3;
+        // 对面坐大的威胁：入伙线按威胁往下降，威胁 0.4（对面占四成议席）时降 20
+        const float ThreatPull = 50f;
+
+        // 威胁：议会里最大的另一个集团（不是 pOwn）的议席占比；自己还没有集团时是最大的集团
+        public static float Threat(List<Bloc> pBlocs, Bloc pOwn, int pTotal)
+        {
+            int most = 0;
+            foreach (Bloc b in pBlocs)
+                if (b != pOwn && b.seats > most) most = b.seats;
+            return pTotal > 0 ? (float)most / pTotal : 0f;
+        }
+
+        // 对面越大，越容易拉人入伙
+        public static float JoinLineUnder(float pThreat) => JoinLine - ThreatPull * pThreat;
+
+        // 门户之见：两股势力分属同一个议会里的两个集团。按存档里的成员名单查，名单变了才重建
+        static readonly Dictionary<long, (string raw, Dictionary<long, int> ids)> _membership = new Dictionary<long, (string, Dictionary<long, int>)>();
+
+        public static bool Rivals(ParliamentClan pA, ParliamentClan pB)
+        {
+            if (!Tune.Blocs.On || pA.cities.Count == 0 || pB.cities.Count == 0) return false;
+            Kingdom k = pA.cities[0].kingdom;
+            if (k == null || pB.cities[0].kingdom != k) return false;
+            string raw = Raw(k);
+            if (raw.Length == 0) return false;
+            if (!_membership.TryGetValue(k.id, out var m) || !ReferenceEquals(m.raw, raw))
+            {
+                var ids = new Dictionary<long, int>();
+                foreach (var (id, keys) in Load(k))
+                    if (keys.Count >= 2)
+                        foreach (long key in keys) ids[key] = id;
+                m = (raw, ids);
+                _membership[k.id] = m;
+            }
+            return m.ids.TryGetValue(pA.Key, out int a) && m.ids.TryGetValue(pB.Key, out int b) && a != b;
+        }
 
         // ---------- 存取 ----------
 

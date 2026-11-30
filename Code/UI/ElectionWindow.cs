@@ -27,6 +27,8 @@ namespace DiplomacyOverhaul
         static string _leftKey, _mapKey, _detailKey;
         // _city 点过的城，_clan 锁定的家族（点领地或表决明细里的一行），_hover 鼠标下的城
         static long _city = -1, _pick = -1, _clan = -1, _hover = -1;
+        // 表决明细里点开的集团
+        static readonly HashSet<long> _expanded = new HashSet<long>();
 
         public static void Init()
         {
@@ -120,7 +122,7 @@ namespace DiplomacyOverhaul
             var sb = new StringBuilder("r").Append(_kingdom.id).Append('|');
             Actor king = _kingdom.king;
             sb.Append(king != null && king.isAlive() ? king.data.id : -1).Append('|').Append(Regime.YearsToElection(_kingdom)).Append('|');
-            sb.Append(_pick).Append('|').Append(Highlight).Append('|');
+            sb.Append(_pick).Append('|').Append(Highlight).Append('|').Append(string.Join(",", _expanded)).Append('|').Append(Blocs.Raw(_kingdom)).Append('|');
             if (e != null)
             {
                 foreach (Candidate c in e.candidates) sb.Append(c.actor.data.id).Append(':').Append(c.votes).Append(':').Append(c.actor.getName()).Append(',');
@@ -152,7 +154,9 @@ namespace DiplomacyOverhaul
 
             // 候选人
             const float cardH = 64f;
-            float cw = (LeftW - 8f) / 3f;
+            // 一般三位；三个集团再加不在集团里的现任时是四位
+            int cols = Mathf.Max(3, e.candidates.Count);
+            float cw = (LeftW - 4f * (cols - 1)) / cols;
             for (int i = 0; i < e.candidates.Count; i++)
             {
                 Candidate c = e.candidates[i];
@@ -160,7 +164,9 @@ namespace DiplomacyOverhaul
                 RectTransform card = Button(_left, LeftX + i * (cw + 4f), y, cw, cardH, Slot, () => { _pick = id; Refresh(); });
                 Avatar(card, c.actor, (cw - 26f) / 2f, 5f, 26f);
                 Text(card, Fit(c.actor.getName(), 7, cw - 6f), 0f, 33f, cw, 10f, 7, Color.white, TextAnchor.MiddleCenter);
-                Text(card, Fit(ClanName(c.clan.clan), 6, cw - 6f), 0f, 43f, cw, 8f, 6, ClanText(c.clan.clan), TextAnchor.MiddleCenter);
+                // 集团推出的候选人写集团名
+                if (c.bloc != null) Text(card, Fit(Blocs.Name(c.bloc), 6, cw - 6f), 0f, 43f, cw, 8f, 6, ParliamentWindow.BlocColor(c.bloc), TextAnchor.MiddleCenter);
+                else Text(card, Fit(ClanName(c.clan.clan), 6, cw - 6f), 0f, 43f, cw, 8f, 6, ClanText(c.clan.clan), TextAnchor.MiddleCenter);
                 Text(card, c.votes + " <size=6><color=" + Tag(Muted) + ">" + LM.Get("vd_election_seats") + "</color></size>", 0f, 51f, cw, 12f, 10, Gold, TextAnchor.MiddleCenter);
                 if (c == picked) Frame(card, -1f);
             }
@@ -203,19 +209,53 @@ namespace DiplomacyOverhaul
             Text(slot, tally, rx, by + 44f + nameH, rw, 12f, 8, Gold, TextAnchor.MiddleCenter);
             y += slotH + 3f;
 
-            // 表决明细：每个氏族投给谁
-            const float rowH = 11f;
+            // 表决明细：每个氏族投给谁；集团收成一行（集团的成员都投给自己的候选人），点开看成员
+            const float rowH = 11f, indent = 8f;
             float buttonsY = H - 30f;
-            RectTransform list = Scroll(_left, "scroll_votes", LeftX, y, LeftW, buttonsY - 3f - y, order.Count * rowH);
-            float ry = 0f;
+            var rows = new List<(Bloc bloc, ParliamentClan clan)>();
+            var listed = new HashSet<Bloc>();
             foreach (ParliamentClan pc in order)
             {
+                Bloc b = Blocs.Find(e.blocs, pc);
+                if (b == null) { rows.Add((null, pc)); continue; }
+                if (!listed.Add(b)) continue;
+                rows.Add((b, null));
+                if (_expanded.Contains(b.Key))
+                    foreach (ParliamentClan m in order)
+                        if (b.Has(m)) rows.Add((b, m));
+            }
+            RectTransform list = Scroll(_left, "scroll_votes", LeftX, y, LeftW, buttonsY - 3f - y, rows.Count * rowH);
+            float ry = 0f;
+            foreach (var (bloc, pc) in rows)
+            {
+                if (pc == null)
+                {
+                    long key = bloc.Key;
+                    bool open = _expanded.Contains(key);
+                    Candidate bc = e.votes[bloc.leader];
+                    Color color = ParliamentWindow.BlocColor(bloc);
+                    RectTransform head = Button(list, 0f, ry, LeftW - 6f, rowH, null, () =>
+                    {
+                        if (!_expanded.Remove(key)) _expanded.Add(key);
+                        Refresh();
+                    });
+                    Swatch(head, 6f, 3f, 5f, color, 1f);
+                    string blocName = Fit(Blocs.Name(bloc), 6, 110f);
+                    Text(head, blocName, 16f, 0f, 124f, rowH, 6, color, TextAnchor.MiddleLeft);
+                    Text(head, open ? "▲" : "▼", 16f + Measure(blocName, 6) + 3f, 0f, 10f, rowH, 5, Muted, TextAnchor.MiddleLeft);
+                    Text(head, bloc.seats.ToString(), 140f, 0f, 28f, rowH, 6, Gold, TextAnchor.MiddleRight);
+                    Avatar(head, bc.actor, 176f, 1f, 9f);
+                    Text(head, Fit(bc.actor.getName(), 6, 70f), 189f, 0f, 72f, rowH, 6, ClanText(bc.clan.clan), TextAnchor.MiddleLeft);
+                    ry += rowH;
+                    continue;
+                }
+                float dx = bloc != null ? indent : 0f;
                 long id = pc.clan.id;
                 Candidate c = e.votes[pc];
                 RectTransform row = Button(list, 0f, ry, LeftW - 6f, rowH, null, () => { _clan = _clan == id ? -1 : id; Refresh(); });
                 if (Highlight == id) Rect(row, 0f, 0f, LeftW - 6f, rowH, new Color(1f, 1f, 1f, 0.08f));
-                Swatch(row, 6f, 3f, 5f, ClanColor(pc.clan), 1f);
-                Text(row, Fit(ClanName(pc.clan), 6, 120f), 16f, 0f, 124f, rowH, 6, Ink, TextAnchor.MiddleLeft);
+                Swatch(row, 6f + dx, 3f, 5f, ClanColor(pc.clan), 1f);
+                Text(row, Fit(ClanName(pc.clan), 6, 120f - dx), 16f + dx, 0f, 124f - dx, rowH, 6, Ink, TextAnchor.MiddleLeft);
                 Text(row, pc.seats.ToString(), 140f, 0f, 28f, rowH, 6, Gold, TextAnchor.MiddleRight);
                 Avatar(row, c.actor, 176f, 1f, 9f);
                 Text(row, Fit(c.actor.getName(), 6, 70f), 189f, 0f, 72f, rowH, 6, ClanText(c.clan.clan), TextAnchor.MiddleLeft);

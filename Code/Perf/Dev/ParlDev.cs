@@ -37,6 +37,16 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 case "found": Found(a); break;
                 case "court": Court(a); break;
+                case "courts":
+                    // parl courts [reset]：各国的拉拢发起、完成和结果（维系、入伙、结党、挖角；没成的差在入伙线、跳槽门槛、集团已满），差了多少好感
+                    if (a.Length > 2 && a[2] == "reset") { Blocs.DevCourts.Clear(); break; }
+                    foreach (Kingdom kk in World.world.kingdoms.Where(x => x.isAlive() && x.isCiv()).OrderByDescending(x => x.countCities()))
+                    {
+                        if (!Blocs.DevCourts.TryGetValue(kk.id, out var c)) continue;
+                        int voices = Parliament.Clans(kk).Count;
+                        Dev.Log($"  {kk.data.name} ({voices}家) 发起={c.started} 完成={c.done} 维系={c.keep} 入伙={c.joined} 结党={c.founded} 挖角={c.poached} | 差入伙线={c.belowLine}(平均差 {(c.belowLine > 0 ? c.gap / c.belowLine : 0):0.0}) 差跳槽={c.switchFail} 已满={c.capped}");
+                    }
+                    break;
                 case "leave": LeaveBloc(a); break;
                 default: List(a); break;
             }
@@ -134,7 +144,7 @@ namespace DiplomacyOverhaul.Perf
                 {
                     if (to == from) continue;
                     Relations.Opinion o = Relations.Of(from, to);
-                    Dev.Log($"    → {to.clan.name}{(to.cadet ? "[宗室]" : "")}: {o.Total} (政见 {o.ideology} 挚友 {o.friend} 联姻 {o.marriage} 邻里 {o.neighbor} 恩情 {o.favor} 积怨 {o.grudge})");
+                    Dev.Log($"    → {to.clan.name}{(to.cadet ? "[宗室]" : "")}: {o.Total} (政见 {o.ideology} 挚友 {o.friend} 联姻 {o.marriage} 邻里 {o.neighbor} 门户 {o.rivalry} 恩情 {o.favor} 积怨 {o.grudge})");
                 }
             }
         }
@@ -200,7 +210,24 @@ namespace DiplomacyOverhaul.Perf
                         if (mixed) cross++;
                         parts.Add($"{Blocs.Name(b)} {b.members.Count}家 {100f * b.seats / Mathf.Max(1, total):0}%{(mixed ? " 跨" : "")}");
                     }
-                    Dev.Log($"  {kk.data.name} ({cs.Count}家) 党争={Strife(bs, total):0.0}: {string.Join(" | ", parts)}");
+                    Dev.Log($"  {kk.data.name}{(Government.IsRepublic(kk) ? "[共和]" : "")} ({cs.Count}家) 党争={Strife(bs, total):0.0}: {string.Join(" | ", parts)}");
+                    // 每对集团：议席占比、互相的好感（双向按议席加权）和其中的积怨
+                    for (int i = 0; i < bs.Count; i++)
+                        for (int j = i + 1; j < bs.Count; j++)
+                        {
+                            float w = 0f, fav = 0f, gr = 0f;
+                            foreach (ParliamentClan x in bs[i].members)
+                                foreach (ParliamentClan y in bs[j].members)
+                                {
+                                    float ww = x.seats * y.seats;
+                                    Relations.Opinion xy = Relations.Of(x, y), yx = Relations.Of(y, x);
+                                    w += 2f * ww;
+                                    fav += ww * (xy.Total + yx.Total);
+                                    gr += ww * (xy.grudge + yx.grudge);
+                                }
+                            if (w > 0f)
+                                Dev.Log($"    @pair {100f * bs[i].seats / Mathf.Max(1, total):0}%×{100f * bs[j].seats / Mathf.Max(1, total):0}% 好感={fav / w:0.0} 积怨={gr / w:0.0}");
+                        }
                 }
                 Dev.Log($"@blocs kingdoms={kingdoms} with={withBlocs} blocs={count} cross={cross} grudge={grudge:0} hostile={hostile:0.0}");
                 return;

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace DiplomacyOverhaul
 {
     // 家族好感：议会里一股势力对另一股的看法，有向。照原版王国好感的做法，由几项来源加起来：
-    // 政见远近、占主导的人是不是挚友、有没有联姻、两家的城挨不挨着当场算；议会里欠下的恩情和积怨存在氏族数据里，随年份淡化
+    // 政见远近、占主导的人是不是挚友、有没有联姻、两家的城挨不挨着、是不是分属两个集团当场算；议会里欠下的恩情和积怨存在氏族数据里，随年份淡化
     public static class Relations
     {
         const string Key = "vd_rel", KeyCadet = "vd_rel_cadet";
@@ -13,6 +13,8 @@ namespace DiplomacyOverhaul
         // 政见：两家意识形态的距离 d，20 × (1 − d)，限制在 ±20
         const float Ideology = 20f;
         const int Friend = 25, Marriage = 20, Neighbor = 10;
+        // 门户之见：分属两个集团的家族互相看不顺眼
+        const int Rivalry = -15;
         const float MaxFavor = 60f, MaxGrudge = 60f;
         // 恩情忘得快，积怨记得久
         const float FavorHalfLife = 10f, GrudgeHalfLife = 25f;
@@ -27,8 +29,8 @@ namespace DiplomacyOverhaul
         const float Favor = 20f, Opposed = 10f;
         const float GratitudePerGain = 20f, MaxGratitude = 20f;
         const float ResentPerLoss = 40f, MaxResent = 30f;
-        // 集团对集团的积怨：记在很多对家族之间，每一对比对提案人的轻一半
-        const float RivalPerLoss = 20f, MaxRival = 15f;
+        // 集团对集团的积怨：和对提案人记仇一样重
+        const float RivalPerLoss = 40f, MaxRival = 30f;
 
         struct Memory
         {
@@ -38,8 +40,8 @@ namespace DiplomacyOverhaul
 
         public struct Opinion
         {
-            public int ideology, friend, marriage, neighbor, favor, grudge;
-            public int Total => Mathf.Clamp(ideology + friend + marriage + neighbor + favor + grudge, -100, 100);
+            public int ideology, friend, marriage, neighbor, rivalry, favor, grudge;
+            public int Total => Mathf.Clamp(ideology + friend + marriage + neighbor + rivalry + favor + grudge, -100, 100);
         }
 
         // 解析过的恩怨，按势力缓存；对应的氏族数据换了（读了别的存档）就重新解析
@@ -60,6 +62,7 @@ namespace DiplomacyOverhaul
                 if (lover != null && lover.isAlive() && lover.hasClan() && lover.clan == pTo.clan && pTo.clan != pFrom.clan) o.marriage = Marriage;
             }
             if (Neighbors(pFrom, pTo)) o.neighbor = Neighbor;
+            if (Blocs.Rivals(pFrom, pTo)) o.rivalry = Rivalry;
             if (Load(pFrom).TryGetValue(pTo.Key, out Memory m))
             {
                 int years = Date.getCurrentYear() - m.year;

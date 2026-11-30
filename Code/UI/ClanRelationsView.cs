@@ -206,6 +206,7 @@ namespace DiplomacyOverhaul
             Line(pTooltip, "vd_rel_friend", o.friend);
             Line(pTooltip, "vd_rel_marriage", o.marriage);
             Line(pTooltip, "vd_rel_neighbor", o.neighbor);
+            Line(pTooltip, "vd_rel_rivalry", o.rivalry);
             Line(pTooltip, "vd_rel_favor", o.favor);
             Line(pTooltip, "vd_rel_grudge", o.grudge);
         }

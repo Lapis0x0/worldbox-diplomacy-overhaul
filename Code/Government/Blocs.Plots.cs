@@ -32,6 +32,7 @@ namespace DiplomacyOverhaul
                     if (plan == null) return false;
                     Plot plot = World.world.plots.newPlot(a, pAsset, pForced);
                     plot.target_actor = plan.target.voice;
+                    DevCourt(a.kingdom).started++;
                     return true;
                 })(pActor),
                 check_should_continue = Guarded("拉拢是否继续", CourtGoing),
@@ -171,7 +172,8 @@ namespace DiplomacyOverhaul
         static Plan PlanOf(Actor pActor) => MayVoice(pActor) ? MakePlan(pActor) : null;
 
         // 挑最值得拉的一家：差的好感越少越好拉，刚吃了亏、刚换了族长、城里欠饷的趁虚而入，议席越多越值得。
-        // 自己还没有集团时是结党：自家议席越少越想找人抱团
+        // 自己还没有集团时是结党：自家议席越少越想找人抱团。对面的集团越大（威胁），入伙线越低、越急着拉人；
+        // 议会里已经有三个集团时不再结新集团
         static Plan MakePlan(Actor pActor)
         {
             Snapshot snap = SnapshotOf(pActor.kingdom);
@@ -181,6 +183,9 @@ namespace DiplomacyOverhaul
             ParliamentClan from = clans[i];
             Bloc own = Find(snap.blocs, from);
             if (own != null && own.leader != from) return null;
+            if (own == null && snap.blocs.Count >= MaxBlocs) return null;
+            float threat = Threat(snap.blocs, own, snap.total);
+            float joinLine = JoinLineUnder(threat);
             float mean = (float)snap.total / clans.Count;
             Plan best = null;
             for (int j = 0; j < clans.Count; j++)
@@ -198,11 +203,11 @@ namespace DiplomacyOverhaul
                 {
                     if (snap.opinions[i, j] < Courtable) continue;
                     float a = own != null ? snap.Affinity(j, own) : snap.opinions[j, i];
-                    float line = theirs != null ? Mathf.Max(JoinLine, snap.Affinity(j, theirs) + SwitchMargin) : JoinLine;
+                    float line = theirs != null ? Mathf.Max(joinLine, snap.Affinity(j, theirs) + SwitchMargin) : joinLine;
                     closeness = Mathf.Clamp01(1f - (line - a) / Reach);
                 }
                 if (closeness <= 0f) continue;
-                float chance = 1f;
+                float chance = 1f + threat;
                 if (Relations.WorstGrudge(t) <= SoreGrudge) chance += 0.5f;
                 if (Parliament.VoiceYears(t) <= NewVoiceYears) chance += 0.5f;
                 if (t.cities.Exists(Treasury.Unpaid)) chance += 0.5f;
@@ -260,15 +265,22 @@ namespace DiplomacyOverhaul
 
             List<Bloc> blocs = Blocs.Of(k, clans);
             Bloc own = Find(blocs, from), old = Find(blocs, target);
-            if (own != null && own == old) return true;
+            CourtStat stat = DevCourt(k);
+            stat.done++;
+            if (own != null && own == old) { stat.keep++; return true; }
+            if (own == null && blocs.Count >= MaxBlocs) { stat.capped++; return true; }
             float a = own != null ? Affinity(target, own) : Relations.Value(target, from);
-            if (a < JoinLine || (old != null && a < Affinity(target, old) + SwitchMargin)) return true;
-            if (old != null) Dissolving(k, old, target);
+            float line = JoinLineUnder(Threat(blocs, own, Parliament.TotalSeats(clans)));
+            if (a < line) { stat.belowLine++; stat.gap += line - a; return true; }
+            if (old != null && a < Affinity(target, old) + SwitchMargin) { stat.switchFail++; return true; }
+            if (old != null) { stat.poached++; Dissolving(k, old, target); }
             if (own != null)
             {
+                stat.joined++;
                 Join(k, own, target);
                 return true;
             }
+            stat.founded++;
             Found(k, from, target);
             Bloc made = Find(Blocs.Of(k, clans), from);
             if (made != null)
@@ -325,6 +337,21 @@ namespace DiplomacyOverhaul
                 left -= pay;
             }
             return pAmount - left;
+        }
+
+        // 开发统计：每个国家的拉拢发起了几次、完成后各是什么结果（热重载清空）
+        internal class CourtStat
+        {
+            public int started, done, keep, capped, belowLine, switchFail, poached, joined, founded;
+            public float gap;
+        }
+
+        internal static readonly Dictionary<long, CourtStat> DevCourts = new Dictionary<long, CourtStat>();
+
+        static CourtStat DevCourt(Kingdom pKingdom)
+        {
+            if (!DevCourts.TryGetValue(pKingdom.id, out CourtStat s)) DevCourts[pKingdom.id] = s = new CourtStat();
+            return s;
         }
 
         // ---------- 脱离集团 ----------

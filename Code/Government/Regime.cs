@@ -68,17 +68,19 @@ namespace DiplomacyOverhaul
             return ability + renown;
         }
 
-        // 按眼下的议会选一次：现任执政一定参选，其余是别家分量（能力加声望）最高的城主，每个家族一位，共三位；
-        // 每个氏族把议席投给立场离自己最近的候选人，得票最多的当选。没有候选人时返回 null
+        // 按眼下的议会选一次：现任执政一定参选；每个集团推一位（成员家族的城主里分量最高的，现任所在的集团由现任代表）；
+        // 散户里分量（能力加声望）最高的城主补满三位，每个家族一位。
+        // 集团把议席全投给自己的候选人，散户投给立场离自己最近的，得票最多的当选。没有候选人时返回 null
         public static Election Vote(Kingdom pKingdom)
         {
             var e = new Election { clans = Parliament.Clans(pKingdom) };
+            e.blocs = Blocs.Of(pKingdom, e.clans);
             var byClan = new Dictionary<Clan, ParliamentClan>();
             // 宗室只在君主国才有，和王室同一个氏族，不单独出候选人
             foreach (ParliamentClan pc in e.clans) if (!pc.cadet) byClan[pc.clan] = pc;
             Actor incumbent = pKingdom.hasKing() && pKingdom.king.isAlive() ? pKingdom.king : null;
             if (incumbent != null && incumbent.hasClan() && byClan.TryGetValue(incumbent.clan, out ParliamentClan own))
-                e.candidates.Add(new Candidate { actor = incumbent, clan = own, incumbent = true });
+                e.candidates.Add(new Candidate { actor = incumbent, clan = own, incumbent = true, bloc = Blocs.Find(e.blocs, own) });
 
             var best = new Dictionary<Clan, Actor>();
             foreach (City city in pKingdom.getCities())
@@ -90,20 +92,29 @@ namespace DiplomacyOverhaul
             }
             var others = new List<Actor>(best.Values);
             others.Sort((x, y) => Standing(y).CompareTo(Standing(x)));
+            foreach (Bloc b in e.blocs)
+            {
+                if (e.candidates.Exists(c => c.bloc == b)) continue;
+                Actor pick = others.Find(a => b.Has(byClan[a.clan]));
+                if (pick != null) e.candidates.Add(new Candidate { actor = pick, clan = byClan[pick.clan], bloc = b });
+            }
             for (int i = 0; i < others.Count && e.candidates.Count < Candidates; i++)
-                e.candidates.Add(new Candidate { actor = others[i], clan = byClan[others[i].clan] });
+                if (Blocs.Find(e.blocs, byClan[others[i].clan]) == null)
+                    e.candidates.Add(new Candidate { actor = others[i], clan = byClan[others[i].clan] });
             if (e.candidates.Count == 0) return null;
 
             foreach (ParliamentClan pc in e.clans)
             {
-                Candidate pick = null;
+                Bloc bloc = Blocs.Find(e.blocs, pc);
+                Candidate pick = bloc != null ? e.candidates.Find(c => c.bloc == bloc) : null;
                 float near = float.MaxValue;
-                foreach (Candidate c in e.candidates)
-                {
-                    float dx = pc.x - c.clan.x, dy = pc.y - c.clan.y;
-                    float d = dx * dx + dy * dy;
-                    if (d < near) { near = d; pick = c; }
-                }
+                if (pick == null)
+                    foreach (Candidate c in e.candidates)
+                    {
+                        float dx = pc.x - c.clan.x, dy = pc.y - c.clan.y;
+                        float d = dx * dx + dy * dy;
+                        if (d < near) { near = d; pick = c; }
+                    }
                 e.votes[pc] = pick;
                 pick.votes += pc.seats;
             }
@@ -127,7 +138,28 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        public static Actor Elect(Kingdom pKingdom) => Vote(pKingdom)?.winner.actor ?? Fallback(pKingdom);
+        public static Actor Elect(Kingdom pKingdom)
+        {
+            Election e = Vote(pKingdom);
+            if (e == null) return Fallback(pKingdom);
+            Feud(e);
+            return e.winner.actor;
+        }
+
+        // 选输的集团：每一家对选赢的集团每一家记一笔集团对集团的积怨，执政之位分量重，按亏损 0.5 算。当选的是散户时不记
+        const float ElectionLoss = 0.5f;
+
+        static void Feud(Election pElection)
+        {
+            Bloc won = pElection.winner.bloc;
+            if (won == null) return;
+            foreach (Candidate c in pElection.candidates)
+            {
+                if (c.bloc == null || c.bloc == won) continue;
+                foreach (ParliamentClan m in c.bloc.members)
+                    foreach (ParliamentClan w in won.members) Relations.Rival(m, w, ElectionLoss);
+            }
+        }
 
         // 离下一次改选还有几年
         public static int YearsToElection(Kingdom pKingdom)
@@ -142,6 +174,7 @@ namespace DiplomacyOverhaul
         {
             Election e = Vote(pKingdom);
             if (e == null) return;
+            Feud(e);
             if (e.winner.incumbent)
             {
                 StartTerm(pKingdom, e.winner.actor);
@@ -423,6 +456,8 @@ namespace DiplomacyOverhaul
     {
         public Actor actor;
         public ParliamentClan clan;
+        // 代表哪个集团参选；散户是 null
+        public Bloc bloc;
         public bool incumbent;
         public int votes;
     }
@@ -430,6 +465,7 @@ namespace DiplomacyOverhaul
     public class Election
     {
         public List<ParliamentClan> clans;
+        public List<Bloc> blocs;
         public readonly List<Candidate> candidates = new List<Candidate>();
         public readonly Dictionary<ParliamentClan, Candidate> votes = new Dictionary<ParliamentClan, Candidate>();
         public Candidate winner;

@@ -1,6 +1,6 @@
 # Blocs
 
-A bloc is an alliance of clans in a parliament whose members vote together on bills. The royal house and the cadets can also form or join blocs, and blocs are not limited by faction. A clan belongs to at most one bloc at a time, a parliament can have several blocs, and a bloc has at least two clans.
+A bloc is an alliance of clans in a parliament whose members vote together on bills. The royal house and the cadets can also form or join blocs, and blocs are not limited by faction. A clan belongs to at most one bloc at a time, a bloc has at least two clans, and a parliament has at most three blocs.
 
 ## Leader and Name
 
@@ -14,7 +14,9 @@ Blocs form through the "Win Over" plot. When Win Over completes, the target clan
 - The favor gained through Win Over is at most 60 and fades over time, so members who joined this way must be won over again and again to keep a high opinion.
 - A clan that is already in another bloc switches only if it clearly likes the new bloc more. When its old bloc is left with one clan, that bloc breaks apart.
 
-A clan's opinion of its bloc depends mainly on its opinion of the leader, and is made up of politics, best friends, marriage, Neighbors, favors, and grudges. Neighbors is a new source: when two clans' cities border each other, opinion rises by 10. A target joins a bloc when its opinion reaches 40. Politics and Neighbors alone cannot reach 40, so a bloc needs Win Over to form.
+A clan's opinion of its bloc depends mainly on its opinion of the leader, and is made up of politics, best friends, marriage, Neighbors, Rival blocs, favors, and grudges. Two of these are new: when two clans' cities border each other, opinion rises by 10 (Neighbors); when two clans belong to different blocs, opinion falls by 15 (Rival blocs). A target joins a bloc when its opinion reaches 40. Politics and Neighbors alone cannot reach 40, so a bloc needs Win Over to form.
+
+The larger the other bloc in parliament, the easier Win Over succeeds and the more eagerly clans attempt it: when the other side holds 40% of the seats, an opinion of 20 is enough to join. Once one bloc grows large, the other clans band together against it, and parliament moves toward two or three large blocs facing each other. When a parliament already has three blocs, no new bloc forms.
 
 ## Voting
 
@@ -27,7 +29,11 @@ When a bloc wins a vote, each member other than the leader records favors or gru
 
 Nothing is recorded when the bloc loses. These fade over time, and two thirds remain after a chief is replaced.
 
-When two blocs vote on opposite sides in the same vote, each clan of the losing bloc records a grudge against each clan of the winning bloc, at most 15 per vote. After two blocs have grudges against each other, their members are hard for the other side to win over, and the camps settle in place.
+When two blocs vote on opposite sides in the same vote, each clan of the losing bloc records a grudge against each clan of the winning bloc, at most 30 per vote. After two blocs have grudges against each other, their members are hard for the other side to win over, and the camps settle in place.
+
+## Consul Elections
+
+When a republic elects its consul, each bloc puts forward one candidate and its members give all their seats to that candidate. Clans outside blocs vote for the candidate closest to their stance. The losing blocs record grudges against the winning bloc.
 
 ## Leaving a Bloc
 

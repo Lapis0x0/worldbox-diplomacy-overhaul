@@ -50,7 +50,7 @@ After that, the government changes only through the historic events below and pa
 
 ## Consuls of Republics
 
-- **Election**: The consul is elected by parliament. There are at most three candidates: the current consul and the city lords with the highest ability and renown from other clans. Each clan gives all its seats to the candidate closest to its own stance, and the candidate with the most votes wins.
+- **Election**: The consul is elected by parliament. There are usually three candidates: the current consul, one put forward by each bloc, and the city lords with the highest ability and renown from clans outside blocs. Bloc members give all their seats to their bloc's candidate, other clans give theirs to the candidate closest to their own stance, and the candidate with the most votes wins. The losing blocs record grudges against the winning bloc.
 - **Term**: 12 years, after which a new election is held. A consul can be re-elected. If the consul dies, an election is held at once.
 - The capital's seats belong to the consul's clan, so the sitting consul has the advantage at re-election.
 - A republic has no royal house and does not split apart when a line dies out.
