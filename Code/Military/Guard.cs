@@ -16,13 +16,13 @@ namespace DiplomacyOverhaul
         const string KeyTarget = "vd_guard_target";    // army.data：编队的进攻目标城市
         const string KeyArrears = "vd_guard_arrears";     // kingdom.data：欠禁军的饷
         const string KeyDisarray = "vd_guard_disarray";   // kingdom.data：禁军的涣散程度（见 Treasury.Settle）
-        public const int GroupCap = 100;
+        public static int GroupCap => Tune.GroupCap.Int;   // 每支禁军编队的人数上限（设置项）
 
-        static readonly float[] Rates = { 0f, 0.25f, 0.5f, 0.75f };
 
-        public static float RateOf(int pOption) => Rates[pOption];
+        // 兵制各档编入禁军的比例（设置项）
+        public static float RateOf(int pOption) => Tune.GuardRates[pOption].Share;
 
-        public static float Rate(Kingdom pKingdom) => Rates[Policies.Value(pKingdom, Policies.Army)];
+        public static float Rate(Kingdom pKingdom) => RateOf(Policies.Value(pKingdom, Policies.Army));
 
         public static bool Is(Army pArmy) => pArmy?.data != null && pArmy.data.hasFlag(FlagGuard);
 

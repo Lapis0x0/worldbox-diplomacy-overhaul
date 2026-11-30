@@ -21,7 +21,8 @@ namespace DiplomacyOverhaul.Perf
     //   camera reset | camera <x> <y> <zoom>
     //   opt <字段名|all> <on|off>
     //   debugopt <选项> <on|off>   切换原版调试菜单的选项（DebugOption 的名字）
-    //   settings                 打开模组设置窗口
+    //   settings [页 id]         打开模组设置窗口（如 settings vd_page_cycle）
+    //   tune <id> <值>           改一项设置面板里的数值或开关（如 tune vd_t_prime_at 80）
     //   mil                      军队大修的状态：军队、禁军编队和人数、驻扎中的军队、欠饷的国家和城市
     //   mil guard [国家数]        各国禁军编队的人数、任务、所在的城、驻守或巡逻了几年、防区
     //   setting <分组> <开关> <true|false>   改模组设置，如 setting vd_group_perf vd_perf_enabled false
@@ -34,7 +35,8 @@ namespace DiplomacyOverhaul.Perf
     //   hudspam <每秒条数> <秒>  往左上角事件提示里塞消息，结束时打印同时存活的条目数；不阻塞，可以接着 measure
     //   uitree <窗口 id|res:资源路径> [深度]   打印窗口或预制件的节点层级：名字、是否激活、组件、位置和尺寸、文字
     //   uihit <窗口 id> <节点路径>   在节点中心做一次界面点击检测，列出挡在那里的东西
-    //   uiclick <窗口 id> <节点路径> 对节点发一次点击，打印点完之后开着的窗口
+    //   uiclick <窗口 id> <节点路径或名字> 对节点发一次点击，打印点完之后开着的窗口
+    //   uitype <窗口 id> <节点名> <文字>   往输入框里填字并结束输入
     //   uihover <窗口 id> <节点路径> 鼠标移到节点上，看悬停提示
     //   power <神力 id>          像玩家点一下神力栏里这个按钮，如 power vd_bloc_layer 打开集团地图视图
     //   mapclick <国家>          按当前地图视图在这个国家首都的地块上点一下
@@ -302,8 +304,18 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 }
                 case "settings":
-                    SettingsWindow.Open();
+                    SettingsWindow.Open(a.Length > 1 ? a[1] : null);
                     break;
+                case "tune":
+                {
+                    // 和玩家在设置窗口里改一样：数值设成 a[2]，开关设成 true/false
+                    Knob k = Tune.FindKnob(a[1]);
+                    Toggle t = Tune.FindToggle(a[1]);
+                    if (k != null) Tune.Set(k, float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture));
+                    else if (t != null) Tune.Set(t, bool.Parse(a[2]));
+                    Log($"  {a[1]} = {(k != null ? k.Value.ToString() : t != null ? t.On.ToString() : "未知")}");
+                    break;
+                }
                 case "setting":
                     // 和玩家在设置窗口里点开关一样
                     Settings.Set(a[1], a[2], bool.Parse(a[3]));
@@ -386,7 +398,8 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 case "uiclick":
                     // uiclick <窗口 id> <节点路径>：对这个节点发一次点击，打印点完之后开着的窗口
-                    if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow cw) && cw != null && cw.transform.Find(a[2]) is Transform target)
+                    // 路径找不到时按节点名在窗口里找第一个（设置窗口的控件按设置项起名，如 inc_vd_t_prime_at）
+                    if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow cw) && cw != null && (cw.transform.Find(a[2]) ?? FindDeep(cw.transform, a[2])) is Transform target)
                     {
                         Log($"  before: current={(AccessTools.Field(typeof(ScrollWindow), "_current_window").GetValue(null) as ScrollWindow)?.screen_id ?? "null"} animating={ScrollWindow.isAnimationActive()}");
                         UnityEngine.EventSystems.ExecuteEvents.Execute(target.gameObject, new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current),
@@ -395,6 +408,16 @@ namespace DiplomacyOverhaul.Perf
                         Log($"  after: current={(AccessTools.Field(typeof(ScrollWindow), "_current_window").GetValue(null) as ScrollWindow)?.screen_id ?? "null"}");
                     }
                     else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
+                    break;
+                case "uitype":
+                    // uitype <窗口 id> <节点名> <文字>：往这个输入框里填字并结束输入，和玩家打完字回车一样
+                    if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow tw) && tw != null && FindDeep(tw.transform, a[2])?.GetComponent<UnityEngine.UI.InputField>() is UnityEngine.UI.InputField typed)
+                    {
+                        typed.text = a[3];
+                        typed.onEndEdit.Invoke(a[3]);
+                        Log($"  {a[2]} <- {a[3]}");
+                    }
+                    else Log("  ! no input " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
                     break;
                 case "uihover":
                     // uihover <窗口 id> <节点路径>：鼠标移到这个节点上，用来看悬停提示。路径可以带空格（Scroll View）
@@ -625,6 +648,16 @@ namespace DiplomacyOverhaul.Perf
             abilities.Sort(); all.Sort();
             string P(List<int> l, int pct) => l.Count == 0 ? "-" : l[System.Math.Min(l.Count - 1, l.Count * pct / 100)].ToString();
             Log($"@kingages minors={minors}/{kings} kings p10={P(abilities, 10)} p50={P(abilities, 50)} p90={P(abilities, 90)} adults({all.Count}) p10={P(all, 10)} p25={P(all, 25)} p50={P(all, 50)} p75={P(all, 75)} p90={P(all, 90)}");
+        }
+
+        static Transform FindDeep(Transform pRoot, string pName)
+        {
+            // 窗口刚重建时旧节点还没销毁（已隐藏），先找显示着的
+            foreach (Transform t in pRoot.GetComponentsInChildren<Transform>(false))
+                if (t.name == pName) return t;
+            foreach (Transform t in pRoot.GetComponentsInChildren<Transform>(true))
+                if (t.name == pName) return t;
+            return null;
         }
 
         static void Load(string pSource)

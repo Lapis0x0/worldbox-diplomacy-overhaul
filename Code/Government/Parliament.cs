@@ -78,8 +78,9 @@ namespace DiplomacyOverhaul
         // 被否决的议案这么多年内没人原样重提，除非按眼下的票数能过了
         const int RejectedYears = 15;
 
-        const int MinInterval = 4;
-        const int MaxInterval = 6;
+        // 开会间隔（设置项）；最长不小于最短
+        static int MinInterval => Tune.ParlMin.Int;
+        static int MaxInterval => Mathf.Max(Tune.ParlMin.Int, Tune.ParlMax.Int);
         // 改档的好处（离理想位置近了多少）要超过这么多才赞成：现状有惯性
         internal const float Inertia = 0.1f;
 
@@ -87,6 +88,8 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
+            // 「政见影响忠诚」开关变了，各城的修正重算
+            Tune.Dissent.changed = () => _modifiers.Clear();
             Core.Upsert(AssetManager.loyalty_library, new LoyaltyAsset
             {
                 id = "loyalty_vd_dissent",
@@ -476,7 +479,7 @@ namespace DiplomacyOverhaul
 
         public static (int dissent, int grievance) Loyalty(Kingdom pKingdom, ParliamentClan pClan, Policy pChanged = null, int pOption = -1)
         {
-            if (!pClan.Local) return (0, 0);
+            if (!pClan.Local || !Tune.Dissent.On) return (0, 0);
             var (politics, crown) = Discontent(pKingdom, pClan, pChanged, pOption);
             int dissent = politics <= ContentDiscontent ? ContentLoyalty : Mathf.Max(WorstLoyalty, -Mathf.RoundToInt(DissentPerUnit * (politics - ContentDiscontent)));
             int grievance = Mathf.Max(WorstLoyalty, -Mathf.RoundToInt(GrievancePerUnit * crown));

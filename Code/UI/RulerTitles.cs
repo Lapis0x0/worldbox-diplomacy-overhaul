@@ -181,7 +181,8 @@ namespace DiplomacyOverhaul
                 bool reigning = e.timestamp_end < e.timestamp_ago;
                 string title = reigning ? (pKingdom.king != null && pKingdom.king.getID() == e.id ? Government.RulerKey(pKingdom) : null)
                     : titles.TryGetValue(e.id, out string t) ? t : null;
-                if (title != null && LocalizedTextManager.stringExists(title)) name += " · " + LocalizedTextManager.getText(title);
+                // 设置里关掉「历代统治者显示称号」时只写名字
+                if (Tune.RulerTitles.On && title != null && LocalizedTextManager.stringExists(title)) name += " · " + LocalizedTextManager.getText(title);
                 if (e.color_id > -1 && colors != null && e.color_id < colors.list.Count)
                     name = Toolbox.coloredText(name, Toolbox.colorToHex(colors.list[e.color_id].getColorText(), pAlpha: false));
                 int from = Date.getYear(e.timestamp_ago);

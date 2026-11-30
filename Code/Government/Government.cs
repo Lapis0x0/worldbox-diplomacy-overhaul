@@ -219,7 +219,8 @@ namespace DiplomacyOverhaul
             string current = Current(pKingdom)?.id;
             GovForm? known = FormOf(current);
             if (known != null) SetForm(pKingdom, known.Value, current == MilitaryRepublic);
-            else SetForm(pKingdom, Randy.randomChance(RepublicChance(pKingdom.culture)) ? GovForm.Republic : GovForm.Monarchy);
+            // 设置里关掉「新兴共和国」时新国家都是君主制
+            else SetForm(pKingdom, Tune.NewRepublic.On && Randy.randomChance(RepublicChance(pKingdom.culture)) ? GovForm.Republic : GovForm.Monarchy);
         }
 
         // 政体特质对应的大类，和自动判定一致：自治领、行省是共和制，公国、世袭行省是君主制

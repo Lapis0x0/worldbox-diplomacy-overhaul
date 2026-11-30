@@ -12,7 +12,8 @@ namespace DiplomacyOverhaul.Borders
         // 挪动后的采样点最远落进隔壁块，再看它周围一圈：一格的归属最远取决于两块之外
         public const int Reach = 2;
 
-        const float Warp = 3f;
+        // 弯曲幅度（设置项）：采样点最多挪开几格，0 就是原版的方格边界
+        static float Warp => Tune.Warp.Value;
         const float ScaleLow = 14f, ScaleHigh = 6f, WeightLow = 0.7f, WeightHigh = 0.3f;
 
         static readonly int[] _candidates = new int[9];

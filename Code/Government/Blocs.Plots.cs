@@ -24,7 +24,7 @@ namespace DiplomacyOverhaul
                 can_be_done_by_leader = true,
                 can_be_done_by_clan_member = true,
                 check_target_actor = true,
-                check_is_possible = Guarded("拉拢的条件", pActor => PlanOf(pActor) != null),
+                check_is_possible = Guarded("拉拢的条件", pActor => Tune.Blocs.On && PlanOf(pActor) != null),
                 check_can_be_forced = Guarded("拉拢的条件", pActor => PlanOf(pActor) != null),
                 try_to_start_advanced = (pActor, pAsset, pForced) => Guarded("发起拉拢", a =>
                 {
@@ -51,7 +51,7 @@ namespace DiplomacyOverhaul
                 can_be_done_by_king = true,
                 can_be_done_by_leader = true,
                 can_be_done_by_clan_member = true,
-                check_is_possible = Guarded("脱离集团的条件", pActor => Discontent(pActor, 0f) > 0f),
+                check_is_possible = Guarded("脱离集团的条件", pActor => Tune.Blocs.On && Discontent(pActor, 0f) > 0f),
                 check_can_be_forced = Guarded("脱离集团的条件", pActor => Member(pActor).index >= 0),
                 try_to_start_advanced = (pActor, pAsset, pForced) =>
                 {

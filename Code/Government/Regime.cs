@@ -16,20 +16,18 @@ namespace DiplomacyOverhaul
         const string KeyTermStart = "vd_gov_term_start";
         const string KeyTermRuler = "vd_gov_term_ruler";
 
-        const int TermYears = 12;
+        static int TermYears => Tune.TermYears.Int;   // 执政任期（设置项）
         const int Candidates = 3;
         // 王室绝嗣时改制为共和国的概率；文化倾向共和的更高
         const float RepublicOnExtinction = 0.4f;
         const float RepublicOnExtinctionLeaning = 0.8f;
         // 称帝：每年的基础概率，乘上执政性格的权重
         const float EmperorChance = 0.005f;
-        // 夺权：崩溃期每年的概率，崇尚武勇的文化翻倍
-        const float CoupChance = 0.1f;
+        // 夺权：崩溃期每年的概率（设置项），崇尚武勇的文化翻倍
+        static float CoupChance => Tune.CoupChance.Share;
 
         static readonly string[] AmbitiousTraits = { "ambitious", "bloodlust", "evil", "hotheaded", "paranoid" };
         static readonly string[] MeekTraits = { "content", "honest", "pacifist", "peaceful" };
-
-        public static bool Enabled => Settings.GovernmentEventsEnabled;
 
         internal static Vector2 Location(Kingdom pKingdom) => pKingdom.hasCapital() ? pKingdom.capital.last_city_center : Vector2.zero;
 
@@ -245,7 +243,7 @@ namespace DiplomacyOverhaul
         internal static bool TryRepublicOnExtinction(Kingdom pKingdom)
         {
             if (Government.IsRepublic(pKingdom)) return TryElect(pKingdom);
-            if (!Enabled) return false;
+            if (!Tune.ExtinctRepublic.On) return false;
             Culture culture = pKingdom.culture;
             bool leaning = Has(culture, "diplomatic_ascension") || Has(culture, "golden_rule");
             if (!Randy.randomChance(leaning ? RepublicOnExtinctionLeaning : RepublicOnExtinction)) return false;
@@ -309,10 +307,10 @@ namespace DiplomacyOverhaul
             {
                 if (!k.isAlive() || !k.isCiv()) continue;
                 if (Government.IsRepublic(k)) UpdateTerm(k);
-                if (!Enabled) continue;
-                if (TryMutiny(k)) continue;
+                if (Tune.Coup.On && TryMutiny(k)) continue;
                 Regency.TryOpen(k);
-                TryCrown(k);
+                // 「帝制之议」关掉时共和国不再称帝（议会关着时直接称帝的那条路也一起关）
+                if (Tune.Coronation.On) TryCrown(k);
             }
         }
 

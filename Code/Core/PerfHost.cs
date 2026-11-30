@@ -7,6 +7,10 @@ namespace DiplomacyOverhaul.Perf
 
         public static bool Enabled => Settings.PerfEnabled;
 
+        // 单项优化在设置里有没有被关掉（设置面板里画面刷新降频、事件提示上限各有一个开关）
+        public static bool Allowed(string pOpt) =>
+            pOpt == nameof(Opt.visual_throttle) ? Tune.Throttle.On : pOpt == nameof(Opt.history_hud_cap) ? Tune.HistoryCap.On : true;
+
         // 对照验证的结果写进开发命令的输出
         public static void Log(string pLine) => Dev.Log(pLine);
     }

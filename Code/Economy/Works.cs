@@ -10,9 +10,9 @@ namespace DiplomacyOverhaul
     // 城里还没有的类型也能营建，只要原版的前置条件（人口、建筑数、领地、前置建筑）满足
     public static class Works
     {
-        public const int MaxPerType = 2;      // 一座城每类最多多盖几座
+        public static int MaxPerType => Tune.MaxPerType.Int;      // 一座城每类最多多盖几座（设置项）
         public const int ZonesPerGrant = 20;  // 一座城的营建名额合计：领地格子数 ÷ 这个数
-        const int MaxPerYear = 3;             // 一个国家一年最多办成几个项目
+        static int MaxPerYear => Tune.WorksPerYear.Int;           // 一个国家一年最多办成几个项目（设置项）
         const int BlockedYears = 5;           // 城里找不到地方开工的那一类，这么多年里不再考虑
         const int GiveUpYears = 10;           // 定下项目这么多年还没攒够钱，放弃
         const float NeedMin = 0.2f;           // 需要程度不到这么多不营建
@@ -60,7 +60,7 @@ namespace DiplomacyOverhaul
 
         public static void UpdateAll()
         {
-            if (!Buildings.On) return;
+            if (!Buildings.On || !Tune.Works.On) return;
             foreach (Kingdom k in Clock.Settling())
             {
                 if (!k.isAlive() || !k.isCiv()) continue;

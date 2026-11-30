@@ -12,7 +12,8 @@ namespace DiplomacyOverhaul.Borders
     //   · 只翻镜头里的块；新旧一样的块不翻；攻城推进线已把整城画成进攻方的（打满后易手）不再翻
     internal static partial class BorderMap
     {
-        const float SweepStep = 0.18f, MaxSweep = 4f, FlipSeconds = 0.32f, SlotShade = 0.55f;
+        const float SweepStep = 0.18f, MaxSweep = 4f, SlotShade = 0.55f;
+        static float FlipSeconds => Tune.FlipSeconds.Value;   // 单张牌翻转的时长（设置项）
         const int ZoneTiles = BorderGeometry.ZoneSize * BorderGeometry.ZoneSize;
 
         sealed class Flip

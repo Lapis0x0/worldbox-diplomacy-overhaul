@@ -34,7 +34,7 @@ In vanilla, as long as one defender remains in the city, siege progress is stuck
 
 **Why did a republic become an empire?**
 
-A republic at its Prime may see an ambitious consul crown himself or herself emperor. This can be turned off by turning off "Historic upheavals" in the settings. See [Governments and Rulers](government.md#republic-crowns-an-emperor).
+A republic at its Prime may see an ambitious consul crown himself or herself emperor. This can be turned off by turning off "Talk of Empire" on the Situations page of the settings. See [Governments and Rulers](government.md#republic-crowns-an-emperor).
 
 **Why did my attack order disappear after loading a save?**
 

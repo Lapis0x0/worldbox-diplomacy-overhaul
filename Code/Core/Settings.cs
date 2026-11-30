@@ -26,7 +26,8 @@ namespace DiplomacyOverhaul
         public static bool CycleEnabled => Get(GroupCycle, "vd_cycle_enabled");
         public static bool GovernmentAutoEnabled => Get(GroupGovernment, "vd_gov_auto_enabled");
         public static bool GovernmentNameEnabled => Get(GroupGovernment, "vd_gov_name_enabled");
-        public static bool GovernmentEventsEnabled => Get(GroupGovernment, "vd_gov_events_enabled");
+        // 旧的「历史事件改制」总开关，已拆成设置面板里的几个开关，只在迁移时读一次
+        public const string KeyGovEvents = "vd_gov_events_enabled";
         public static bool PerfEnabled => Get(GroupPerf, "vd_perf_enabled");
         public static bool ParliamentEnabled => Get(GroupParliament, KeyParliament);
         public static bool PolicyLogEnabled => Get(GroupParliament, "vd_policy_log_enabled");

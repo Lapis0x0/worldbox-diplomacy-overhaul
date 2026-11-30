@@ -17,9 +17,10 @@ namespace DiplomacyOverhaul
         public const string Statue = "type_statue";
         public const string Windmill = "type_windmill";
 
-        public const float MarketShare = 0.5f;     // 市场：回家生钱多拿房子等级的几成
-        public const int TempleLoyalty = 10;
-        public const float BarracksArmy = 0.1f;    // 兵营：兵额多几成
+        // 以下三项是设置项
+        public static float MarketShare => Tune.MarketShare.Share;     // 市场：回家生钱多拿房子等级的几成
+        public static int TempleLoyalty => Tune.TempleLoyalty.Int;
+        public static float BarracksArmy => Tune.BarracksArmy.Share;   // 兵营：兵额多几成
         public const int TowerArrowsPerTier = 2;   // 箭塔：本国军械每高一档，一轮多射几支
         public const int StatueRenown = 1;         // 首都的雕像：国王每年的声望
 

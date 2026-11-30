@@ -35,7 +35,7 @@ namespace DiplomacyOverhaul
             initiator = FindInitiator,
             outsider = true,
             againstCrown = true,
-            enabled = () => Regime.Enabled,
+            enabled = () => Tune.Regency.On,
             actors = new[] { RoleRegent, RoleKing },
             desc = k => RegentIsRoyal(k) ? "vd_sit_regency_desc_royal" : "vd_sit_regency_desc",
             // 君主换了人（去世、被废）或者不再是君主国，前提就不在了

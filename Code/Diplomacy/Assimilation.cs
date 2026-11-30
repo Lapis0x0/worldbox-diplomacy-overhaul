@@ -53,6 +53,7 @@ namespace DiplomacyOverhaul
 
         public static void UpdateAll()
         {
+            if (!Tune.Assimilation.On) return;
             foreach (Kingdom lord in Clock.Settling())
             {
                 if (!lord.isAlive() || !lord.isCiv() || Vassals.IsVassal(lord)) continue;

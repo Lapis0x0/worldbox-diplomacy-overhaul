@@ -12,15 +12,15 @@ namespace DiplomacyOverhaul
     // 宗主自己是附庸时不分封（不允许附庸链）
     public static class Feudal
     {
-        // 超出治理上限时，攻下的城市分封出去的概率
-        const float ConquestChance = 0.75f;
+        // 超出治理上限时，攻下的城市分封出去的概率（设置：攻城改分封概率）
+        static float ConquestChance => Tune.ConquestGrantChance.Share;
 
-        // 附庸靠打仗最多长到这么多座城：到了这个数，打下的城不再归它或并给它
-        const int VassalMaxCities = 3;
+        // 附庸靠打仗最多长到这么多座城：到了这个数，打下的城不再归它或并给它（设置：附庸扩城上限）
+        static int VassalMaxCities => Tune.VassalMaxCities.Int;
 
-        // 威逼称臣：强国实力至少是对方的这么多倍；帝国威名在外，门槛更低
-        const int TributePowerRatio = 3;
-        const int TributePowerRatioEmpire = 2;
+        // 威逼称臣：强国实力至少是对方的这么多倍（设置：称臣实力门槛）；帝国威名在外，门槛低一倍
+        static float TributePowerRatio => Tune.TributeRatio.Value;
+        static float TributePowerRatioEmpire => Mathf.Max(1f, Tune.TributeRatio.Value - 1f);
 
         public static PlotAsset plot_tribute;
 
@@ -54,7 +54,7 @@ namespace DiplomacyOverhaul
         {
             City city = pActor.city;
             Kingdom lord = city?.kingdom;
-            if (!CanGrant(lord) || NearCapital(city)) return false;
+            if (!Tune.RebelGrant.On || !CanGrant(lord) || NearCapital(city)) return false;
             if (!Randy.randomChance(RebellionChance(lord) * Policies.FeudalChance(lord))) return false;
 
             List<City> joined = JoinedCities(city, pPlot, lord);
@@ -95,6 +95,7 @@ namespace DiplomacyOverhaul
         // 返回 false 时 pConqueror 可能被换成了宗主或附近的附庸，交给原版并入
         public static bool TryConquest(City pCity, ref Kingdom pConqueror)
         {
+            if (!Tune.ConquestGrant.On) return false;
             Kingdom overlord = Vassals.GetOverlord(pConqueror);
             if (overlord != null)
             {
@@ -223,7 +224,7 @@ namespace DiplomacyOverhaul
 
         static bool CanDemand(Kingdom pLord)
         {
-            if (!CanGrant(pLord)) return false;
+            if (!Tune.Tribute.On || !CanGrant(pLord)) return false;
             CyclePhase phase = Cycle.Get(pLord);
             return phase != CyclePhase.Decline && phase != CyclePhase.Collapse;
         }
@@ -246,7 +247,7 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        static int RequiredRatio(Kingdom pLord) =>
+        static float RequiredRatio(Kingdom pLord) =>
             Government.Current(pLord)?.id == Government.Empire ? TributePowerRatioEmpire : TributePowerRatio;
 
         // 实力比：强国这边算它和它的附庸，对方算整个阵营，盟友撑腰的国家不容易被吓住；同一联盟的国家不会互相逼迫称臣

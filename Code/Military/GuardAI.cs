@@ -26,7 +26,7 @@ namespace DiplomacyOverhaul
 
         internal const float StrikeRatio = 1f;    // 兵力不比守军少才出征
         const float RescueRatio = 1.5f;           // 救援派到守军加援军达到敌军的几倍为止
-        const float BrokenShare = 0.5f;     // 人数掉到出发时的几成算打残
+        static float BrokenShare => Tune.BrokenShare.Share;   // 人数掉到出发时的几成算打残（设置项）
         const float RestedShare = 0.8f;     // 补到出发时的几成休整结束
         const int RestMonths = 6;           // 休整最多几个月（兵制调低后可能补不回去）
         const int LingerMonths = 1;         // 救援的城平静后再待几个月

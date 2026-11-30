@@ -106,7 +106,7 @@ namespace DiplomacyOverhaul.Borders
         // 只在城市、王国、联盟一类的图层上画（原版的攻城方片也只画在这几种图层上）
         static void UpdateSieges()
         {
-            bool show = EnemyLayer;
+            bool show = EnemyLayer && Tune.SiegeLine.On;
             _endedSieges.Clear();
             foreach (KeyValuePair<City, int> pair in _siegeOf)
             {

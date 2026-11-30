@@ -37,9 +37,12 @@ namespace DiplomacyOverhaul
         // 期望 = 起点 − 年数 × 每年下降 − 伤亡比例 × 系数；起点 = 底数 + 好战 × 系数
         const float ExpectBase = 40f, ExpectAggression = 100f, ExpectYear = 4f, ExpectLosses = 40f;
         // 档位
-        const float TierReparations = 20f, TierCession = 50f, TierSubmission = 80f;
-        const int MinYears = 3;           // 开战至少这么多年才和谈
-        const int ReparationRate = 20;    // 赔款拿走败方仓库的百分比
+        // 和约档位、最短开战年数、赔款比例都是设置项
+        static float TierReparations => Tune.TierReparations.Value;
+        static float TierCession => Tune.TierCession.Value;
+        static float TierSubmission => Tune.TierSubmission.Value;
+        static int MinYears => Tune.PeaceMinYears.Int;              // 开战至少这么多年才和谈
+        static int ReparationRate => Tune.ReparationRate.Int;       // 赔款拿走败方仓库的百分比
         const int CessionExtraRate = 10;  // 让出附庸档的赔款比例再加这么多
         const float CedeChance = 0.5f, CedeChanceMax = 0.9f;
         // 战败之耻
@@ -174,8 +177,9 @@ namespace DiplomacyOverhaul
 
         static Treaty TierOf(float pGap)
         {
-            if (pGap >= TierSubmission) return Treaty.Submission;
-            if (pGap >= TierCession) return Treaty.Cession;
+            // 关掉的档位往下落一档
+            if (pGap >= TierSubmission && Tune.Submission.On) return Treaty.Submission;
+            if (pGap >= TierCession && Tune.Cession.On) return Treaty.Cession;
             if (pGap >= TierReparations) return Treaty.Reparations;
             return Treaty.White;
         }

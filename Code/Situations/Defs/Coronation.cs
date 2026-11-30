@@ -22,7 +22,7 @@ namespace DiplomacyOverhaul
             load = -1f,
             lean = (k, pc) => pc.ruling ? BecomeRoyal : 0f,
             initiator = (k, clans) => clans.Find(c => c.ruling),
-            enabled = () => Regime.Enabled,
+            enabled = () => Tune.Coronation.On,
             // 改成君主国、沦为附庸都作废：附庸不能称帝
             moot = (k, by) => !Government.IsRepublic(k) || Vassals.IsVassal(k),
             // 执政刚死、还没选出继任时先不推进

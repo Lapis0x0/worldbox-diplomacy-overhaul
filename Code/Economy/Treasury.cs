@@ -16,14 +16,15 @@ namespace DiplomacyOverhaul
         const string KeyArrears = "vd_arrears";            // city.data：本城欠地方兵的饷
         const string KeyDisarray = "vd_disarray";          // city.data：本城地方兵的涣散程度
 
-        public const float KingShare = 0.2f;      // 上缴里归国王的份
-        public const float PayPerWarrior = 0.5f;  // 每个兵每年的军饷
-        internal const float DesertShare = 0.5f;  // 每年逃散的比例 = 涣散程度 × 这个数；欠饷时闹兵变的概率也是（见 Regime.TryMutiny）
-        const float PenaltyMax = 0.25f;           // 伤害减益 = 涣散程度 × 这个数
+        public static float KingShare => Tune.KingShare.Share;           // 上缴里归国王的份（设置项）
+        public static float PayPerWarrior => Tune.PayPerWarrior.Value;   // 每个兵每年的军饷（设置项）
+        // 设置里关掉「欠饷惩罚」时两项都是 0：不逃散、不减伤、不因欠饷闹兵变，积欠照记
+        internal static float DesertShare => Tune.Arrears.On ? 0.5f : 0f;  // 每年逃散的比例 = 涣散程度 × 这个数；欠饷时闹兵变的概率也是（见 Mutiny.TryUnpaid）
+        static float PenaltyMax => Tune.Arrears.On ? 0.25f : 0f;           // 伤害减益 = 涣散程度 × 这个数
 
         // 储备：军械和营建都只花储备以外的钱。基础是禁军名额两年的饷，禁军还没满额时就是国库 × 纪律系数（钱先留给扩军，
         // 和征兵的门槛是同一条线，见 Guard.Affordable），不少于按城数留的底；打仗时加倍，挨着比自己强得多的邻国时多留一半
-        public const int ReserveYears = 2;
+        public static float ReserveYears => Tune.ReserveYears.Value;     // 留够几年的饷（设置项）
         const int ReservePerCity = 10;
         const float WarReserve = 2f, ThreatReserve = 1.5f;
         const float ThreatRatio = 1.5f;   // 邻国实力超过本国几倍算威胁

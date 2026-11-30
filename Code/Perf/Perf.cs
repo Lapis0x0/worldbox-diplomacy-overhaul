@@ -19,6 +19,9 @@ namespace DiplomacyOverhaul.Perf
             Apply(PerfHost.Enabled);
         }
 
+        // 单项开关变了，按现在的总开关重新套一遍
+        public static void Refresh() => Apply(PerfHost.Enabled);
+
         // 每帧读一次设置，总开关变了就整体切换
         internal static void Tick()
         {
@@ -41,7 +44,7 @@ namespace DiplomacyOverhaul.Perf
                 if (field.Name == nameof(Opt.verify)) continue;
                 bool failed;
                 lock (_failed) failed = _failed.Contains(field.Name);
-                field.SetValue(null, pOn && !failed);
+                field.SetValue(null, pOn && !failed && PerfHost.Allowed(field.Name));
             }
         }
 

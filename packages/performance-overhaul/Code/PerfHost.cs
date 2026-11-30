@@ -21,6 +21,9 @@ namespace DiplomacyOverhaul.Perf
             }
         }
 
+        // 单项优化都随总开关
+        public static bool Allowed(string pOpt) => true;
+
         // 只有对照验证会写，独立模组里不开验证
         public static void Log(string pLine) => Debug.Log($"[{Name}] {pLine}");
     }

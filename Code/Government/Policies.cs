@@ -144,7 +144,8 @@ namespace DiplomacyOverhaul
         const string TributeGroup = "tribute";
         // 议会关掉时按税收体制给国家加回原版贡赋特质，记一笔，重新打开时按特质换回税收体制
         const string KeyTributeRestored = "vd_tribute_restored";
-        static readonly float[] TributeRates = { 0.25f, 0.5f, 0.75f };
+        // 税收体制各档的上缴比例（设置项）
+        static float TributeRate(int pOption) => Tune.TaxRates[pOption].Share;
 
         public static readonly List<Policy> All = new List<Policy>();
         static readonly Dictionary<string, Policy> _byId = new Dictionary<string, Policy>();
@@ -161,11 +162,17 @@ namespace DiplomacyOverhaul
         {
             All.Clear();
             _byId.Clear();
+            // 改制赞成门槛是设置项，改了马上套到政体这项政策上
+            Tune.FormThreshold.changed = () =>
+            {
+                Policy form = Get(Form);
+                if (form != null) form.threshold = Tune.FormThreshold.Share;
+            };
             // 内政按 政体 → 选官 → 领地 → 税收 → 财政重心 → 教化 排，界面照这个顺序显示
             Add(new Policy
             {
                 id = Form, tab = PolicyTab.Domestic, axis = PolicyAxis.Radical, count = 2, icon = "ui/Icons/iconKings",
-                threshold = 0.75f,
+                threshold = Tune.FormThreshold.Share,
                 // 王位空悬期间由局势决定政体
                 proposable = k => !Integration.IsProvince(k) && !Situations.IsActive(k, Vacancy.Def),
                 read = k => (int)Government.Form(k),
@@ -322,11 +329,11 @@ namespace DiplomacyOverhaul
             if (value < 0)
             {
                 // 还没换掉特质的新国家
-                if (pKingdom.hasTrait(TributeLow)) return TributeRates[TaxFarming];
-                if (pKingdom.hasTrait(TributeHigh)) return TributeRates[TaxCentral];
+                if (pKingdom.hasTrait(TributeLow)) return TributeRate(TaxFarming);
+                if (pKingdom.hasTrait(TributeHigh)) return TributeRate(TaxCentral);
                 value = TaxShared;
             }
-            return TributeRates[value];
+            return TributeRate(value);
         }
 
         // ---------- 各项政策的数值 ----------
@@ -384,11 +391,11 @@ namespace DiplomacyOverhaul
         public static float IndependenceFactor(Kingdom pVassal) => IndependenceFactors[Value(pVassal, Overlord)];
 
         // 附庸贡赋（宗主的）：附庸国库的进账交给宗主的比例，和附庸对宗主的好感
-        static readonly float[] VassalTaxRates = { 0f, 0.25f, 0.5f, 0.75f };
+        static float VassalTaxShare(int pOption) => Tune.VassalTaxRates[pOption].Share;
         static readonly int[] VassalTaxOpinions = { 20, 0, -60, -100 };
 
         // 原版没有附庸上贡：议会关掉时不上贡，也没有贡赋带来的好感变化
-        public static float VassalTaxRate(Kingdom pLord) => Settings.ParliamentEnabled ? VassalTaxRates[Value(pLord, VassalTax)] : 0f;
+        public static float VassalTaxRate(Kingdom pLord) => Settings.ParliamentEnabled ? VassalTaxShare(Value(pLord, VassalTax)) : 0f;
 
         public static int VassalTaxOpinion(Kingdom pLord) => Settings.ParliamentEnabled ? VassalTaxOpinions[Value(pLord, VassalTax)] : 0;
 
@@ -402,7 +409,7 @@ namespace DiplomacyOverhaul
             switch (pPolicy.id)
             {
                 case Tax:
-                    rows.Add((republic ? "vd_eff_tribute_republic" : "vd_eff_tribute", Percent(TributeRates[pOption])));
+                    rows.Add((republic ? "vd_eff_tribute_republic" : "vd_eff_tribute", Percent(TributeRate(pOption))));
                     break;
                 case Territory:
                     if (pOption == LimitedFeudal) break;
@@ -445,7 +452,7 @@ namespace DiplomacyOverhaul
                     if (Buildings.On) rows.Add(("vd_eff_works_budget", Percent(1f - Armory.BudgetRate(pOption))));
                     break;
                 case VassalTax:
-                    rows.Add(("vd_eff_vassal_tax", Percent(VassalTaxRates[pOption])));
+                    rows.Add(("vd_eff_vassal_tax", Percent(VassalTaxShare(pOption))));
                     if (VassalTaxOpinions[pOption] != 0) rows.Add(("vd_eff_vassal_opinion", Signed(VassalTaxOpinions[pOption])));
                     break;
                 case Overlord:

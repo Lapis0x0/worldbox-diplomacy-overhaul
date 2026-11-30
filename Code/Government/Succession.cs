@@ -13,6 +13,7 @@ namespace DiplomacyOverhaul
     {
         internal static Actor TryInherit(Kingdom pKingdom)
         {
+            if (!Tune.Inherit.On) return null;
             Actor heir = PickHeir(pKingdom);
             if (heir == null) return null;
             Kingdom fief = heir.kingdom;

@@ -23,7 +23,7 @@ namespace DiplomacyOverhaul
             load = -1f,
             lean = (k, pc) => -Policies.Get(Policies.Form).lean(k, pc),
             initiator = Largest,
-            enabled = () => Regime.Enabled,
+            enabled = () => Tune.Vacancy.On,
             // 国家只剩一座城时照原版由城主继位；已经有了国王就不再空悬
             moot = (k, by) => k.countCities() <= 1 || (k.hasKing() && k.king.isAlive()),
             // 议会投票改行共和，或者发起家族在本国已经没有能登基的人，局势也就到了左头

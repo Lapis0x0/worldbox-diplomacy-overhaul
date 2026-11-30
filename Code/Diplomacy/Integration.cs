@@ -19,7 +19,8 @@ namespace DiplomacyOverhaul
         public const string GroupId = "vd_integration";
         // 积怨、离心、归附、一体
         static readonly string[] TraitIds = { "vd_integ_grudge", "vd_integ_drift", "vd_integ_loyal", "vd_integ_unity" };
-        static readonly float[] TierFloor = { 0f, 30f, 50f, 90f };
+        // 最高一档的起点就是行省门槛，在 Tier 里单独判断
+        static readonly float[] TierFloor = { 0f, 30f, 50f };
         static readonly float[] TierMid = { 15f, 40f, 70f, 95f };
 
         // 成为附庸时的起点
@@ -28,7 +29,8 @@ namespace DiplomacyOverhaul
         public const float Tribute = 35f;     // 威逼称臣、神力册封
         public const float Conquered = 0f;    // 投降、独立失败
 
-        const float ProvinceAt = 90f;
+        // 行省门槛（设置项）
+        static float ProvinceAt => Tune.ProvinceAt.Value;
         const float ProvinceUntil = 50f;
         // 低于这个值时心存旧怨，上升速度减半
         const float GrudgeBelow = 30f;
@@ -36,7 +38,7 @@ namespace DiplomacyOverhaul
         // 附庸打下的城被宗主拿走或分给别人
         const float SpoilsTaken = 3f;
         // 宗主主动开的仗，附庸至少有这么大的概率参战
-        const int MinJoinChance = 30;
+        static int MinJoinChance => Tune.MinJoinChance.Int;
 
         public static void Init()
         {
@@ -46,6 +48,7 @@ namespace DiplomacyOverhaul
 
         static int Tier(float pValue)
         {
+            if (pValue >= ProvinceAt) return TierFloor.Length;
             for (int i = TierFloor.Length - 1; i > 0; i--)
             {
                 if (pValue >= TierFloor[i]) return i;
@@ -141,7 +144,7 @@ namespace DiplomacyOverhaul
             SyncTrait(pVassal);
             float value = Get(pVassal);
             bool province = IsProvince(pVassal);
-            if (!province && value >= ProvinceAt)
+            if (!province && value >= ProvinceAt && Tune.Province.On)
             {
                 pVassal.data.set(KeyProvince, true);
                 // 成为附庸时 pLord 是 null，关系已经记下了
@@ -182,13 +185,13 @@ namespace DiplomacyOverhaul
                 pVassal.data.set(KeyProvince, true);
                 if (hereditary) pVassal.data.set(KeyHereditary, true);
                 else pVassal.data.removeBool(KeyHereditary);
-                if (value < ProvinceAt) value = TierMid[TierMid.Length - 1];
+                if (value < ProvinceAt) value = Mathf.Max(TierMid[TierMid.Length - 1], ProvinceAt);
             }
             else
             {
                 pVassal.data.removeBool(KeyProvince);
                 pVassal.data.removeBool(KeyHereditary);
-                if (value >= ProvinceAt) value = TierMid[TierMid.Length - 2];
+                if (value >= ProvinceAt) value = Mathf.Min(TierMid[TierMid.Length - 2], ProvinceAt - 1f);
             }
             pVassal.data.set(Key, value);
             SyncTrait(pVassal);

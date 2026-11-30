@@ -35,7 +35,7 @@ namespace DiplomacyOverhaul
             initiator = FindInitiator,
             outsider = true,
             againstCrown = true,
-            enabled = () => Regime.Enabled,
+            enabled = () => Tune.Mutiny.On,
             actors = new[] { RoleLeader },
             monthly = true,
             years = Months,

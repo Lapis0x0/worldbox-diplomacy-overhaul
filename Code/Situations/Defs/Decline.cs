@@ -9,9 +9,22 @@ namespace DiplomacyOverhaul
     // 阶段由天命决定，王朝周期照旧推进天命，这里每年跟着同步进度、抽候选，进入鼎盛或崩溃时落幕
     public static class Decline
     {
-        public const float Bottom = Cycle.RebellionBelow;
+        public static float Bottom => Cycle.RebellionBelow;
         // 各阶段交界的天命和它在进度条上的位置
-        static readonly float[] Marks = { Cycle.PrimeAt, 40f, 30f, Bottom };
+        // 默认是 70 / 40 / 30 / 20；两头随设置里的鼎盛线、大叛乱线走，中间两条按原来的比例落在两头之间
+        static readonly float[] _marks = new float[4];
+        static float[] Marks
+        {
+            get
+            {
+                float top = Cycle.PrimeAt, bottom = Bottom, span = top - bottom;
+                _marks[0] = top;
+                _marks[1] = bottom + span * 0.4f;
+                _marks[2] = bottom + span * 0.2f;
+                _marks[3] = bottom;
+                return _marks;
+            }
+        }
         static readonly float[] Edges = { 0f, 50f, 75f, 100f };
 
         public static readonly SituationDef Def = new SituationDef

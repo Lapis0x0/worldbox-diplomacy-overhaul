@@ -104,7 +104,8 @@ namespace DiplomacyOverhaul
             return home != null ? home.data.name : pLeader.clan.name;
         }
 
-        public static bool Any(Kingdom pKingdom) => !string.IsNullOrEmpty(Raw(pKingdom));
+        // 设置里关掉「议会集团」时当作没有集团：不合票、不显示，存着的集团保留，重新打开时接着用
+        public static bool Any(Kingdom pKingdom) => Tune.Blocs.On && !string.IsNullOrEmpty(Raw(pKingdom));
 
         // 存档里的原样字符串：界面拿它当数据指纹
         public static string Raw(Kingdom pKingdom)

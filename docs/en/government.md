@@ -65,7 +65,7 @@ The third tab on the left of the kingdom window.
 
 ## Historic Events
 
-When "Historic upheavals" is on in the settings (the default), the events below can happen, and each is recorded in the world log. Parliament can also change the government, which needs three quarters of the seats; see [Parliament and Policies](parliament.md#domestic).
+The events below are recorded in the world log, and each can be turned off on its own on the Government and Situations pages of the settings. Parliament can also change the government, which needs three quarters of the seats; see [Parliament and Policies](parliament.md#domestic).
 
 In a vassal's empty throne, mutiny crisis, or power behind the throne, the overlord weighs in too, the more so the more integrated the vassal is. In a mutiny or a regency, the overlord usually backs the vassal's ruler, but welcomes the trouble if it is on bad terms with the vassal. When a vassal's throne is empty, the overlord wants the vassal to share its own form of government.
 

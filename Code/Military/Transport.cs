@@ -13,8 +13,10 @@ namespace DiplomacyOverhaul
         // 国家 AI 调兵时不弹"没有运输船"的提示
         internal static bool Quiet;
 
+        // 设置里关掉「跨海运兵」时不派船，军队留在本岛
         public static void Dispatch(Army pArmy, WorldTile pTarget)
         {
+            if (!Tune.Transport.On) return;
             Kingdom kingdom = Orders.KingdomOf(pArmy);
             if (kingdom == null) return;
             var units = new List<Actor>();
@@ -56,6 +58,7 @@ namespace DiplomacyOverhaul
 
         internal static void Board(Army pArmy, WorldTile pTarget)
         {
+            if (!Tune.Transport.On) return;
             Actor lead = pArmy.getCaptain();
             if (lead == null || lead.isRekt()) return;
             TaxiRequest request = TaxiManager.getRequestForActor(lead);

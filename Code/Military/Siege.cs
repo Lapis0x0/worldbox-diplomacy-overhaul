@@ -10,7 +10,7 @@ namespace DiplomacyOverhaul
     // 2. 攻方人数达到守方的 5 倍时，守方挡不住进度
     public static class Siege
     {
-        const int OverwhelmRatio = 5;
+        static int OverwhelmRatio => Tune.Overwhelm.Int;   // 设置项
 
         // 城里离队长最近、能占城的守方单位（战士、城主、国王）所在地块
         public static WorldTile NearestDefender(Actor pActor, City pCity)

@@ -17,6 +17,9 @@ namespace DiplomacyOverhaul
 
         public static void Clear() => _armies.Clear();
 
+        // 框选下令随军队大修，设置里还能单独关掉
+        public static bool On => Military.On && Tune.BoxCommand.On;
+
         public static bool HasBoxSelection()
         {
             foreach (Army army in _armies)
@@ -169,7 +172,7 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return true;
             try
             {
-                if (!Military.On || !MapBox.isRenderMiniMap()) return true;
+                if (!BoxCommand.On || !MapBox.isRenderMiniMap()) return true;
                 __result = Check(__instance);
                 return false;
             }
@@ -207,7 +210,7 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return;
             try
             {
-                if (Military.On && __result.isNone() && !World.world.isAnyPowerSelected() && BoxCommand.HasBoxSelection()) __result = MetaType.City;
+                if (BoxCommand.On && __result.isNone() && !World.world.isAnyPowerSelected() && BoxCommand.HasBoxSelection()) __result = MetaType.City;
             }
             catch (Exception e) { Safety.Fail(Sys.Military, "框选城市视图", e); }
         }
@@ -223,7 +226,7 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return true;
             try
             {
-                return !Military.On || !BoxCommand.Escape();
+                return !BoxCommand.On || !BoxCommand.Escape();
             }
             catch (Exception e) { Safety.Fail(Sys.Military, "框选取消", e); return true; }
         }
@@ -238,7 +241,7 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return true;
             try
             {
-                if (!Military.On) return true;
+                if (!BoxCommand.On) return true;
                 if (!MapBox.isRenderMiniMap())
                 {
                     // 拉近时是原版框选单位，之前缩远框选的军队作废
@@ -262,7 +265,7 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return;
             try
             {
-                if (Military.On && __result && MapBox.isRenderMiniMap()) __result = false;
+                if (BoxCommand.On && __result && MapBox.isRenderMiniMap()) __result = false;
             }
             catch (Exception e) { Safety.Fail(Sys.Military, "框选镜头", e); }
         }
@@ -277,7 +280,7 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return true;
             try
             {
-                if (!Military.On || !InputHelpers.mouseSupported || !InputHelpers.GetMouseButtonUp(1)) return true;
+                if (!BoxCommand.On || !InputHelpers.mouseSupported || !InputHelpers.GetMouseButtonUp(1)) return true;
                 if (MoveCamera.camera_drag_activated || __instance.already_used_camera_drag) return true;
                 if (!BoxCommand.RightClick(__instance.getMouseTilePosCachedFrame())) return true;
                 __result = true;

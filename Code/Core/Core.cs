@@ -20,6 +20,7 @@ namespace DiplomacyOverhaul
         public static void Start(ModConfig pConfig, string pFolder)
         {
             Settings.Config = pConfig;
+            Tune.Load();
             Perf.Perf.Start();
             Perf.Dev.Start(pFolder);
             LoadIcons(pFolder);
@@ -34,6 +35,7 @@ namespace DiplomacyOverhaul
             Cycle.Init();
             Assimilation.Init();
             Treasury.Init();
+            Military.Init();
             Buildings.Init();
             Parliament.Init();
             Politics.Init();
@@ -49,6 +51,7 @@ namespace DiplomacyOverhaul
             Powers.Init();
             Orders.Init();
             Visuals.Init();
+            Borders.BorderMap.Init();
             BoxCommand.Init();
             ParliamentWindow.Init();
             ElectionWindow.Init();

@@ -30,7 +30,8 @@ namespace DiplomacyOverhaul
         const string KeyScar = "vd_scar";
         const string KeyDamage = "vd_mandate_damage";             // 已经应用到单位属性上的伤害百分比
 
-        public const int EmpireCities = 6;
+        // 周期城数门槛（设置项）：自己加附庸有这么多座城才有王朝周期，政体也按它算帝国
+        public static int EmpireCities => Tune.EmpireCities.Int;
 
         const float Base = 84f;
         const float Pull = 0.1f;
@@ -45,14 +46,19 @@ namespace DiplomacyOverhaul
         const float PeopleWeight = 40f, PeopleMid = 0.33f, PeopleCap = 5f;
         const float SmallLord = 5f;       // 宗主势小：自己不到 6 座城的宗主，每少一座城
 
-        const float WarWon = 5f, WarLost = -10f;
-        const float CityLost = -2f, CityGained = 1f, CapitalLost = -15f;
+        // 战事天命（设置项）
+        static float WarWon => Tune.WarWon.Value;
+        static float WarLost => Tune.WarLost.Value;
+        static float CapitalLost => Tune.CapitalLost.Value;
+        const float CityLost = -2f, CityGained = 1f;
 
         const float Start = 60f;          // 新王朝的起点
-        internal const float PrimeAt = 70f;        // 涨到这里进入鼎盛；衰落中涨回来就是中兴
-        const float DeclineBelow = 50f;
-        const float StillbornBelow = 40f; // 新生期跌到这里就衰落；新生不限年数，没站稳也没垮就一直是新生
-        internal const float RebellionBelow = 20f;
+        // 阶段门槛（设置项）。三条线保持鼎盛 > 衰落 > 大叛乱，玩家调乱了也按这个顺序夹住
+        internal static float RebellionBelow => Tune.RebellionBelow.Value;
+        internal static float DeclineBelow => Mathf.Max(Tune.DeclineBelow.Value, RebellionBelow + 1f);
+        internal static float PrimeAt => Mathf.Max(Tune.PrimeAt.Value, DeclineBelow + 1f);   // 涨到这里进入鼎盛；衰落中涨回来就是中兴
+        // 新生期跌到这里就衰落：比衰落线低 10；新生不限年数，没站稳也没垮就一直是新生
+        static float StillbornBelow => Mathf.Max(DeclineBelow - 10f, RebellionBelow + 1f);
         const float ScarPerRebellion = 10f;
         const float DeclineLoyalty = 8f;  // 衰落期天命每低于 50 一点，城市忠诚 -8
         const float DeclineOpinion = 10f, DeclineOpinionPer = 3f; // 衰落期附庸好感 -10，天命每低于 50 一点再 -3
@@ -68,6 +74,13 @@ namespace DiplomacyOverhaul
         // 玩家在特质编辑器里换掉阶段特质则视为手动设定阶段
         public static void Init()
         {
+            // 「天命影响军队伤害」开关变了，各国单位重算属性
+            Tune.CycleDamage.changed = () =>
+            {
+                if (World.world?.kingdoms == null) return;
+                foreach (Kingdom k in World.world.kingdoms)
+                    if (k.isAlive() && k.isCiv()) RefreshDamage(k);
+            };
             Government.AddTraitGroup(GroupId, "#FFB347",
                 new[] { TraitIds[1], TraitIds[2], TraitIds[3], TraitIds[4] },
                 new[] { "ui/Icons/vd_cycle_renewal", "ui/Icons/vd_cycle_prime", "ui/Icons/vd_cycle_decline", "ui/Icons/vd_cycle_collapse" });
@@ -172,7 +185,7 @@ namespace DiplomacyOverhaul
 
         public static int DamagePercent(Kingdom pKingdom)
         {
-            if (Get(pKingdom) == CyclePhase.None) return 0;
+            if (!Tune.CycleDamage.On || Get(pKingdom) == CyclePhase.None) return 0;
             float m = Mandate(pKingdom);
             if (m < 0f) return 0;
             int last = DamageAt.Length - 1;

@@ -36,6 +36,11 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
+            // 各局势的基准时长是设置项
+            Bind(Mutiny.Def, Tune.MutinyMonths);
+            Bind(Regency.Def, Tune.RegencyYears);
+            Bind(Coronation.Def, Tune.CoronationYears);
+            Bind(Vacancy.Def, Tune.VacancyYears);
             All.Clear();
             All.Add(Decline.Def);
             All.Add(Mutiny.Def);
@@ -66,6 +71,12 @@ namespace DiplomacyOverhaul
         // 局势能不能进行：议会开着、局势没有熔断、这个局势自己的开关开着
         public static bool Available(SituationDef pDef) =>
             Settings.ParliamentEnabled && Safety.On(Sys.Situation) && (pDef.enabled == null || pDef.enabled());
+
+        static void Bind(SituationDef pDef, Knob pKnob)
+        {
+            pDef.years = pKnob.Value;
+            pKnob.changed = () => pDef.years = pKnob.Value;
+        }
 
         // 没有进行中时是 -1
         public static float Progress(Kingdom pKingdom, SituationDef pDef)

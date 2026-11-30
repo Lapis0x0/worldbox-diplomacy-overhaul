@@ -23,12 +23,13 @@ namespace DiplomacyOverhaul
             if (total >= MinCities)
             {
                 var rebels = new List<Kingdom>();
-                count += RiseClans(pKingdom, rebels);
-                count += RiseCities(pKingdom, rebels);
+                // 三步各有一个开关：氏族起兵、城市起事、附庸造反
+                if (Tune.RiseClans.On) count += RiseClans(pKingdom, rebels);
+                if (Tune.RiseCities.On) count += RiseCities(pKingdom, rebels);
             }
 
             War war = RebellionWar(pKingdom);
-            foreach (Kingdom vassal in Vassals.GetVassals(pKingdom))
+            foreach (Kingdom vassal in Tune.RiseVassals.On ? Vassals.GetVassals(pKingdom) : new List<Kingdom>())
             {
                 // 整合度越低越可能反：刚投降的 90%，行省 10% 上下
                 float chance = Mathf.Clamp(90f - Integration.Get(vassal), 10f, 90f) / 100f;

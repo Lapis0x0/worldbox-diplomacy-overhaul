@@ -27,6 +27,7 @@ namespace DiplomacyOverhaul
                 requires_diplomacy = true,
                 check_is_possible = pActor =>
                 {
+                    if (!Tune.Independence.On) return false;
                     Kingdom k = pActor.kingdom;
                     Kingdom lord = Vassals.GetOverlord(k);
                     if (lord == null) return false;

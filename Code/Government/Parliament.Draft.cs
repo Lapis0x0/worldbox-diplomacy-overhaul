@@ -110,8 +110,10 @@ namespace DiplomacyOverhaul
 
         // 起草：越不满、越有势力的越容易成为提案人（议席 × 在意程度 × 它最想提的议案的分量）；谁都没什么想改的，这一期没有议案。
         // 集团只由魁首起草，议席按整个集团算
+        // 设置里关掉「议会自主提案」时各家不起草，只表决玩家提的议案
         public static Bill Draft(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
+            if (!Tune.AiDraft.On) return null;
             Dictionary<string, int> rejected = Rejected(pKingdom);
             int year = Date.getCurrentYear();
             var drafts = new List<(Bill bill, float weight)>();
