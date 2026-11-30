@@ -44,7 +44,7 @@ namespace DiplomacyOverhaul.Perf
                     {
                         if (!Blocs.DevCourts.TryGetValue(kk.id, out var c)) continue;
                         int voices = Parliament.Clans(kk).Count;
-                        Dev.Log($"  {kk.data.name} ({voices}家) 发起={c.started} 完成={c.done} 维系={c.keep} 入伙={c.joined} 结党={c.founded} 挖角={c.poached} | 差入伙线={c.belowLine}(平均差 {(c.belowLine > 0 ? c.gap / c.belowLine : 0):0.0}) 差跳槽={c.switchFail} 已满={c.capped}");
+                        Dev.Log($"  {kk.data.name} ({voices}家) 发起={c.started} 完成={c.done} 维系={c.keep} 入伙={c.joined} 结党={c.founded} 挖角={c.poached} | 差入伙线={c.belowLine}(平均差 {(c.belowLine > 0 ? c.gap / c.belowLine : 0):0.0}) 差跳槽={c.switchFail} 已满={c.capped} | 合流发起={c.mergeStarted} 合流={c.merged}");
                     }
                     break;
                 case "leave": LeaveBloc(a); break;
@@ -261,7 +261,7 @@ namespace DiplomacyOverhaul.Perf
             foreach (ParliamentClan pc in clans)
             {
                 if (pc.voice == null) continue;
-                Dev.Log($"  {Name(pc)} voice={pc.voice.getName()} 拉拢: {Blocs.DevPlan(pc.voice)} · 脱离: {Blocs.DevLeave(pc.voice)}");
+                Dev.Log($"  {Name(pc)} voice={pc.voice.getName()} 拉拢: {Blocs.DevPlan(pc.voice)} · 脱离: {Blocs.DevLeave(pc.voice)} · 合流: {Blocs.DevMerge(pc.voice)}");
             }
         }
 

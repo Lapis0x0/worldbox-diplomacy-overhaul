@@ -20,7 +20,7 @@ Saves made before installing the mod can be used as they are. Missing data is fi
 |---|---|
 | [Governments and Rulers](government.md) | Monarchy and republic, titles, consul elections, changes of government, crowning an emperor, seizing power |
 | [Parliament and Policies](parliament.md) | Seats, the four factions, the effect of every policy, bills and voting |
-| [Blocs](blocs.md) | Forming blocs by Win Over, how blocs vote, leaving a bloc |
+| [Blocs](blocs.md) | Forming blocs by Win Over, how blocs vote, consul elections, merging, leaving a bloc |
 | [Rise and Fall of Dynasties](cycle.md) | Mandate of Heaven, the four phases, Restoration, Great Rebellion |
 | [Vassals](vassals.md) | Where vassals come from, Integration and provinces, independence |
 | [War and Peace Talks](war.md) | Going to war, war score, treaties, sieges |

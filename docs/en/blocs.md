@@ -4,7 +4,7 @@ A bloc is an alliance of clans in a parliament whose members vote together on bi
 
 ## Leader and Name
 
-The leader is the member with the most seats, and it changes as members' seats change. A bloc's name is set when it forms and takes the leader's city at that time, for example "Ravenrise Bloc". It does not change afterward; a bloc formed anew after one breaks apart gets a new name. A bloc's stance is derived from its members' stances, and the quadrant it falls in is the faction it belongs to.
+The leader is the member with the most seats, and it changes as members' seats change. A bloc's name is set when it forms and takes the leader's city at that time, for example "Ravenrise Bloc"; if another bloc in the kingdom already uses that city's name, another city of the leader or a member is used. The name does not change afterward; a bloc formed anew after one breaks apart gets a new name. A bloc's stance is derived from its members' stances, and the quadrant it falls in is the faction it belongs to.
 
 ## Forming and Joining
 
@@ -34,6 +34,10 @@ When two blocs vote on opposite sides in the same vote, each clan of the losing 
 ## Consul Elections
 
 When a republic elects its consul, each bloc puts forward one candidate and its members give all their seats to that candidate. Clans outside blocs vote for the candidate closest to their stance. The losing blocs record grudges against the winning bloc.
+
+## Merging Blocs
+
+Merging is a plot. When one bloc in a parliament is larger than two other blocs, and those two like each other more than they like the larger bloc, the leader of one of them starts a merger. The larger the common rival, the more likely this is. When it completes, the bloc with fewer seats joins the one with more seats and takes its name, and the world log records it.
 
 ## Leaving a Bloc
 

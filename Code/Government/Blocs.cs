@@ -135,11 +135,22 @@ namespace DiplomacyOverhaul
             else pKingdom.data.removeString(KeyNames);
         }
 
-        // 结成时的魁首（议席多的那家）的城
-        static string FoundingCity(ParliamentClan pLeader)
+        // 结成时的魁首（议席多的那家）的城。这个城名已经被同国的集团用了，就按议席换魁首的另一座城，
+        // 再换其他成员的城；都用过了才用魁首的家族名
+        static string FoundingCity(Dictionary<int, string> pTaken, ParliamentClan pLeader, IEnumerable<ParliamentClan> pOthers)
         {
-            City home = Home(pLeader);
-            return home != null ? home.data.name : pLeader.clan.name;
+            var order = new List<ParliamentClan> { pLeader };
+            foreach (ParliamentClan o in pOthers)
+                if (o != pLeader) order.Add(o);
+            foreach (ParliamentClan pc in order)
+            {
+                var cities = new List<City>(pc.cities);
+                City home = Home(pc);
+                cities.Sort((a, b) => a == home ? -1 : b == home ? 1 : Parliament.CitySeats(b).CompareTo(Parliament.CitySeats(a)));
+                foreach (City c in cities)
+                    if (!pTaken.ContainsValue(c.data.name)) return c.data.name;
+            }
+            return pLeader.clan.name;
         }
 
         // 设置里关掉「议会集团」时当作没有集团：不合票、不显示，存着的集团保留，重新打开时接着用
@@ -173,7 +184,7 @@ namespace DiplomacyOverhaul
                 // 旧存档里没记名字的集团，按眼下的魁首定一次
                 if (!names.TryGetValue(id, out b.city))
                 {
-                    b.city = names[id] = FoundingCity(b.leader);
+                    b.city = names[id] = FoundingCity(names, b.leader, b.members);
                     named = true;
                 }
                 foreach (ParliamentClan m in b.members) b.at.Add(pClans.IndexOf(m));
@@ -227,7 +238,7 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        public static string Name(Bloc pBloc) => LM.Get("vd_bloc_name").Replace("$city$", pBloc.city ?? FoundingCity(pBloc.leader));
+        public static string Name(Bloc pBloc) => LM.Get("vd_bloc_name").Replace("$city$", pBloc.city ?? Home(pBloc.leader)?.data.name ?? pBloc.leader.clan.name);
 
         // 对集团的好感：对其他成员的好感按议席加权取平均
         public static float Affinity(ParliamentClan pClan, Bloc pBloc)
@@ -260,7 +271,12 @@ namespace DiplomacyOverhaul
             pKingdom.data.set(KeyNext, id + 1);
             list.Add((id, new List<long> { pFounder.Key, pPartner.Key }));
             Dictionary<int, string> names = LoadNames(pKingdom);
-            names[id] = FoundingCity(pFounder.seats >= pPartner.seats ? pFounder : pPartner);
+            // 只和还在的集团比：解散的集团名字已经空出来了
+            var taken = new Dictionary<int, string>();
+            foreach (var (bid, keys) in list)
+                if (bid != id && keys.Count >= 2 && names.TryGetValue(bid, out string n)) taken[bid] = n;
+            ParliamentClan leader = pFounder.seats >= pPartner.seats ? pFounder : pPartner;
+            names[id] = FoundingCity(taken, leader, new[] { pFounder, pPartner });
             Save(pKingdom, list);
             SaveNames(pKingdom, names, list);
             return id;

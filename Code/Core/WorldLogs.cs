@@ -51,6 +51,7 @@ namespace DiplomacyOverhaul
         public const string Works = "vd_log_works";                      // $kingdom$ 在 $city$ 营建了一座$building$
         public const string BlocFormed = "vd_log_bloc_formed";           // $clan$与$partner$结成$bloc$
         public const string BlocDissolved = "vd_log_bloc_dissolved";     // $bloc$瓦解
+        public const string BlocMerged = "vd_log_bloc_merged";           // $partner$并入$bloc$
         public const string SafetyOff = "vd_log_safety_off";               // $system$功能出错，本局已暂停
         public const string Isolation = "vd_log_isolation";                 // 异常保护已起效，一处出错已拦下，请把游戏日志发给作者
 
@@ -101,6 +102,7 @@ namespace DiplomacyOverhaul
             Register(Works, "ui/Icons/iconMoney", Toolbox.color_log_neutral, "$kingdom$", "$city$", "$building$");
             Register(BlocFormed, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$clan$", "$partner$", "$bloc$");
             Register(BlocDissolved, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$bloc$");
+            Register(BlocMerged, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$partner$", "$bloc$");
             Register(SafetyOff, "ui/Icons/iconShield", Toolbox.color_log_warning, "$system$");
             Register(Isolation, "ui/Icons/iconShield", Toolbox.color_log_warning);
             Retitle("king_new", "$kingdom$", "$king$");

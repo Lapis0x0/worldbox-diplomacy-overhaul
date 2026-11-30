@@ -9,7 +9,7 @@ namespace DiplomacyOverhaul
     // 发起人是一股势力占主导的人；拉拢只由魁首或还不在集团里的人发起，脱离集团只由魁首以外的成员发起
     public static partial class Blocs
     {
-        public static PlotAsset plot_court, plot_leave;
+        public static PlotAsset plot_court, plot_leave, plot_merge;
 
         public static void Init()
         {
@@ -66,7 +66,36 @@ namespace DiplomacyOverhaul
             plot_leave.get_formatted_description = pPlot => LM.Get("plot_vd_leave_bloc_info").Replace("$initiator_actor$", pPlot.getAuthor()?.name ?? "");
             Motives.Register(plot_leave, Sys.Parliament, LeaveMotive);
 
-            foreach (PlotAsset p in new[] { plot_court, plot_leave })
+            plot_merge = Core.Upsert(AssetManager.plots_library, new PlotAsset
+            {
+                id = "vd_bloc_merge",
+                is_basic_plot = true,
+                path_icon = "plots/icons/plot_alliance_create",
+                group_id = "diplomacy",
+                money_cost = 0,
+                can_be_done_by_king = true,
+                can_be_done_by_leader = true,
+                can_be_done_by_clan_member = true,
+                check_target_actor = true,
+                check_is_possible = Guarded("合流的条件", pActor => Tune.Blocs.On && MergePlanOf(pActor) != null),
+                check_can_be_forced = Guarded("合流的条件", pActor => MergePlanOf(pActor) != null),
+                try_to_start_advanced = (pActor, pAsset, pForced) => Guarded("发起合流", a =>
+                {
+                    MergePlan plan = MergePlanOf(a);
+                    if (plan == null) return false;
+                    Plot plot = World.world.plots.newPlot(a, pAsset, pForced);
+                    plot.target_actor = plan.other.leader.voice;
+                    DevCourt(a.kingdom).mergeStarted++;
+                    return true;
+                })(pActor),
+                check_should_continue = Guarded("合流是否继续", MergeGoing),
+                action = new PlotAction(Guarded("合流", Merge))
+            });
+            plot_merge.get_formatted_description = pPlot => LM.Get("plot_vd_bloc_merge_info")
+                .Replace("$initiator_actor$", pPlot.getAuthor()?.name ?? "").Replace("$target_actor$", pPlot.target_actor?.name ?? "");
+            Motives.Register(plot_merge, Sys.Parliament, MergeMotive);
+
+            foreach (PlotAsset p in new[] { plot_court, plot_leave, plot_merge })
                 if (!AssetManager.plots_library.basic_plots.Contains(p)) AssetManager.plots_library.basic_plots.Add(p);
         }
 
@@ -342,7 +371,7 @@ namespace DiplomacyOverhaul
         // 开发统计：每个国家的拉拢发起了几次、完成后各是什么结果（热重载清空）
         internal class CourtStat
         {
-            public int started, done, keep, capped, belowLine, switchFail, poached, joined, founded;
+            public int started, done, keep, capped, belowLine, switchFail, poached, joined, founded, mergeStarted, merged;
             public float gap;
         }
 
@@ -352,6 +381,98 @@ namespace DiplomacyOverhaul
         {
             if (!DevCourts.TryGetValue(pKingdom.id, out CourtStat s)) DevCourts[pKingdom.id] = s = new CourtStat();
             return s;
+        }
+
+        // ---------- 合流 ----------
+
+        class MergePlan
+        {
+            public Bloc own, other;
+            public float score;
+        }
+
+        // 一个集团对另一个集团的好感：成员对它的好感按成员议席加权
+        static float BlocFavor(Bloc pFrom, Bloc pTo, Func<int, ParliamentClan, Bloc, float> pAffinity)
+        {
+            float sum = 0f;
+            int seats = 0;
+            for (int k = 0; k < pFrom.members.Count; k++)
+            {
+                sum += pFrom.members[k].seats * pAffinity(pFrom.at[k], pFrom.members[k], pTo);
+                seats += pFrom.members[k].seats;
+            }
+            return seats > 0 ? sum / seats : 0f;
+        }
+
+        // 两个集团合流的机会：议会里有一个比两家都大的集团，两家彼此的好感比各自对它的都高。
+        // 门户之见对三方一样，比较时抵消。机会 = 大集团的议席占比 × 2 × (1 + 好感高出的部分 ÷ 20)，最多 2；不成立是 0
+        static float MergeScore(List<Bloc> pBlocs, int pTotal, Bloc pA, Bloc pB, Func<int, ParliamentClan, Bloc, float> pAffinity)
+        {
+            Bloc rival = null;
+            foreach (Bloc b in pBlocs)
+                if (b != pA && b != pB && (rival == null || b.seats > rival.seats)) rival = b;
+            if (rival == null || rival.seats <= pA.seats || rival.seats <= pB.seats || pTotal <= 0) return 0f;
+            float ab = BlocFavor(pA, pB, pAffinity) - BlocFavor(pA, rival, pAffinity);
+            float ba = BlocFavor(pB, pA, pAffinity) - BlocFavor(pB, rival, pAffinity);
+            float margin = Mathf.Min(ab, ba);
+            if (margin <= 0f) return 0f;
+            return Mathf.Min(2f, 2f * rival.seats / pTotal * (1f + margin / 20f));
+        }
+
+        // 魁首挑最想合流的另一个集团
+        static MergePlan MergePlanOf(Actor pActor)
+        {
+            if (!MayVoice(pActor)) return null;
+            Snapshot snap = SnapshotOf(pActor.kingdom);
+            if (snap.blocs.Count < 3) return null;
+            ParliamentClan from = VoiceOf(snap.clans, pActor);
+            Bloc own = Find(snap.blocs, from);
+            if (own == null || own.leader != from) return null;
+            MergePlan best = null;
+            foreach (Bloc other in snap.blocs)
+            {
+                if (other == own || other.leader.voice == null || !other.leader.voice.isAlive()) continue;
+                float score = MergeScore(snap.blocs, snap.total, own, other, (i, _, b) => snap.Affinity(i, b));
+                if (score > 0f && (best == null || score > best.score)) best = new MergePlan { own = own, other = other, score = score };
+            }
+            return best;
+        }
+
+        // 动机 = 机会 × 性格：看外交，按争权类算
+        static float MergeMotive(Actor pActor)
+        {
+            MergePlan plan = MergePlanOf(pActor);
+            return plan == null ? 0f : plan.score * Motives.Personality(pActor, Motives.Stat(pActor, Motives.Diplomacy), true);
+        }
+
+        // 对方还是集团的魁首，两家还想合流
+        static bool MergeGoing(Actor pActor)
+        {
+            if (!MayVoice(pActor)) return false;
+            Snapshot snap = SnapshotOf(pActor.kingdom);
+            ParliamentClan from = VoiceOf(snap.clans, pActor), target = VoiceOf(snap.clans, pActor.plot?.target_actor);
+            Bloc own = Find(snap.blocs, from), other = Find(snap.blocs, target);
+            if (own == null || other == null || own == other || own.leader != from || other.leader != target) return false;
+            return MergeScore(snap.blocs, snap.total, own, other, (i, _, b) => snap.Affinity(i, b)) > 0f;
+        }
+
+        // 完成时按眼下的议会再判一次，成立就把议席少的集团整个并进议席多的，沿用议席多的一方的名字
+        static bool Merge(Actor pActor)
+        {
+            Kingdom k = pActor.kingdom;
+            List<ParliamentClan> clans = Parliament.Clans(k);
+            ParliamentClan from = VoiceOf(clans, pActor), target = VoiceOf(clans, pActor.plot?.target_actor);
+            List<Bloc> blocs = Blocs.Of(k, clans);
+            Bloc own = Find(blocs, from), other = Find(blocs, target);
+            if (own == null || other == null || own == other || own.leader != from || other.leader != target) return true;
+            if (MergeScore(blocs, Parliament.TotalSeats(clans), own, other, (_, pc, b) => Affinity(pc, b)) <= 0f) return true;
+            Bloc keep = own.seats >= other.seats ? own : other, gone = keep == own ? other : own;
+            string keepName = Name(keep), goneName = Name(gone);
+            foreach (ParliamentClan m in gone.members) Join(k, keep, m);
+            DevCourt(k).merged++;
+            WorldLogs.Add(WorldLogs.BlocMerged, Home(keep.leader)?.last_city_center ?? Vector2.zero, pActor,
+                new[] { goneName, keepName }, new[] { k, k }, Settings.PolicyLogEnabled);
+            return true;
         }
 
         // ---------- 脱离集团 ----------
@@ -387,6 +508,12 @@ namespace DiplomacyOverhaul
             _snapshots.Remove(pActor.kingdom.id);
             Plan plan = PlanOf(pActor);
             return plan == null ? "无" : $"{plan.target.clan.name} 机会 {plan.score:0.00} 动机 {CourtMotive(pActor):0.00}{(plan.poach ? " 挖角" : "")}";
+        }
+
+        internal static string DevMerge(Actor pActor)
+        {
+            MergePlan plan = MergePlanOf(pActor);
+            return plan == null ? "无" : $"{Name(plan.other)} 机会 {plan.score:0.00} 动机 {MergeMotive(pActor):0.00}";
         }
 
         internal static string DevLeave(Actor pActor) => $"不满 {Discontent(pActor, 0f):0.0} 动机 {LeaveMotive(pActor):0.00}";
