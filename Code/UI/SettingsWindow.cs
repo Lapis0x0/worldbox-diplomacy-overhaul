@@ -23,7 +23,8 @@ namespace DiplomacyOverhaul
         static ScrollWindow _window;
         static RectTransform _root;
         static string _page;
-        static readonly HashSet<string> _closed = new HashSet<string>();
+        // 数值组默认收起，这里记点开了哪些
+        static readonly HashSet<string> _opened = new HashSet<string>();
         static float _scrollY;
         static RectTransform _content;
 
@@ -181,7 +182,7 @@ namespace DiplomacyOverhaul
             foreach (Panel.Group g in pPage.groups)
             {
                 h += GroupH + 2f;
-                if (_closed.Contains(GroupKey(pPage, g))) continue;
+                if (!_opened.Contains(GroupKey(pPage, g))) continue;
                 foreach (Panel.Row r in g.rows) h += RowHeight(r, pW);
                 h += 4f;
             }
@@ -213,15 +214,16 @@ namespace DiplomacyOverhaul
         static float BuildGroup(Transform pParent, Panel.Page pPage, Panel.Group pGroup, float pY, float pW, bool pMasterOn)
         {
             string key = GroupKey(pPage, pGroup);
-            bool open = !_closed.Contains(key);
+            bool open = _opened.Contains(key);
             int changed = 0;
             foreach (Panel.Row r in pGroup.rows) if (Dirty(r)) changed++;
             RectTransform head = Button(pParent, 0f, pY, pW, GroupH, null, () =>
             {
-                if (!_closed.Remove(key)) _closed.Add(key);
+                if (!_opened.Remove(key)) _opened.Add(key);
                 Build();
             });
-            Icon(head, open ? "ui/Icons/iconArrowUP" : "ui/Icons/iconArrowDOWN", 2f, 3f, 10f);
+            head.name = "group_" + pGroup.name;
+            Icon(head, open ? "ui/Icons/vd_fold_open" : "ui/Icons/vd_fold_closed", 4f, 5f, 9f).GetComponent<Image>().color = HeaderGold;
             Text(head, LM.Get(pGroup.name), 16f, 0f, pW - 80f, GroupH, 8, pMasterOn ? Ink : Muted, TextAnchor.MiddleLeft);
             string count = LM.Get("vd_settings_count").Replace("$n$", pGroup.rows.Length.ToString());
             if (changed > 0) count += " · " + LM.Get("vd_settings_changed").Replace("$n$", changed.ToString());
