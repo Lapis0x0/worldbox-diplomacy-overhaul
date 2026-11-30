@@ -2,7 +2,7 @@
 
 **Why has an empire started to decline?**
 
-Every dynasty builds up Decay, and aging speeds up late in its life, so even the best dynasty declines eventually. Losing wars, losing cities, a weak ruler, and falling vassal Integration all speed up the decline. Win more wars, or wait for the ruler to start a Restoration. See [Rise and Fall of Dynasties](cycle.md).
+Every dynasty builds up Decay, and aging speeds up late in its life, so even the best dynasty declines eventually. Losing wars, losing cities, a weak ruler, and falling vassal Integration all speed up the decline. Winning wars pulls the Mandate back up. See [Rise and Fall of Dynasties](cycle.md).
 
 **Why are cities rebelling one after another?**
 

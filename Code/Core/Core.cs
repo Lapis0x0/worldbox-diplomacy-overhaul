@@ -39,7 +39,6 @@ namespace DiplomacyOverhaul
             Politics.Init();
             Blocs.Init();
             Situations.Init();
-            Restoration.Init();
             PeaceTalks.Init();
             Appanage.Init();
             DirectRule.Init();

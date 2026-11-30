@@ -21,7 +21,6 @@ namespace DiplomacyOverhaul
         public const string DirectRule = "vd_log_direct_rule";            // $lord$ 将 $vassal$ 收归直辖
         public const string DirectRulePart = "vd_log_direct_rule_part";   // $lord$ 将 $vassal$ 的 $count$ 座城收归直辖
         public const string Restored = "vd_log_restored";             // $ruler$ 中兴 $kingdom$
-        public const string RestoreFailed = "vd_log_restore_failed";  // $ruler$ 中兴 $kingdom$ 失败，国势更衰
         public const string Elected = "vd_log_elected";                  // $ruler$ 当选 $kingdom$ $title$
         public const string Reelected = "vd_log_reelected";              // $ruler$ 连任 $kingdom$ $title$
         public const string Inherited = "vd_log_inherited";              // $ruler$ 继承 $kingdom$ 的王位，$vassal$ 并入 $kingdom$
@@ -72,7 +71,6 @@ namespace DiplomacyOverhaul
             Register(DirectRule, "ui/Icons/vd_power_annex", Toolbox.color_log_neutral, "$lord$", "$vassal$");
             Register(DirectRulePart, "ui/Icons/vd_power_annex", Toolbox.color_log_neutral, "$lord$", "$vassal$", "$count$");
             Register(Restored, "ui/Icons/vd_cycle_prime", Toolbox.color_log_good, "$ruler$", "$kingdom$");
-            Register(RestoreFailed, "ui/Icons/vd_cycle_decline", Toolbox.color_log_neutral, "$ruler$", "$kingdom$");
             Register(Elected, "ui/Icons/vd_gov_republic", Toolbox.color_log_neutral, "$ruler$", "$kingdom$", "$title$");
             Register(Reelected, "ui/Icons/vd_gov_republic", Toolbox.color_log_neutral, "$ruler$", "$kingdom$", "$title$");
             Register(Inherited, "ui/Icons/iconKings", Toolbox.color_log_neutral, "$ruler$", "$kingdom$", "$vassal$");

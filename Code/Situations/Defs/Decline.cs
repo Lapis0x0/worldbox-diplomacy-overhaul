@@ -5,7 +5,7 @@ namespace DiplomacyOverhaul
 {
     // 王朝衰落：特殊的局势，不走推力公式。进度条画天命，从 70（左头，涨回来就中兴）到 20（右头大叛乱），
     // 阶段按天命分：式微 70–40、动荡 40–30、危亡 30–20，在进度条上占一半、四分之一、四分之一，每段内按天命均匀画；
-    // 大势是应得天命的各项组成，各方只在衰落期按对王室的向背计入应得天命。
+    // 大势是应得天命的各项组成，抽中的候选另加在应得天命上；没有各方，议会的态度只决定大叛乱时谁起兵。
     // 阶段由天命决定，王朝周期照旧推进天命，这里每年跟着同步进度、抽候选，进入鼎盛或崩溃时落幕
     public static class Decline
     {
@@ -13,8 +13,6 @@ namespace DiplomacyOverhaul
         // 各阶段交界的天命和它在进度条上的位置
         static readonly float[] Marks = { Cycle.PrimeAt, 40f, 30f, Bottom };
         static readonly float[] Edges = { 0f, 50f, 75f, 100f };
-        // 各方合计对应得天命的影响上限：天命每年向应得天命靠拢一成，所以每年最多影响天命 ±1
-        public const float PowersWeight = 10f;
 
         public static readonly SituationDef Def = new SituationDef
         {
@@ -85,50 +83,11 @@ namespace DiplomacyOverhaul
             Situations.DriveEnd(pKingdom, Def, phase == CyclePhase.Collapse, phase == CyclePhase.Prime || phase == CyclePhase.Collapse);
         }
 
-        // 一股势力（集团合并后）对王室的向背，换算成应得天命
-        public class Power
-        {
-            public ParliamentClan clan;
-            public float value;
-            public int favor;
-        }
-
-        // 各方：对王室的好感 ÷ 100 限制在 ±1，集团按议席合并，王室所在的集团跟着王室；按议席占比合计，最多 ±10。王室自己记 0
-        public static List<Power> Powers(Kingdom pKingdom, List<ParliamentClan> pClans)
-        {
-            var list = new List<Power>();
-            ParliamentClan royal = pClans.Find(c => c.ruling);
-            int seats = Parliament.TotalSeats(pClans);
-            if (royal == null || seats <= 0) return list;
-            var scores = new float[pClans.Count];
-            var favors = new int[pClans.Count];
-            for (int i = 0; i < pClans.Count; i++)
-            {
-                if (pClans[i] == royal) continue;
-                favors[i] = Relations.Value(pClans[i], royal);
-                scores[i] = Mathf.Clamp(favors[i] / 100f, -1f, 1f);
-            }
-            float[] merged = Blocs.Merged(pClans, Blocs.Of(pKingdom, pClans), scores, royal);
-            for (int i = 0; i < pClans.Count; i++)
-            {
-                ParliamentClan pc = pClans[i];
-                float value = pc == royal ? 0f : PowersWeight * merged[i] * pc.seats / seats;
-                list.Add(new Power { clan = pc, value = value, favor = favors[i] });
-            }
-            return list;
-        }
-
         // 抽中的候选对应得天命的影响：坏事往下压，转机往上抬
         public static float PickValue(SituationPick pPick, int pStage) => pPick.turn ? Def.pushes[pStage] : -Def.pushes[pStage];
 
-        // 衰落期在应得天命之外再加的：各方的向背和抽中的候选。不进治理，不改积弊增速
-        public static float Extra(Kingdom pKingdom)
-        {
-            if (!Situations.Available(Def)) return 0f;
-            float sum = Picks(pKingdom, null);
-            foreach (Power p in Powers(pKingdom, Parliament.Clans(pKingdom))) sum += p.value;
-            return sum;
-        }
+        // 衰落期在应得天命之外再加的：抽中的候选。不进治理，不改积弊增速
+        public static float Extra(Kingdom pKingdom) => Situations.Available(Def) ? Picks(pKingdom, null) : 0f;
 
         // 抽中的候选对应得天命的影响之和；给了 pTally 时逐条记进去
         static float Picks(Kingdom pKingdom, SituationTally pTally)
@@ -152,9 +111,9 @@ namespace DiplomacyOverhaul
             VassalsRow = new SituationPressure { id = "vd_mandate_vassals" }, PeopleRow = new SituationPressure { id = "vd_mandate_people" },
             SmallLordRow = new SituationPressure { id = "vd_mandate_small_lord" };
 
-        // 和普通局势同形的明细（窗口、开发命令用）：大势是应得天命的组成，候选和各方是衰落期另加的应得天命，
+        // 和普通局势同形的明细（窗口、开发命令用）：大势是应得天命的组成，候选是衰落期另加的应得天命，
         // total 是天命这一年的变化（Cycle.Change，和每年结算同一个公式），往大叛乱走为负
-        public static SituationTally Tally(Kingdom pKingdom, List<ParliamentClan> pClans)
+        public static SituationTally Tally(Kingdom pKingdom)
         {
             var t = new SituationTally();
             Cycle.Governance g = Cycle.Govern(pKingdom);
@@ -166,16 +125,8 @@ namespace DiplomacyOverhaul
             t.pressures.Add((VassalsRow, g.Vassals));
             t.pressures.Add((PeopleRow, g.People));
             t.pressures.Add((SmallLordRow, g.SmallLord));
-            float extra = Picks(pKingdom, t);
-            if (Situations.Available(Def))
-            {
-                foreach (Power p in Powers(pKingdom, pClans))
-                {
-                    t.powers.Add(new SituationPower { clan = p.clan, push = p.value, favor = p.favor });
-                    extra += p.value;
-                }
-            }
-            t.total = Cycle.Change(pKingdom, g, extra);
+            float picks = Picks(pKingdom, t);
+            t.total = Cycle.Change(pKingdom, g, Situations.Available(Def) ? picks : 0f);
             return t;
         }
     }

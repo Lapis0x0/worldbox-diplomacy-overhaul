@@ -62,12 +62,10 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 }
                 case "advance":
-                case "restore":
                 {
-                    // advance：王朝周期推进一个阶段（衰落期再推就是大叛乱）；restore：直接中兴
+                    // 王朝周期推进一个阶段（衰落期再推就是大叛乱）
                     Kingdom k = Dev.FindKingdom(a[2]);
-                    if (a[1] == "advance") Cycle.Advance(k);
-                    else Cycle.Restore(k);
+                    Cycle.Advance(k);
                     Situations.Tick(k);
                     Dev.Log($"@sit phase {k.data.name} {Cycle.Get(k)} mandate={Cycle.Mandate(k):F1}");
                     var end = Situations.Ended(k, Decline.Def);
@@ -390,7 +388,7 @@ namespace DiplomacyOverhaul.Perf
                     Dev.Log($"    leader={l?.getName()} alive={l != null && l.isAlive()} kingdom={l?.kingdom?.data.name} captain={l != null && l.is_army_captain} army={l?.army?.countUnits()} warrior={l != null && l.isWarrior()} cityLeader={l != null && l.isCityLeader()} now={now?.getName()}");
                 }
                 // 王朝衰落的明细是应得天命，total 是天命每年的变化
-                SituationTally t = d == Decline.Def ? Decline.Tally(k, clans) : by != null ? Situations.Tally(k, d, clans, by) : null;
+                SituationTally t = d == Decline.Def ? Decline.Tally(k) : by != null ? Situations.Tally(k, d, clans, by) : null;
                 if (t == null) continue;
                 foreach (var p in t.powers) Dev.Log($"    {p.clan.clan.name} seats={p.clan.seats} ruling={p.clan.ruling} attitude={p.attitude:F2} gain={p.gain:F2} favor={p.favor} push={p.push:F3}");
                 foreach (var p in t.pressures) Dev.Log($"    pressure {p.pressure.id} {p.value:F2}");

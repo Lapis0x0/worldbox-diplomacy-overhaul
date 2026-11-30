@@ -144,8 +144,7 @@ namespace DiplomacyOverhaul
                     e.decline = true;
                     e.mandate = Cycle.Mandate(_kingdom);
                     e.progress = Decline.Position(e.mandate);
-                    e.favorTo = clans.Find(c => c.ruling);
-                    GenericRows(e, Decline.Tally(_kingdom, clans));
+                    GenericRows(e, Decline.Tally(_kingdom));
                 }
                 else
                 {
@@ -169,13 +168,12 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        // 王朝衰落的明细是应得天命（Decline.Tally）：大势不到 0.05 的不列，各方只显示一位小数（先取整，不到 0.05 的归进观望，不写成 −0.0），
+        // 王朝衰落的明细是应得天命（Decline.Tally）：大势不到 0.05 的不列，没有各方，
         // 每年的变化是天命，往下走就是往右头（大叛乱）走，按眼下这一段的比例换算成进度
         static void GenericRows(Entry pEntry, SituationTally pTally)
         {
             pEntry.tally = pTally;
-            pEntry.powers = !pEntry.decline ? pTally.powers
-                : pTally.powers.Select(p => new SituationPower { clan = p.clan, push = Mathf.Round(p.push * 10f) / 10f, favor = p.favor }).ToList();
+            pEntry.powers = pTally.powers;
             float eps = pEntry.decline ? 0.05f : Eps;
             foreach (var (p, v) in pTally.pressures)
                 if (Mathf.Abs(v) > eps) pEntry.trends.Add(new Row { name = Situations.Text(_kingdom, p.id), push = v, color = TrendBar, nameColor = Ink });
@@ -445,7 +443,6 @@ namespace DiplomacyOverhaul
             List<Bloc> blocs = Blocs.Of(_kingdom, clans);
             var rows = new List<Row>();
             var done = new HashSet<long>();
-            int digits = pEntry.decline ? 1 : 2;
             foreach (SituationPower p in all)
             {
                 if (done.Contains(p.clan.Key)) continue;
@@ -462,8 +459,7 @@ namespace DiplomacyOverhaul
                 }
                 var members = all.Where(m => bloc.Has(m.clan)).ToList();
                 foreach (SituationPower m in members) done.Add(m.clan.Key);
-                float dir = pEntry.decline ? -1f : 1f;
-                var tip = members.Select(m => (ClanName(m.clan), Signed(m.push, digits), Tag(m.push * dir > Eps ? Toward : m.push * dir < -Eps ? Away : Muted))).ToList();
+                var tip = members.Select(m => (ClanName(m.clan), Signed(m.push, 2), Tag(m.push > Eps ? Toward : m.push < -Eps ? Away : Muted))).ToList();
                 rows.Add(new Row
                 {
                     name = Blocs.Name(bloc), tag = members.Select(m => PowerTag(pEntry, m.clan)).FirstOrDefault(s => s != null),
@@ -491,7 +487,7 @@ namespace DiplomacyOverhaul
         {
             var lines = new List<(string, string, string)> { (LM.Get("vd_sit_tip_seats"), pPower.clan.seats.ToString(), null) };
             if (pEntry.favorTo == null || pPower.clan.Key == pEntry.favorTo.Key) return lines;
-            if (!pEntry.decline) lines.Add((LM.Get("vd_sit_tip_gain"), Signed(pPower.gain, 2), null));
+            lines.Add((LM.Get("vd_sit_tip_gain"), Signed(pPower.gain, 2), null));
             lines.Add((LM.Get("vd_sit_tip_favor").Replace("$clan$", ClanName(pEntry.favorTo)), (pPower.favor > 0 ? "+" : pPower.favor < 0 ? "−" : "") + Mathf.Abs(pPower.favor), null));
             return lines;
         }

@@ -43,7 +43,7 @@ A great power holds the **Mandate of Heaven**, which reflects the mood of its ci
 
 When the capital falls or the Mandate runs out, a Great Rebellion may sweep the realm: families that resent the crown rise with their lands, cities that have lost all loyalty rise on their own, and vassals declare independence. Even after the rebellion is put down, the problems that built up over the years don't disappear overnight.
 
-Decline is not the end, though. A capable ruler may plot a Restoration and try to turn the dynasty's fortunes around.
+Decline is not the end, though. A dynasty that weathers the rebellion lives on with old wounds, and a new dynasty begins its own cycle afresh.
 
 ## War, Treasury and Armies
 

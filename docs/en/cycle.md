@@ -22,7 +22,7 @@ Each year the Mandate moves toward the "deserved Mandate", which has two parts.
 | Livelihood | Few homeless people |
 | Overextended | A penalty when an overlord has only a few cities of its own but many vassals |
 
-During Decline, the clans in parliament also weigh in: clans that favor the royal house hold the Mandate up, clans that resent it drag it down, and clans with more seats count for more. Together they move the Mandate by at most 1 point a year. The situations window shows the Decline with the Mandate's trend and all of these factors.
+The situations window shows the Decline with the Mandate's trend and all of these factors.
 
 **Aging**: Every dynasty builds up **Decay**, more slowly the better it is governed. Decay has almost no effect early on and costs more and more late in the dynasty's life, so even the best dynasty declines eventually, only later. Each time a dynasty survives a Great Rebellion it also keeps some **Old wounds**, which bring the next Decline sooner.
 
@@ -35,7 +35,6 @@ Wars and cities change the Mandate directly.
 | Gain a city | +1 |
 | Lose a city | -2 |
 | Capital captured | a further -15 |
-| Failed Restoration | -10 |
 
 A white peace does not change the Mandate.
 
@@ -77,12 +76,7 @@ Vanilla's ten-year "New Conquest" loyalty bonus after taking a city is removed. 
 
 ## Restoration
 
-When a declining kingdom's Mandate returns to 70, the dynasty is restored. The king (the consul in a republic) can also start a "Restoration" plot, which needs level 5 and 50 gold and usually takes a year or two. The lower the Mandate, the more a ruler good at governing wants to start it.
-
-When the plot completes, success or failure is decided. The default chance of success is 30%, higher with a ruler of high stewardship and intelligence.
-
-- Success: Decay is greatly reduced, the Mandate returns to at least 70, and the kingdom returns to Prime.
-- Failure: Mandate -10, and the plot can be attempted again later.
+When a declining kingdom's Mandate returns to 70, the dynasty is restored and goes back to Prime. Decay is not reduced, so a restoration usually takes a run of won wars, and the Mandate slowly falls again afterwards.
 
 ## Great Rebellion
 
