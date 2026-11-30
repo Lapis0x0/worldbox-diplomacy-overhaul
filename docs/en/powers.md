@@ -33,7 +33,7 @@ Without holding a power, armies can also be box-selected and given orders with t
 
 ## Settings
 
-Open them with the settings button at the far left of the tab. The left column has four sections: Diplomacy, Domestic, Military & Economy, and Display & Performance. Each page is one system: the main switch and its sub-switches at the top, and adjustable values below. Switches take effect immediately; values can be changed with the buttons on either side or typed in. Changed values turn gold, and "Default" restores that row; the buttons at the bottom reset the page or everything.
+Open them with the settings button at the far left of the tab. The left column has four sections: Diplomacy, Domestic, Military & Economy, and Display & Performance. Each page is one system: the main switch and its sub-switches at the top, and adjustable values below. Switches take effect immediately; values can be changed with the buttons on either side or typed in. Changed values turn gold, and "Reset" restores that row; the buttons at the bottom reset the page or everything.
 
 | Page | Can be turned off | Adjustable values |
 |---|---|---|

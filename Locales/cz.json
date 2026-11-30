@@ -16,7 +16,7 @@
   "vd_settings_count": "$n$ 项",
   "vd_settings_changed": "已改 $n$",
   "vd_settings_changed_total": "已改 $n$ 项",
-  "vd_settings_default": "默认",
+  "vd_settings_default": "恢复默认",
   "vd_settings_reset_page": "恢复本页默认",
   "vd_settings_reset_all": "全部恢复默认",
   "vd_page_vassal": "附庸",

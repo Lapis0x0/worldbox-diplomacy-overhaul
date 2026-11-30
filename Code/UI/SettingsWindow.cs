@@ -329,11 +329,27 @@ namespace DiplomacyOverhaul
         {
             RectTransform box = Sliced(pParent, Slot, pX, pY, InputW, 13f);
             box.name = "input_" + pKnob.id;
+            // 通用底图和文字都不接射线，输入框的底图要接，不然点击会穿透
             Image img = box.GetComponent<Image>();
+            img.raycastTarget = true;
             RectTransform text = Text(box, Number(pKnob, pKnob.Value), 0f, 0f, InputW, 13f, 7, pKnob.Dirty ? HeaderGold : Ink, TextAnchor.MiddleCenter);
+            UnityEngine.UI.Text label = text.GetComponent<UnityEngine.UI.Text>();
+            label.supportRichText = false;
             InputField field = box.gameObject.AddComponent<InputField>();
-            field.textComponent = text.GetComponent<UnityEngine.UI.Text>();
+            field.textComponent = label;
             field.targetGraphic = img;
+            // 悬停、编辑时底图变亮，光标和选区用金色，看得出正在改
+            ColorBlock colors = field.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.25f, 1.2f, 1f);
+            colors.selectedColor = new Color(1.4f, 1.3f, 0.9f);
+            colors.pressedColor = new Color(1.4f, 1.3f, 0.9f);
+            colors.colorMultiplier = 1.4f;
+            field.colors = colors;
+            field.customCaretColor = true;
+            field.caretColor = HeaderGold;
+            field.caretWidth = 1;
+            field.selectionColor = new Color(HeaderGold.r, HeaderGold.g, HeaderGold.b, 0.45f);
             field.text = Number(pKnob, pKnob.Value);
             field.lineType = InputField.LineType.SingleLine;
             field.characterLimit = 8;

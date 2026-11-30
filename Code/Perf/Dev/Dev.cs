@@ -36,7 +36,8 @@ namespace DiplomacyOverhaul.Perf
     //   uitree <窗口 id|res:资源路径> [深度]   打印窗口或预制件的节点层级：名字、是否激活、组件、位置和尺寸、文字
     //   uihit <窗口 id> <节点路径>   在节点中心做一次界面点击检测，列出挡在那里的东西
     //   uiclick <窗口 id> <节点路径或名字> 对节点发一次点击，打印点完之后开着的窗口
-    //   uitype <窗口 id> <节点名> <文字>   往输入框里填字并结束输入
+    //   uipress <窗口 id> <节点名>  在节点中心按真实射线点一下，打印打到了谁、输入框是否进入编辑
+    //   uitype <窗口 id> <节点名> <文字>   往输入框里填字并结束输入（不走点击）
     //   uihover <窗口 id> <节点路径> 鼠标移到节点上，看悬停提示
     //   power <神力 id>          像玩家点一下神力栏里这个按钮，如 power vd_bloc_layer 打开集团地图视图
     //   mapclick <国家>          按当前地图视图在这个国家首都的地块上点一下
@@ -406,6 +407,36 @@ namespace DiplomacyOverhaul.Perf
                             UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
                         Log("  open: " + string.Join(" ", ScrollWindow._all_windows.Where(kv => kv.Value != null && kv.Value.gameObject.activeInHierarchy).Select(kv => kv.Key)));
                         Log($"  after: current={(AccessTools.Field(typeof(ScrollWindow), "_current_window").GetValue(null) as ScrollWindow)?.screen_id ?? "null"}");
+                    }
+                    else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
+                    break;
+                case "uipress":
+                    // uipress <窗口 id> <节点名>：在节点中心按真实射线点一下（按下、抬起、点击都发给射线打到的最上层），
+                    // 打印打到了谁、点完选中的是谁；点的是输入框就打印它是否进入编辑
+                    if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow pw) && pw != null && FindDeep(pw.transform, a[2]) is Transform pressed)
+                    {
+                        var es = UnityEngine.EventSystems.EventSystem.current;
+                        Canvas canvas = pressed.GetComponentInParent<Canvas>()?.rootCanvas;
+                        Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+                        var rt = (RectTransform)pressed;
+                        Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
+                        var ped = new UnityEngine.EventSystems.PointerEventData(es) { position = screen, button = UnityEngine.EventSystems.PointerEventData.InputButton.Left, clickCount = 1 };
+                        var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+                        es.RaycastAll(ped, hits);
+                        Log($"  screen={screen} hits={string.Join(", ", hits.Take(4).Select(h => h.gameObject.name))}");
+                        if (hits.Count > 0)
+                        {
+                            GameObject top = hits[0].gameObject;
+                            ped.pointerCurrentRaycast = ped.pointerPressRaycast = hits[0];
+                            GameObject down = UnityEngine.EventSystems.ExecuteEvents.ExecuteHierarchy(top, ped, UnityEngine.EventSystems.ExecuteEvents.pointerDownHandler)
+                                ?? UnityEngine.EventSystems.ExecuteEvents.GetEventHandler<UnityEngine.EventSystems.IPointerClickHandler>(top);
+                            ped.pointerPress = down;
+                            UnityEngine.EventSystems.ExecuteEvents.Execute(down, ped, UnityEngine.EventSystems.ExecuteEvents.pointerUpHandler);
+                            UnityEngine.EventSystems.ExecuteEvents.Execute(down, ped, UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+                            Log($"  handler={down?.name ?? "null"} selected={es.currentSelectedGameObject?.name ?? "null"}");
+                            if (down != null && down.GetComponent<UnityEngine.UI.InputField>() is UnityEngine.UI.InputField pf)
+                                Log($"  input focused={pf.isFocused} text={pf.text}");
+                        }
                     }
                     else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
                     break;
