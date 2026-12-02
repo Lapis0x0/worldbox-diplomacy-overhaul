@@ -18,6 +18,8 @@ Each clan has a position on two axes.
 
 When a new chief takes over, the clan's stance moves only part of the way toward his or her views.
 
+When a clan holds cities in several kingdoms, its branch in each kingdom keeps its own stance, favors, and grudges, and they do not affect each other. A branch that breaks away with its cities keeps the stance, favors, and grudges it had.
+
 Clans can carry Politics traits: Conservative, Radical, Centralist, and Localist. A clan with one of them always stays on that side, and its lineage and chief only decide how far. They can be added in the clan window's trait editor.
 
 The two axes make four factions, and clans in the same faction share a color.

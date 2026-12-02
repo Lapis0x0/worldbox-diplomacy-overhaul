@@ -98,6 +98,7 @@ namespace DiplomacyOverhaul
 
         internal static void Monthly()
         {
+            Run(Sys.Parliament, "Branches", () => Branches.Settle(true));
             // 兜底：把所有附庸的战争状态和宗主同步一次
             Run(Sys.Vassal, "Vassals", Vassals.SyncAllWars);
             Run(Sys.Military, "Guard", Guard.Rebalance);

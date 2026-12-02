@@ -16,6 +16,8 @@ namespace DiplomacyOverhaul
     public class ParliamentClan
     {
         public Clan clan;
+        // 这一股是哪个支系；认定出错、停用时是空
+        public Branch branch;
         public int seats;
         public bool ruling;
         public bool cadet;
@@ -30,10 +32,8 @@ namespace DiplomacyOverhaul
         // 处境：临海城的比例、城里异族居民的比例、离首都的远近（0 在首都，1 和最远的城一样远）、城主受提拔的比例
         public float coast, foreign, far, promoted;
 
-        // 界面里区分同一氏族的王室和宗室
-        public const long CadetKey = 1L << 40;
-        public long Key => cadet ? clan.id + CadetKey : clan.id;
-        public static long ClanIdOf(long pKey) => pKey >= CadetKey ? pKey - CadetKey : pKey;
+        // 支系的 id；没有支系时只够区分同一个议会里的各股，不存
+        public long Key => branch != null ? branch.id : (1L << 59) + clan.id * 2 + (cadet ? 1 : 0);
         // 氏族灭了：原版会把它释放（data 置空），手里留着的就不能再用
         public bool Gone => !Live(clan);
         public static bool Live(Clan pClan) => pClan != null && pClan.data != null && pClan.isAlive();
@@ -46,7 +46,7 @@ namespace DiplomacyOverhaul
         public Policy policy;
         public int option;
         public bool player;
-        // 起草议案的势力（ParliamentClan.Key）；玩家提的或旧存档里的议案是 -1
+        // 起草议案的势力（支系 id）；玩家提的或旧存档里的议案是 -1
         public long proposer = -1;
     }
 
@@ -110,29 +110,39 @@ namespace DiplomacyOverhaul
 
         public static int CitySeats(City pCity) => Mathf.RoundToInt(2f * Mathf.Sqrt(pCity.getPopulationPeople()));
 
-        // 每座城的议席归城主的氏族，首都归国王的氏族；君主国里王族成员占的边远城算宗室。按派系从激进到保守、同派系按议席排好
-        public static List<ParliamentClan> Clans(Kingdom pKingdom)
+        // 每座城归城主的氏族，首都归国王的氏族；君主国里王族成员占的边远城算宗室
+        internal static void Holdings(Kingdom pKingdom, List<(City city, Clan clan, bool cadet)> pResult)
         {
-            var map = new Dictionary<long, ParliamentClan>();
             Actor king = pKingdom.hasKing() && pKingdom.king.isAlive() ? pKingdom.king : null;
-            Clan rulingClan = king != null && king.hasClan() ? king.clan : null;
+            Clan rulingClan = RulingClan(pKingdom);
             bool monarchy = !Government.IsRepublic(pKingdom);
             City capital = pKingdom.hasCapital() ? pKingdom.capital : null;
             float farthest = 0f;
-            if (capital != null)
+            if (capital != null && monarchy && rulingClan != null)
                 foreach (City city in pKingdom.getCities()) farthest = Mathf.Max(farthest, Vector2.Distance(city.last_city_center, capital.last_city_center));
             foreach (City city in pKingdom.getCities())
             {
                 Actor owner = city.isCapitalCity() && king != null ? king : city.leader;
                 if (owner == null || !owner.isAlive() || !ParliamentClan.Live(owner.clan)) continue;
+                pResult.Add((city, owner.clan, monarchy && owner.clan == rulingClan && Frontier(city, capital, farthest)));
+            }
+        }
+
+        // 每座城的议席归占着它的势力。按派系从激进到保守、同派系按议席排好
+        public static List<ParliamentClan> Clans(Kingdom pKingdom)
+        {
+            var map = new Dictionary<(long, bool), ParliamentClan>();
+            Clan rulingClan = RulingClan(pKingdom);
+            var holdings = new List<(City city, Clan clan, bool cadet)>();
+            Holdings(pKingdom, holdings);
+            foreach (var (city, clan, cadet) in holdings)
+            {
                 int seats = CitySeats(city);
                 if (seats <= 0) continue;
-                bool cadet = monarchy && owner.clan == rulingClan && Frontier(city, capital, farthest);
-                long key = cadet ? owner.clan.id + ParliamentClan.CadetKey : owner.clan.id;
-                if (!map.TryGetValue(key, out ParliamentClan pc))
+                if (!map.TryGetValue((clan.id, cadet), out ParliamentClan pc))
                 {
-                    pc = new ParliamentClan { clan = owner.clan, cadet = cadet, ruling = owner.clan == rulingClan && !cadet };
-                    map[key] = pc;
+                    pc = new ParliamentClan { clan = clan, branch = Branches.Of(clan, pKingdom, cadet), cadet = cadet, ruling = clan == rulingClan && !cadet };
+                    map[(clan.id, cadet)] = pc;
                 }
                 pc.seats += seats;
                 pc.cities.Add(city);
@@ -155,7 +165,7 @@ namespace DiplomacyOverhaul
         public static ParliamentClan Outsider(Kingdom pKingdom, Clan pClan, List<ParliamentClan> pClans)
         {
             if (!ParliamentClan.Live(pClan) || !HasMember(pClan, pKingdom)) return null;
-            var pc = new ParliamentClan { clan = pClan, ruling = pClan == RulingClan(pKingdom) };
+            var pc = new ParliamentClan { clan = pClan, branch = Branches.Ensure(pClan, pKingdom), ruling = pClan == RulingClan(pKingdom) };
             var context = new StanceContext(pKingdom, pClans);
             context.Ages(pClans);
             Situation(pKingdom, pc, context);
@@ -164,7 +174,7 @@ namespace DiplomacyOverhaul
         }
 
         // 族人名单要等原版下一轮刷新，刚建的家族只认得族长
-        static bool HasMember(Clan pClan, Kingdom pKingdom)
+        internal static bool HasMember(Clan pClan, Kingdom pKingdom)
         {
             Actor chief = pClan.getChief();
             if (chief != null && chief.isAlive() && chief.kingdom == pKingdom) return true;
@@ -412,6 +422,13 @@ namespace DiplomacyOverhaul
                 Settings.PolicyLogEnabled);
         }
 
+        // 支系合并：提案人换成并入的那一支
+        internal static void RenameProposer(Kingdom pKingdom, long pOld, long pNew)
+        {
+            pKingdom.data.get(KeyBillProposer, out long proposer, -1L);
+            if (proposer == pOld) pKingdom.data.set(KeyBillProposer, pNew);
+        }
+
         public static void SetBill(Kingdom pKingdom, Bill pBill)
         {
             if (pBill == null)
@@ -579,13 +596,15 @@ namespace DiplomacyOverhaul
                     continue;
                 }
                 Policies.ConvertTribute(k);
-                if (Blocs.Any(k)) Blocs.Clean(k, Clans(k));
+                List<ParliamentClan> clans = Clans(k);
+                RecordVoices(k, clans);
+                if (Blocs.Any(k)) Blocs.Clean(k, clans);
                 int next = NextSession(k);
                 if (next < 0 || next > year + MaxInterval)
                 {
                     // 新国家（或旧存档）错开第一次开会的时间，先起草一个议案
                     k.data.set(KeyNext, year + Randy.randomInt(1, MaxInterval + 1));
-                    if (GetBill(k) == null) SetBill(k, Draft(k, Clans(k)));
+                    if (GetBill(k) == null) SetBill(k, Draft(k, clans));
                     continue;
                 }
                 if (year < next) continue;

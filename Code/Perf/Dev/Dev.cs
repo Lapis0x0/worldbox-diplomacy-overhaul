@@ -71,6 +71,8 @@ namespace DiplomacyOverhaul.Perf
     //   parl found <国家> <氏族> <氏族>   两家直接结成集团（已有集团时把后一家拉进前一家的集团）
     //   parl court <国家> <氏族> <目标>   这一家立即拉拢目标一次（送礼、记恩情、够了就入伙）
     //   parl leave <国家> <氏族>    这一家立即脱离集团
+    //   branch stats | branch list [国家] | branch clan <氏族名> | branch split <国家> <氏族名> [城数] | branch annex <国家> <被并国家> | branch check [打乱次数] | branch bench
+    //                           支系：总数；一国、一个氏族的支系；一家带着城自立；吞并；自查（同位唯一、打乱顺序、连跑两次、重新读取、悬空引用）；认一遍的耗时
     //   sit [国家] | sit open <局势 id> <国家> | sit set <局势 id> <国家> <进度> | sit end <局势 id> <国家> left|right [结局 id]
     //                           | sit tick <国家> [年数] | sit collapse <国家> | sit mutiny <国家> [outsider] | sit regency <国家> | sit arrears <国家> <年数> | sit who <国家> | sit rebellion <国家> | sit crown <国家> | sit vacant <国家> | sit sim <局势 id> [次数] [each|unpaid] | sit decline <国家> | sit mandate <国家> <天命> | sit vassal <国家> <宗主> [整合度] | sit advance <国家> | sit window <国家>
     //                           局势：列出进行中的局势、推力明细和两头各结局的概率；立即开局（兵变走正式开局、不掷骰子，open vd_sit_mutiny <国家> unpaid 按欠饷开局）；拨进度；直接走到一头（可以指定这一头的结局）；只给这个国家推进几年；让它进入崩溃期；反复掷兵变直到发生（outsider 先让战功最高的非王室将领脱离家族）；把禁军积欠设成几年的饷；直接开王权旁落；兵变会由谁领头；列出各家对王室的好感后引发大叛乱、列出起事各方；开共和国称帝；让王室绝嗣并开王位空悬；按眼下的议会推演统计两头比例和年数（兵变另算各结局的概率，unpaid 按欠饷推演）；推进到衰落期；直接设天命（衰落期同步王朝衰落的进度）；把国家收为附庸（测附庸的局势）；王朝周期推进一个阶段；打开局势窗口
@@ -565,6 +567,7 @@ namespace DiplomacyOverhaul.Perf
                 case "heap": HeapWalk.Run(a[1], a.Length > 2 ? int.Parse(a[2]) : 40); break;
                 case "fav": Fav(a[1], int.Parse(a[2])); break;
                 case "parl": ParlDev.Run(a); break;
+                case "branch": BranchDev.Run(a); break;
                 case "sit": SituationDev.Run(a); break;
                 case "arms": ArmsDev.Run(a); break;
                 case "treasury": TreasuryDev.Run(a); break;

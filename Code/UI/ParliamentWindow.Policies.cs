@@ -238,7 +238,7 @@ namespace DiplomacyOverhaul
         static Clan ProposerClan(Bill pBill)
         {
             if (pBill.proposer < 0) return null;
-            Clan clan = World.world.clans.get(ParliamentClan.ClanIdOf(pBill.proposer));
+            Clan clan = Branches.Find(pBill.proposer)?.clan;
             return clan != null && !clan.isRekt() ? clan : null;
         }
 

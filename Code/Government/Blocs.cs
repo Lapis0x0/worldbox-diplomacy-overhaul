@@ -20,7 +20,7 @@ namespace DiplomacyOverhaul
         public Faction faction;
 
         // 议会窗口里选中集团用的 key，和势力的 Key 分开
-        public const long KeyBase = 1L << 50;
+        public const long KeyBase = 1L << 60;
         public long Key => KeyBase + id;
 
         public bool Has(ParliamentClan pClan)
@@ -83,7 +83,7 @@ namespace DiplomacyOverhaul
 
         // ---------- 存取 ----------
 
-        // kingdom.data 里存成「编号:成员,成员;…」，成员是 ParliamentClan.Key
+        // kingdom.data 里存成「编号:成员,成员;…」，成员是支系 id
         static List<(int id, List<long> keys)> Load(Kingdom pKingdom)
         {
             var list = new List<(int, List<long>)>();
@@ -298,12 +298,49 @@ namespace DiplomacyOverhaul
             Save(pKingdom, list);
         }
 
-        // 每年顺手清掉已经不在议会里的成员，凑不满两家的集团就此解散
+        internal static IEnumerable<long> Keys(Kingdom pKingdom)
+        {
+            foreach (var (_, keys) in Load(pKingdom))
+                foreach (long key in keys) yield return key;
+        }
+
+        // 支系合并：成员换成并入的那一支；那一支自己已经在集团里时留它的
+        internal static void Rename(Kingdom pKingdom, long pOld, long pNew)
+        {
+            _snapshots.Remove(pKingdom.id);
+            var list = Load(pKingdom);
+            bool has = list.Exists(b => b.keys.Contains(pNew)), changed = false;
+            foreach (var (_, keys) in list)
+            {
+                int at = keys.IndexOf(pOld);
+                if (at < 0) continue;
+                changed = true;
+                if (has) keys.RemoveAt(at);
+                else keys[at] = pNew;
+            }
+            if (changed) Save(pKingdom, list);
+        }
+
+        internal static void Drop(Kingdom pKingdom, long pKey)
+        {
+            var list = Load(pKingdom);
+            if (!list.Exists(b => b.keys.Contains(pKey))) return;
+            Remove(list, pKey);
+            Save(pKingdom, list);
+        }
+
+        // 每年顺手清掉已经不在议会里的成员，凑不满两家的集团就此解散。
+        // 支系暂时没有城（城主空缺、宗室并回近畿），还在休眠期里的留着位子
         public static void Clean(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
             if (!Any(pKingdom)) return;
             var list = Load(pKingdom);
-            foreach (var (_, keys) in list) keys.RemoveAll(key => pClans.Find(c => c.Key == key) == null);
+            foreach (var (_, keys) in list) keys.RemoveAll(key =>
+            {
+                if (pClans.Find(c => c.Key == key) != null) return false;
+                Branch b = Branches.Find(key);
+                return b == null || b.kingdom != pKingdom.id || b.Active || Date.getCurrentYear() - b.dormant >= Branches.Grace;
+            });
             Save(pKingdom, list);
         }
 

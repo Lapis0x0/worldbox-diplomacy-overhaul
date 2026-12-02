@@ -134,10 +134,6 @@ namespace DiplomacyOverhaul
             return n > 0 ? sum / n : 0f;
         }
 
-        const string KeyChief = "vd_chief_id", KeyChiefX = "vd_chief_x", KeyChiefY = "vd_chief_y";
-        const string KeyCadet = "vd_cadet_id", KeyCadetX = "vd_cadet_x", KeyCadetY = "vd_cadet_y";
-        // 现在占主导的人从哪一年起占主导
-        const string KeyChiefSince = "vd_chief_since", KeyCadetSince = "vd_cadet_since";
         // 换了占主导的人，意识形态只往新人那边挪这么多
         const float Inherit = 1f / 3f;
         const float MembersWeight = 0.25f;
@@ -172,45 +168,51 @@ namespace DiplomacyOverhaul
         // 国家铺得多开：一座城没有地方可言，离首都的远近不算；每多一座城加 1/4，5 座城及以上算满
         static float Spread(Kingdom pKingdom) => Mathf.Clamp01((pKingdom.countCities() - 1) / 4f);
 
-        // 占主导的人带来的那部分意识形态。换人时只往新人那边挪 1/3，记在氏族数据里，
-        // 所以一个家族的立场是几代人慢慢攒下来的，不会因为换一个族长整个翻过来
+        // 占主导的人带来的那部分意识形态。换人时只往新人那边挪 1/3，记在支系上，
+        // 所以一支的立场是几代人慢慢攒下来的，不会因为换一个族长整个翻过来。
+        // 这里只算不记；记下在年结算（RecordVoices）
         static (float x, float y) VoicePart(ParliamentClan pClan, StanceContext pContext)
         {
-            ClanData data = pClan.clan.data;
-            string keyId = VoiceKey(pClan, pClan.cadet ? KeyCadet : KeyChief), keyX = VoiceKey(pClan, pClan.cadet ? KeyCadetX : KeyChiefX),
-                keyY = VoiceKey(pClan, pClan.cadet ? KeyCadetY : KeyChiefY);
-            data.get(keyId, out long id, -1L);
-            data.get(keyX, out float x, 0f);
-            data.get(keyY, out float y, 0f);
+            Branch b = pClan.branch;
             Actor v = pClan.voice;
-            if (v == null || !v.isAlive() || v.data.id == id) return (x, y);
+            if (v == null || !v.isAlive()) return b != null ? (b.x, b.y) : (0f, 0f);
+            if (b != null && b.voice == v.data.id) return (b.x, b.y);
             float nx = VoiceRadical(v, pContext.meanAge), ny = VoiceCentral(v, pClan.ruling);
-            if (id >= 0)
-            {
-                nx = x + (nx - x) * Inherit;
-                ny = y + (ny - y) * Inherit;
-                Relations.NewVoice(pClan);
-            }
-            data.set(keyId, v.data.id);
-            data.set(keyX, nx);
-            data.set(keyY, ny);
-            if (id >= 0) data.set(VoiceKey(pClan, pClan.cadet ? KeyCadetSince : KeyChiefSince), Date.getCurrentYear());
-            return (nx, ny);
+            return b != null && b.voice >= 0 ? (b.x + (nx - b.x) * Inherit, b.y + (ny - b.y) * Inherit) : (nx, ny);
         }
 
-        // 占主导的人上任了几年；没有记录（建族以来一直是他、或者旧存档）时当作很久
+        // 年结算：换了占主导的人的支系记下新人，他带来的意识形态并进攒下的立场，恩怨淡掉一些
+        static void RecordVoices(Kingdom pKingdom, List<ParliamentClan> pClans)
+        {
+            StanceContext context = null;
+            foreach (ParliamentClan pc in pClans)
+            {
+                Branch b = pc.branch;
+                if (b == null || pc.voice == null || !pc.voice.isAlive() || b.voice == pc.voice.data.id) continue;
+                if (context == null)
+                {
+                    context = new StanceContext(pKingdom, pClans);
+                    context.Ages(pClans);
+                }
+                (b.x, b.y) = VoicePart(pc, context);
+                if (b.voice >= 0)
+                {
+                    b.voiceSince = Date.getCurrentYear();
+                    Relations.NewVoice(b);
+                }
+                b.voice = pc.voice.data.id;
+                Branches.SaveVoice(b);
+            }
+        }
+
+        // 占主导的人上任了几年；没有记录（立支以来一直是他、或者旧存档）时当作很久
         public static int VoiceYears(ParliamentClan pClan)
         {
-            pClan.clan.data.get(VoiceKey(pClan, pClan.cadet ? KeyCadetSince : KeyChiefSince), out int since, -1);
-            return since < 0 ? int.MaxValue : Date.getCurrentYear() - since;
-        }
-
-        // 族长住在别国时，本国这一支由城主占主导，和族长那边各记各的（键后面加国家 id），免得两国的议会轮流覆盖
-        static string VoiceKey(ParliamentClan pClan, string pBase)
-        {
-            if (pClan.cadet || pClan.ruling || pClan.voice == null || pClan.voice.kingdom == null) return pBase;
-            Actor chief = pClan.clan.getChief();
-            return chief != null && chief.isAlive() && chief.kingdom != pClan.voice.kingdom ? pBase + "_" + pClan.voice.kingdom.id : pBase;
+            Branch b = pClan.branch;
+            if (b == null) return int.MaxValue;
+            // 刚换人，还没到年结算
+            if (b.voice >= 0 && pClan.voice != null && b.voice != pClan.voice.data.id) return 0;
+            return b.voiceSince < 0 ? int.MaxValue : Date.getCurrentYear() - b.voiceSince;
         }
 
         // 心性对变革的态度：想变局的偏激进，安于现状、守规矩、怕变数的偏保守

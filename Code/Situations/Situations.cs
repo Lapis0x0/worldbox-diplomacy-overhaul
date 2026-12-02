@@ -120,14 +120,25 @@ namespace DiplomacyOverhaul
             return MonthIndex - since;
         }
 
+        // 支系合并：发起方换成并入的那一支
+        internal static void RenameInitiator(Kingdom pKingdom, long pOld, long pNew)
+        {
+            foreach (SituationDef d in All)
+            {
+                pKingdom.data.get(KeyBy(d), out long key, -1L);
+                if (key == pOld) pKingdom.data.set(KeyBy(d), pNew);
+            }
+        }
+
         // 发起方；不在议会里时按议会外的势力算。宗室分支没有议会外的说法：
         // 它没了议席（并入王室、丢了城）就不再是发起方，局势按发起方不在了走到左头
         public static ParliamentClan Initiator(Kingdom pKingdom, SituationDef pDef, List<ParliamentClan> pClans)
         {
             pKingdom.data.get(KeyBy(pDef), out long key, -1L);
             ParliamentClan found = pClans.Find(c => c.Key == key);
-            if (found != null || key < 0 || key >= ParliamentClan.CadetKey || !pDef.outsider) return found;
-            return Parliament.Outsider(pKingdom, World.world.clans.get(key), pClans);
+            if (found != null || key < 0 || !pDef.outsider) return found;
+            Branch branch = Branches.Find(key);
+            return branch == null || branch.cadet || branch.kingdom != pKingdom.id ? null : Parliament.Outsider(pKingdom, branch.clan, pClans);
         }
 
         // ---------- 局势里的人 ----------

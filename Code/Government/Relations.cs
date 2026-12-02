@@ -5,11 +5,9 @@ using UnityEngine;
 namespace DiplomacyOverhaul
 {
     // 家族好感：议会里一股势力对另一股的看法，有向。照原版王国好感的做法，由几项来源加起来：
-    // 政见远近、占主导的人是不是挚友、有没有联姻、两家的城挨不挨着、是不是分属两个集团当场算；议会里欠下的恩情和积怨存在氏族数据里，随年份淡化
+    // 政见远近、占主导的人是不是挚友、有没有联姻、两家的城挨不挨着、是不是分属两个集团当场算；议会里欠下的恩情和积怨记在支系上，随年份淡化
     public static class Relations
     {
-        const string Key = "vd_rel", KeyCadet = "vd_rel_cadet";
-
         // 政见：两家意识形态的距离 d，20 × (1 − d)，限制在 ±20
         const float Ideology = 20f;
         const int Friend = 25, Marriage = 20, Neighbor = 10;
@@ -32,7 +30,7 @@ namespace DiplomacyOverhaul
         // 集团对集团的积怨：和对提案人记仇一样重
         const float RivalPerLoss = 40f, MaxRival = 30f;
 
-        struct Memory
+        public struct Memory
         {
             public float favor, grudge;
             public int year;
@@ -43,10 +41,6 @@ namespace DiplomacyOverhaul
             public int ideology, friend, marriage, neighbor, rivalry, favor, grudge;
             public int Total => Mathf.Clamp(ideology + friend + marriage + neighbor + rivalry + favor + grudge, -100, 100);
         }
-
-        // 解析过的恩怨，按势力缓存；对应的氏族数据换了（读了别的存档）就重新解析
-        static readonly Dictionary<long, (ClanData data, Dictionary<long, Memory> memories)> _cache =
-            new Dictionary<long, (ClanData, Dictionary<long, Memory>)>();
 
         public static Opinion Of(ParliamentClan pFrom, ParliamentClan pTo)
         {
@@ -63,7 +57,7 @@ namespace DiplomacyOverhaul
             }
             if (Neighbors(pFrom, pTo)) o.neighbor = Neighbor;
             if (Blocs.Rivals(pFrom, pTo)) o.rivalry = Rivalry;
-            if (Load(pFrom).TryGetValue(pTo.Key, out Memory m))
+            if (pFrom.branch != null && pFrom.branch.memories.TryGetValue(pTo.Key, out Memory m))
             {
                 int years = Date.getCurrentYear() - m.year;
                 o.favor = Mathf.RoundToInt(Decay(m.favor, years, FavorHalfLife));
@@ -145,27 +139,44 @@ namespace DiplomacyOverhaul
         {
             int year = Date.getCurrentYear();
             float worst = 0f;
-            foreach (Memory m in Load(pClan).Values) worst = Mathf.Min(worst, Decay(m.grudge, year - m.year, GrudgeHalfLife));
+            if (pClan.branch == null) return worst;
+            foreach (Memory m in pClan.branch.memories.Values) worst = Mathf.Min(worst, Decay(m.grudge, year - m.year, GrudgeHalfLife));
             return worst;
         }
 
         static void Add(ParliamentClan pFrom, ParliamentClan pTo, float pFavor, float pGrudge)
         {
-            Dictionary<long, Memory> memories = Load(pFrom);
+            // 支系没认出来（认定出错、停用）就不记：没有身份的恩怨以后对不上人
+            if (pFrom.branch == null || pTo.branch == null) return;
+            Dictionary<long, Memory> memories = pFrom.branch.memories;
             int year = Date.getCurrentYear();
             memories.TryGetValue(pTo.Key, out Memory m);
-            int years = year - m.year;
-            m.favor = Mathf.Min(MaxFavor, Decay(m.favor, years, FavorHalfLife) + pFavor);
-            m.grudge = Mathf.Max(-MaxGrudge, Decay(m.grudge, years, GrudgeHalfLife) + pGrudge);
-            m.year = year;
+            m = At(m, year);
+            m.favor = Mathf.Min(MaxFavor, m.favor + pFavor);
+            m.grudge = Mathf.Max(-MaxGrudge, m.grudge + pGrudge);
             memories[pTo.Key] = m;
-            Save(pFrom, memories);
+            Branches.SaveMemories(pFrom.branch);
+        }
+
+        // 折算到这一年
+        static Memory At(Memory pMemory, int pYear)
+        {
+            int years = pYear - pMemory.year;
+            return new Memory { favor = Decay(pMemory.favor, years, FavorHalfLife), grudge = Decay(pMemory.grudge, years, GrudgeHalfLife), year = pYear };
+        }
+
+        // 两支并成一支：对同一家的恩怨取较深的
+        public static Memory Deeper(Memory pA, Memory pB)
+        {
+            int year = Date.getCurrentYear();
+            Memory a = At(pA, year), b = At(pB, year);
+            return new Memory { favor = Mathf.Max(a.favor, b.favor), grudge = Mathf.Min(a.grudge, b.grudge), year = year };
         }
 
         // 占主导的人换了：父辈的恩怨大致还在，新人有和解的余地
-        public static void NewVoice(ParliamentClan pClan)
+        public static void NewVoice(Branch pBranch)
         {
-            Dictionary<long, Memory> memories = Load(pClan);
+            Dictionary<long, Memory> memories = pBranch.memories;
             if (memories.Count == 0) return;
             foreach (long key in new List<long>(memories.Keys))
             {
@@ -174,54 +185,44 @@ namespace DiplomacyOverhaul
                 m.grudge *= Inherit;
                 memories[key] = m;
             }
-            Save(pClan, memories);
+            Branches.SaveMemories(pBranch);
         }
 
         // ---------- 存取 ----------
 
-        // 存成「对方 Key:恩情:积怨@年份」，分号隔开
-        static Dictionary<long, Memory> Load(ParliamentClan pClan)
+        // 存成「对方支系 id:恩情:积怨@年份」，分号隔开
+        public static void Parse(string pRaw, Dictionary<long, Memory> pMemories)
         {
-            ClanData data = pClan.clan.data;
-            if (_cache.TryGetValue(pClan.Key, out var cached) && cached.data == data) return cached.memories;
-            var memories = new Dictionary<long, Memory>();
-            data.get(pClan.cadet ? KeyCadet : Key, out string raw, null);
-            if (!string.IsNullOrEmpty(raw))
+            if (string.IsNullOrEmpty(pRaw)) return;
+            foreach (string item in pRaw.Split(';'))
             {
-                foreach (string item in raw.Split(';'))
-                {
-                    int at = item.LastIndexOf('@');
-                    string[] parts = at > 0 ? item.Substring(0, at).Split(':') : null;
-                    if (parts == null || parts.Length != 3
-                        || !long.TryParse(parts[0], out long other)
-                        || !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float favor)
-                        || !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float grudge)
-                        || !int.TryParse(item.Substring(at + 1), out int year)) continue;
-                    memories[other] = new Memory { favor = favor, grudge = grudge, year = year };
-                }
+                int at = item.LastIndexOf('@');
+                string[] parts = at > 0 ? item.Substring(0, at).Split(':') : null;
+                if (parts == null || parts.Length != 3
+                    || !long.TryParse(parts[0], out long other)
+                    || !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float favor)
+                    || !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float grudge)
+                    || !int.TryParse(item.Substring(at + 1), out int year)) continue;
+                pMemories[other] = new Memory { favor = favor, grudge = grudge, year = year };
             }
-            _cache[pClan.Key] = (data, memories);
-            return memories;
         }
 
-        static void Save(ParliamentClan pClan, Dictionary<long, Memory> pMemories)
+        // 已经淡得看不见的顺手删掉
+        public static string Write(Dictionary<long, Memory> pMemories)
         {
             int year = Date.getCurrentYear();
             var parts = new List<string>();
             foreach (long key in new List<long>(pMemories.Keys))
             {
-                Memory m = pMemories[key];
-                int years = year - m.year;
-                if (Mathf.Abs(Decay(m.favor, years, FavorHalfLife)) < Forget && Mathf.Abs(Decay(m.grudge, years, GrudgeHalfLife)) < Forget)
+                Memory m = pMemories[key], now = At(m, year);
+                if (Mathf.Abs(now.favor) < Forget && Mathf.Abs(now.grudge) < Forget)
                 {
                     pMemories.Remove(key);
                     continue;
                 }
                 parts.Add(key + ":" + m.favor.ToString("F1", CultureInfo.InvariantCulture) + ":" + m.grudge.ToString("F1", CultureInfo.InvariantCulture) + "@" + m.year);
             }
-            string id = pClan.cadet ? KeyCadet : Key;
-            if (parts.Count > 0) pClan.clan.data.set(id, string.Join(";", parts));
-            else pClan.clan.data.removeString(id);
+            return string.Join(";", parts);
         }
     }
 }

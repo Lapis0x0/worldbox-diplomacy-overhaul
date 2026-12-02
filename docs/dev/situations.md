@@ -265,7 +265,7 @@
 |---|---|
 | `<局势 id>_progress` | 进度，进行中的局势才有 |
 | `<局势 id>_since` | 开局的年份 |
-| `<局势 id>_by` | 发起势力的 `ParliamentClan.Key` |
+| `<局势 id>_by` | 发起势力的[支系](branches.md) id |
 | `<局势 id>_pick0` 到 `_pick2` | 各阶段抽中的候选下标 |
 | `<局势 id>_end_year`、`_end_since`、`_end_right`、`_end_by`、`_end_outcome`、`_end_pick0` 到 `_end_pick2` | 最近一次落幕：年份、开局年份、是否走到右头、发起家族的名字、抽中的结局（一头只有一种结局时 −1）、各阶段抽中的候选；20 年后清掉 |
 | `vd_sit_loyalty` | 全部局势的城市忠诚修正之和 |

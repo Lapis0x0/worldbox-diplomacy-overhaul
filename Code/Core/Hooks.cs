@@ -29,6 +29,7 @@ namespace DiplomacyOverhaul
             Cycle.ResetSession();
             Parliament.ResetSession();
             Blocs.ResetSession();
+            Branches.ResetSession();
             Safety.Reset();
             Isolation.Reset();
             Borders.BorderMap.Reset();
