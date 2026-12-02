@@ -91,7 +91,7 @@ namespace DiplomacyOverhaul.Perf
                         _profile.Patch(method, new HarmonyMethod(typeof(Measure), nameof(TimerPrefix)),
                             new HarmonyMethod(typeof(Measure), nameof(TimerPostfix)));
                     }
-                    catch (Exception e) { Dev.Log($"! cannot time {method?.DeclaringType?.Name}.{method?.Name}: {e.Message}"); }
+                    catch (Exception e) { Dev.Log($"  ~ cannot time {method?.DeclaringType?.Name}.{method?.Name}: {e.Message}"); }
                 }
             }
             if (pMono)

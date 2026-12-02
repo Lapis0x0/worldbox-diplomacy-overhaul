@@ -15,10 +15,9 @@ namespace DiplomacyOverhaul.Perf
     // 命令（每行一条）：
     //   load <存档目录>          复制到 bin/dev/run_save 后读档，等读完再继续
     //   save <存档目录>          把眼下的世界存到这个目录
-    //   speed <x1|x5|...>       设置速度
-    //   pause <on|off>
-    //   wait <秒>
-    //   years <年数>             世界一直走到过了这么多年；每批跑完会自动暂停，要让世界跑一段时间用它，别自己轮询
+    //   years <年数> [速度=x20]   让世界走这么多游戏年，每过一年打一行 @year；要让世界跑一段时间用它，别自己轮询
+    //   run <秒> <速度>          让世界走这么多真实秒
+    //   wait <秒>                世界停着，等这么多真实秒（等界面、动画）
     //   camera reset | camera <x> <y> <zoom>
     //   opt <字段名|all> <on|off>
     //   debugopt <选项> <on|off>   切换原版调试菜单的选项（DebugOption 的名字）
@@ -27,11 +26,11 @@ namespace DiplomacyOverhaul.Perf
     //   mil                      军队大修的状态：军队、禁军编队和人数、驻扎中的军队、欠饷的国家和城市
     //   mil guard [国家数]        各国禁军编队的人数、任务、所在的城、驻守或巡逻了几年、防区
     //   setting <分组> <开关> <true|false>   改模组设置，如 setting vd_group_perf vd_perf_enabled false
-    //   measure <标签> <秒> [detail] [mono]   测帧时间；detail 同时打开原版 Bench 分项计时，
+    //   measure <标签> <秒> <速度|paused> [detail] [mono]   让世界按这个速度走着测帧时间（paused 停着测，只剩渲染）；detail 同时打开原版 Bench 分项计时，
     //                           mono 给所有脚本的 Update/LateUpdate 计时（都有额外开销）
     //   probe <类型.方法> ...     detail 测量时额外计时这些方法（同名重载都算），不带参数则清空
     //   shot <名字>              截图到 bin/dev/shots/<名字>.png
-    //   burst <名字> <张数> <间隔秒>   连拍到 bin/dev/shots/<名字>_000.png……
+    //   burst <名字> <张数> <间隔秒> [速度]   连拍（写了速度时世界走着拍）到 bin/dev/shots/<名字>_000.png……
     //   fav <items|units> <数量>  随机设一些收藏（走玩家切换收藏的同一个方法）
     //   hudspam <每秒条数> <秒>  往左上角事件提示里塞消息，结束时打印同时存活的条目数；不阻塞，可以接着 measure
     //   uitree <窗口 id|res:资源路径> [深度]   打印窗口或预制件的节点层级：名字、是否激活、组件、位置和尺寸、文字
@@ -81,7 +80,7 @@ namespace DiplomacyOverhaul.Perf
     //   bench stress <附庸数>      城市最多的国家把最小的几个国家收为附庸、吞并其余所有国家，造一个大帝国（tools/perf-check.sh 用）
     //   bench realms <国家数>      测议会用：城市最多的几个国家留下，其余国家的城并入首都最近的那个；关掉叛乱和外交（停战）
     //   bench battle <每边人数>     两个最大的国家开战，在两国之间的平地造一道带缺口的山脊，两边各放一批拿弓的战士（测远程视线类模组）
-    //   watch <标签> <游戏秒>       统计 bench battle 放下的兵：存活、射箭和命中、隔山射出的箭、各状态（射击/射程内被挡/接近中/没目标/卡住）占比、
+    //   watch <标签> <游戏秒> <速度>       统计 bench battle 放下的兵：存活、射箭和命中、隔山射出的箭、各状态（射击/射程内被挡/接近中/没目标/卡住）占比、
     //                           翻过山脊的、扎堆的、忽略名单长度，写一行 @watch（见 BattleDev.cs）
     //   bench run                 直接调用议会、好感、各定期结算系统等重函数计时，每项一行 @bench <名字> <毫秒>
     //   bench arrow [stale|restore|null]   射一支箭，把它记下的国家换成已销毁的国家，检查弹道兜底（变体见 BenchDev.Arrow）
@@ -99,23 +98,13 @@ namespace DiplomacyOverhaul.Perf
     //                           siege <城名> <秒> 挑一个邻国宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）；
     //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）；
     //                           lift on|off 截图时关掉悬停、外交高亮；probe <x> <y> <格数> 一行格子的显示归属、边、贴图颜色
-    //   end <token>              写一行 @done <token>，脚本据此判断结束
-    //   一批命令执行期间世界保持运行（玩家暂停了会自动恢复，结果里记一行 @note），跑完自动暂停；
-    //   批里写了 pause on|off 就照最后一次写的
+    //   mark <文字>              原样写一行，脚本分段用
+    //   执行规则（世界默认停着、出错整批中止、取消）见 Batch.cs
     public static class Dev
     {
         public static bool Enabled;
         static string _dir;
-        static readonly Queue<string> _queue = new Queue<string>();
-        static Func<bool> _blocker;
-        static float _poll;
         static bool _ready;
-
-        // 一批命令执行期间让世界保持运行：玩家中途暂停了就恢复，记下次数；批里写了 pause 就照命令来。
-        // 这批跑完（end）就暂停，批里写过 pause 的照最后一次写的
-        static bool _batch;
-        static bool? _explicitPause;
-        static int _resumed;
 
         public static void Start(string pFolder)
         {
@@ -123,8 +112,7 @@ namespace DiplomacyOverhaul.Perf
             if (!Enabled) return;
             _dir = Path.Combine(pFolder, "bin", "dev");
             Directory.CreateDirectory(_dir);
-            _queue.Clear();
-            _blocker = null;
+            Batch.Start(_dir);
             _ready = false;
             Measure.Abort();
             BattleDev.Abort();
@@ -132,6 +120,7 @@ namespace DiplomacyOverhaul.Perf
 
         public static void Stop()
         {
+            if (Enabled) Batch.Stop();
             Measure.Abort();
             BattleDev.Abort();
             Enabled = false;
@@ -165,12 +154,14 @@ namespace DiplomacyOverhaul.Perf
         internal static Kingdom FindKingdom(string pKey)
         {
             if (pKey == null) return World.world.kingdoms.OrderByDescending(k => k.countCities()).FirstOrDefault();
-            if (long.TryParse(pKey, out long id)) return World.world.kingdoms.get(id);
-            return World.world.kingdoms.FirstOrDefault(k => k.data.name == pKey);
+            if (long.TryParse(pKey, out long id)) return World.world.kingdoms.get(id) ?? throw new ArgumentException("没有国家 " + pKey);
+            return World.world.kingdoms.FirstOrDefault(k => k.data.name == pKey) ?? throw new ArgumentException("没有国家 " + pKey);
         }
 
         public static void Log(string pLine)
         {
+            // 以 ! 开头的是命令失败，整批中止
+            if (pLine.TrimStart().StartsWith("!")) Batch.Fail(pLine.Trim());
             Debug.Log("[perf] " + pLine);
             try { File.AppendAllText(Path.Combine(_dir, "out.log"), pLine + "\n"); }
             catch { }
@@ -183,55 +174,14 @@ namespace DiplomacyOverhaul.Perf
                 _ready = true;
                 Log("ready");
             }
-            if (_batch && _explicitPause == null && Config.paused)
-            {
-                Config.paused = false;
-                _resumed++;
-            }
             Measure.Tick();
             HudDev.Tick();
             BattleDev.Tick();
             SiegeDev.Tick();
-            _poll += Time.unscaledDeltaTime;
-            if (_poll >= 0.5f)
-            {
-                _poll = 0f;
-                ReadCommands();
-            }
-            while (_queue.Count > 0)
-            {
-                if (_blocker != null)
-                {
-                    if (!_blocker()) return;
-                    _blocker = null;
-                }
-                string line = _queue.Dequeue();
-                try { Run(line); }
-                catch (Exception e)
-                {
-                    Log("! " + line + " failed: " + e);
-                }
-            }
-            if (_blocker != null && _blocker()) _blocker = null;
+            Batch.Update(_ready);
         }
 
-        static void ReadCommands()
-        {
-            string path = Path.Combine(_dir, "cmd.txt");
-            if (!File.Exists(path)) return;
-            string[] lines = File.ReadAllLines(path);
-            File.Delete(path);
-            if (!_batch && lines.Any(l => !string.IsNullOrWhiteSpace(l)))
-            {
-                _batch = true;
-                _explicitPause = null;
-                _resumed = 0;
-            }
-            foreach (string line in lines)
-                if (!string.IsNullOrWhiteSpace(line)) _queue.Enqueue(line.Trim());
-        }
-
-        static void Run(string pLine)
+        internal static void Run(string pLine)
         {
             string[] a = pLine.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             Log("> " + pLine);
@@ -246,25 +196,38 @@ namespace DiplomacyOverhaul.Perf
                         Log($"  saved {dir} year={Date.getCurrentYear()}");
                     }
                     break;
-                case "speed": Config.setWorldSpeed(a[1]); break;
-                case "pause":
-                    Config.paused = a[1] == "on";
-                    _explicitPause = Config.paused;
+                case "speed":
+                    Log("! 没有 speed 命令：速度写在推进的那一条上，如 years 50 x5、measure base 30 x5");
                     break;
+                case "pause":
+                    Log("! 没有 pause 命令：世界默认停着，只有 years、run、measure、watch 让它走，走完就停");
+                    break;
+                case "run":
+                {
+                    float left = Time.realtimeSinceStartup + F(a[1]);
+                    Batch.Run(a[2], () => Time.realtimeSinceStartup >= left);
+                    break;
+                }
+                case "mark": Log(pLine); break;
                 case "wait":
                     float until = Time.realtimeSinceStartup + F(a[1]);
-                    _blocker = () => Time.realtimeSinceStartup >= until;
+                    Batch.Wait(() => Time.realtimeSinceStartup >= until);
                     break;
                 case "years":
                 {
-                    // years <年数>：世界一直走到过了这么多年再往下执行，每过一年打一行 @year（dev.sh 有输出就不算超时）
-                    int untilYear = Date.getCurrentYear() + int.Parse(a[1]), last = Date.getCurrentYear();
-                    _blocker = () =>
+                    int years = int.Parse(a[1]), first = Date.getCurrentYear(), last = first;
+                    string speed = a.Length > 2 ? a[2] : "x20";
+                    float began = Time.realtimeSinceStartup;
+                    Batch.Run(speed, () =>
                     {
                         int now = Date.getCurrentYear();
-                        if (now != last) { last = now; Log("@year " + now); }
-                        return now >= untilYear;
-                    };
+                        if (now != last)
+                        {
+                            last = now;
+                            Log($"@year {now} {now - first}/{years} {(Time.realtimeSinceStartup - began) / (now - first):0.0}秒/年 {speed}");
+                        }
+                        return now >= first + years;
+                    });
                     break;
                 }
                 case "camera": Camera(a); break;
@@ -346,13 +309,16 @@ namespace DiplomacyOverhaul.Perf
                     Log("  probes: " + string.Join(" ", Measure.Probes));
                     break;
                 case "measure":
-                    Measure.Begin(a[1], F(a[2]), a.Skip(3).Contains("detail"), a.Skip(3).Contains("mono"));
-                    _blocker = () => !Measure.Running;
+                    if (a.Length < 4) { Log("! measure <标签> <秒> <速度|paused> [detail] [mono]"); break; }
+                    if (a[3] != "paused") Batch.Run(a[3], () => !Measure.Running);
+                    else Batch.Wait(() => !Measure.Running);
+                    Measure.Begin(a[1], F(a[2]), a.Skip(4).Contains("detail"), a.Skip(4).Contains("mono"));
                     break;
                 case "hudspam": HudDev.Start(F(a[1]), F(a[2])); break;
                 case "watch":
+                    if (a.Length < 4) { Log("! watch <标签> <游戏秒> <速度>"); break; }
+                    Batch.Run(a[3], () => !BattleDev.Running);
                     BattleDev.Begin(a[1], F(a[2]));
-                    _blocker = () => !BattleDev.Running;
                     break;
                 case "burst":
                 {
@@ -362,7 +328,7 @@ namespace DiplomacyOverhaul.Perf
                     string name = a[1];
                     int total = int.Parse(a[2]), taken = 0;
                     float gap = F(a[3]), nextShot = 0f;
-                    _blocker = () =>
+                    Func<bool> shoot = () =>
                     {
                         if (Time.realtimeSinceStartup < nextShot) return false;
                         if (taken >= total) return true;
@@ -371,6 +337,8 @@ namespace DiplomacyOverhaul.Perf
                         nextShot = Time.realtimeSinceStartup + gap;
                         return false;
                     };
+                    if (a.Length > 4) Batch.Run(a[4], shoot);
+                    else Batch.Wait(shoot);
                     break;
                 }
                 case "shot":
@@ -378,7 +346,7 @@ namespace DiplomacyOverhaul.Perf
                     Directory.CreateDirectory(shots);
                     ScreenCapture.CaptureScreenshot(Path.Combine(shots, a[1] + ".png"));
                     float shot_until = Time.realtimeSinceStartup + 1f;
-                    _blocker = () => Time.realtimeSinceStartup >= shot_until;
+                    Batch.Wait(() => Time.realtimeSinceStartup >= shot_until);
                     break;
                 case "uitree":
                     // uitree <窗口 id> [深度]：打印窗口的节点层级（名字、是否激活、组件、位置和尺寸）
@@ -508,7 +476,7 @@ namespace DiplomacyOverhaul.Perf
                     {
                         Log(SiegeDev.Start(a[2], F(a[3])));
                         float siegeUntil = Time.realtimeSinceStartup + 0.5f;
-                        _blocker = () => Time.realtimeSinceStartup >= siegeUntil;
+                        Batch.Wait(() => Time.realtimeSinceStartup >= siegeUntil);
                     }
                     else if (a[1] == "lift") Borders.BorderMap.NoLift = a[2] == "off";
                     else if (a[1] == "probe")
@@ -635,15 +603,6 @@ namespace DiplomacyOverhaul.Perf
                     Log($"  {a[1]} = {field.GetValue(null)}");
                     break;
                 }
-                case "end":
-                    if (_resumed > 0) Log($"@note 执行期间游戏被暂停了 {_resumed} 次，已自动恢复");
-                    if (_queue.Count == 0)
-                    {
-                        if (_explicitPause == null) Config.paused = true;
-                        _batch = false;
-                    }
-                    Log("@done " + (a.Length > 1 ? a[1] : ""));
-                    break;
                 default: Log("! unknown command"); break;
             }
         }
@@ -707,6 +666,7 @@ namespace DiplomacyOverhaul.Perf
 
         static void Load(string pSource)
         {
+            if (!File.Exists(Path.Combine(pSource, "map.wbox"))) { Log("! 没有存档 " + pSource); return; }
             string run = Path.Combine(_dir, "run_save");
             if (Directory.Exists(run)) Directory.Delete(run, true);
             Directory.CreateDirectory(run);
@@ -720,8 +680,9 @@ namespace DiplomacyOverhaul.Perf
             World.world.save_manager.startLoadSlot();
             float started = Time.realtimeSinceStartup;
             bool seen_loading = false;
-            _blocker = () =>
+            Batch.Wait(() =>
             {
+                if (Time.realtimeSinceStartup - started > 180f) { Log("! 读档 180 秒没读完 " + pSource); return true; }
                 if (SmoothLoader.isLoading()) seen_loading = true;
                 if (!seen_loading && Time.realtimeSinceStartup - started < 30f) return false;
                 if (SmoothLoader.isLoading() || !Config.game_loaded) return false;
@@ -729,7 +690,7 @@ namespace DiplomacyOverhaul.Perf
                 World.world.console?.Hide();
                 Log($"  loaded in {Time.realtimeSinceStartup - started:F1}s units={World.world.units.Count}");
                 return true;
-            };
+            });
         }
 
         static void UiTree(Transform pNode, int pDepth, int pMax)

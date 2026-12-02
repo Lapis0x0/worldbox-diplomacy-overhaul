@@ -78,7 +78,7 @@ namespace DiplomacyOverhaul.Perf
         {
             Kingdom target = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
             Policy policy = a.Length > 3 ? Policies.Get(a[3]) : null;
-            if (target == null || policy == null) { Dev.Log("parl lock <国家> <政策 id>"); return; }
+            if (target == null || policy == null) { Dev.Log("! 用法：parl lock <国家> <政策 id>"); return; }
             Parliament.SetLocked(target, policy, !Parliament.Locked(target, policy));
             Dev.Log($"{target.data.name} {policy.id} locked={Parliament.Locked(target, policy)}");
         }
@@ -104,7 +104,7 @@ namespace DiplomacyOverhaul.Perf
             Kingdom target = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
             ParliamentClan pc = target != null && a.Length > 3
                 ? Parliament.Clans(target).FirstOrDefault(c => c.clan.name.Contains(a[3])) : null;
-            if (pc == null) { Dev.Log("parl trait <国家> <氏族名> [vd_conservative|vd_radical|vd_central|vd_local|clear]"); return; }
+            if (pc == null) { Dev.Log("! 用法：parl trait <国家> <氏族名> [vd_conservative|vd_radical|vd_central|vd_local|clear]"); return; }
             if (a.Length > 4)
             {
                 if (a[4] == "open")
@@ -127,7 +127,7 @@ namespace DiplomacyOverhaul.Perf
         {
             // parl rel [国家] [open <氏族名>]：各股势力两两之间的好感和明细；open 打开那个家族的窗口
             Kingdom target = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
-            if (target == null) { Dev.Log("parl rel [国家] [open <氏族名>]"); return; }
+            if (target == null) { Dev.Log("! 用法：parl rel [国家] [open <氏族名>]"); return; }
             var clans = Parliament.Clans(target);
             if (a.Length > 4 && a[3] == "open")
             {
@@ -269,7 +269,7 @@ namespace DiplomacyOverhaul.Perf
         {
             // parl found <国家> <氏族名> <氏族名>：两家直接结成集团（测界面用）
             Kingdom k = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
-            if (k == null || a.Length < 5) { Dev.Log("parl found <国家> <氏族名> <氏族名>"); return; }
+            if (k == null || a.Length < 5) { Dev.Log("! 用法：parl found <国家> <氏族名> <氏族名>"); return; }
             var clans = Parliament.Clans(k);
             ParliamentClan x = Pick(clans, a[3]), y = Pick(clans, a[4]);
             if (x == null || y == null || x == y) { Dev.Log("  ! clan not found"); return; }
@@ -284,7 +284,7 @@ namespace DiplomacyOverhaul.Perf
         {
             // parl court <国家> <氏族名> <目标氏族名>：这一家占主导的人立即拉拢目标一次，打印前后的好感和集团
             Kingdom k = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
-            if (k == null || a.Length < 5) { Dev.Log("parl court <国家> <氏族名> <目标氏族名>"); return; }
+            if (k == null || a.Length < 5) { Dev.Log("! 用法：parl court <国家> <氏族名> <目标氏族名>"); return; }
             var clans = Parliament.Clans(k);
             ParliamentClan x = Pick(clans, a[3]), y = Pick(clans, a[4]);
             if (x?.voice == null || y?.voice == null || x == y) { Dev.Log("  ! clan not found"); return; }
@@ -300,7 +300,7 @@ namespace DiplomacyOverhaul.Perf
         {
             // parl leave <国家> <氏族名>：这一家立即脱离集团
             Kingdom k = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
-            if (k == null || a.Length < 4) { Dev.Log("parl leave <国家> <氏族名>"); return; }
+            if (k == null || a.Length < 4) { Dev.Log("! 用法：parl leave <国家> <氏族名>"); return; }
             ParliamentClan x = Pick(Parliament.Clans(k), a[3]);
             if (x?.voice == null) { Dev.Log("  ! clan not found"); return; }
             Dev.Log($"  {Blocs.LeaveBloc(x.voice)} raw={Blocs.Raw(k)}");

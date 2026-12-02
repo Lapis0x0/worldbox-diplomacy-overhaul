@@ -15,18 +15,18 @@ export DEV_TIMEOUT=600
 
 year() { tools/dev.sh "year" | awk '/^@year/ { print $2 }'; }
 
-tools/dev.sh "load bin/bench/saves/tamriel_910" "speed $speed" "pause off" "wait 10" "bench stress 6" > "$out"
+tools/dev.sh "load bin/bench/saves/tamriel_910" "run 10 $speed" "bench stress 6" > "$out"
 start=$(year)
 target=$((start + years))
 echo "从 $start 年跑到 $target 年（$speed）…" >&2
 now=$start
 while [ "$now" -lt "$target" ]; do
   # 每段测 30 秒帧时间，再巡检一次
-  tools/dev.sh "measure soak 30" "check" "year" >> "$out"
+  tools/dev.sh "measure soak 30 $speed" "check" "year" >> "$out"
   now=$(year)
   echo "  $now 年" >&2
 done
-tools/dev.sh "pause on" "safety" "check" >> "$out"
+tools/dev.sh "safety" "check" >> "$out"
 
 echo
 echo "== 跑了 $start → $now 年"

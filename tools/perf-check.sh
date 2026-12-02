@@ -20,10 +20,10 @@ log_start=$(($(wc -l < "$log") + 1))
 for i in $(seq "$rounds"); do
   echo "第 $i/$rounds 轮…" >&2
   # 第一遍只为让各函数都编译过，结果不要；重新读档后在同一个暂停的世界上测，每轮测的是同一个状态
-  tools/dev.sh "load bin/bench/saves/tamriel_910" "pause on" "bench run" "bench stress 6" "bench run" \
-    "load bin/bench/saves/tamriel_910" "pause on" "end measure" \
+  tools/dev.sh "load bin/bench/saves/tamriel_910" "bench run" "bench stress 6" "bench run" \
+    "load bin/bench/saves/tamriel_910" "mark measure" \
     "bench run" "bench stress 6" "bench run" > "$dir/round.txt"
-  awk '/^> end measure/ { on = 1 } !on { next } /^> bench stress/ { scale = "stress" } /^> end measure/ { scale = "base" }
+  awk '/^> mark measure/ { on = 1 } !on { next } /^> bench stress/ { scale = "stress" } /^> mark measure/ { scale = "base" }
        /^@bench / { print scale "." $2, $3 }
        /^@scale / { s[scale] = $0 }
        END { for (k in s) print "#", k, s[k] }' "$dir/round.txt" >> "$raw"

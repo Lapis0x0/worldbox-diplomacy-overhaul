@@ -20,7 +20,7 @@ namespace DiplomacyOverhaul.Perf
             else if (mode == "arrow") Arrow(a.Length > 2 ? a[2] : null);
             else if (mode == "realms") Realms(a.Length > 2 ? int.Parse(a[2]) : 4);
             else if (mode == "battle") BattleDev.Battle(a.Length > 2 ? int.Parse(a[2]) : 500);
-            else Dev.Log("bench stress <附庸数> | bench run | bench realms <国家数> | bench battle <每边人数>");
+            else Dev.Log("! 用法：bench stress <附庸数> | bench run | bench realms <国家数> | bench battle <每边人数>");
         }
 
         // 射手活着、换了国家，原来的国家已销毁：弹道每帧找敌人时读已销毁国家的 asset（见 Compat.cs 的 Patch_ProjectileKingdom）。

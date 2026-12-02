@@ -5,11 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 opt="$1"; rounds="${2:-4}"; secs="${3:-12}"; speed="${4:-x5}"
-cmds=("load bin/bench/saves/tamriel_910" "camera reset" "speed $speed" "pause off" "wait 8")
+cmds=("load bin/bench/saves/tamriel_910" "camera reset" "run 8 $speed")
 for i in $(seq "$rounds"); do
   # 每轮交换先后顺序，抵消世界随时间的漂移
   if (( i % 2 )); then order="off on"; else order="on off"; fi
-  for s in $order; do cmds+=("opt $opt $s" "wait 2" "measure ${s}_$i $secs"); done
+  for s in $order; do cmds+=("opt $opt $s" "run 2 $speed" "measure ${s}_$i $secs $speed"); done
 done
 # 结束时恢复开启（默认状态）
 cmds+=("opt $opt on")
