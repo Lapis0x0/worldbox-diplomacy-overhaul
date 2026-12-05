@@ -31,6 +31,17 @@ namespace DiplomacyOverhaul.Perf
                 case "session": Session(a, true); break;
                 case "show": Session(a, false); break;
                 case "blocs": BlocList(a); break;
+                case "bloc":
+                    {
+                        // parl bloc <国家> [序号]：打开这个国家的第几个集团（按议席从大到小，从 1 数）的集团窗口
+                        Kingdom kb = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
+                        var bs = Blocs.Of(kb, Parliament.Clans(kb)).OrderByDescending(x => x.seats).ToList();
+                        int n = a.Length > 3 && int.TryParse(a[3], out int i) ? i - 1 : 0;
+                        if (n < 0 || n >= bs.Count) throw new System.Exception($"{kb.data.name} 只有 {bs.Count} 个集团");
+                        BlocWindow.Open(kb, bs[n].Key);
+                        Dev.Log($"@bloc {kb.data.name} {Blocs.Name(bs[n])} 议席={bs[n].seats} 家={bs[n].members.Count}");
+                        break;
+                    }
                 case "tally":
                     Dev.Log($"@tally year={Date.getCurrentYear()} bills={Parliament.DevBills} passed={Parliament.DevPassed}");
                     if (a.Length > 2 && a[2] == "reset") Parliament.DevBills = Parliament.DevPassed = 0;

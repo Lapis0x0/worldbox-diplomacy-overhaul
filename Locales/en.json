@@ -1027,5 +1027,12 @@
   "vd_bloc_list_empty": "Every house still goes its own way",
   "vd_sort_by_seats": "Sort by Seats",
   "vd_bloc_tip_cities": "Cities",
+  "vd_bloc_kingdom": "Kingdom",
+  "vd_bloc_tip_population": "Population",
+  "vd_bloc_tip_soldiers": "Soldiers",
+  "vd_bloc_tip_share": "Share of seats",
+  "vd_bloc_window_members": "Members",
+  "vd_bloc_relations": "Bloc relations",
+  "vd_bloc_window_tab": "Bloc",
   "vd_parliament_show_blocs": "Show blocs"
 }

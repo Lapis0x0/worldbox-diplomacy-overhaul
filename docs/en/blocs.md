@@ -4,7 +4,7 @@ A bloc is an alliance of clans in a parliament whose members vote together on bi
 
 ## Leader and Name
 
-The leader is the member with the most seats, and it changes as members' seats change. A bloc's name is set when it forms and takes the leader's city at that time, for example "Ravenrise Bloc"; if another bloc in the kingdom already uses that city's name, another city of the leader or a member is used. The name does not change afterward; a bloc formed anew after one breaks apart gets a new name. A bloc's stance is derived from its members' stances, and the quadrant it falls in is the faction it belongs to.
+The leader is the member with the most seats, and it changes as members' seats change. A bloc's name is set when it forms and takes the leader's city at that time, for example "Ravenrise Bloc"; if another bloc in the kingdom already uses that city's name, another city of the leader or a member is used. The name does not change on its own afterward; a bloc formed anew after one breaks apart gets a new name. Click the title of the bloc window to rename a bloc. A bloc's stance is derived from its members' stances, and the quadrant it falls in is the faction it belongs to.
 
 ## Forming and Joining
 
@@ -58,7 +58,9 @@ In the bottom bar's Noosphere and Life tab, next to the Clan Layer, is the Bloc 
 
 - **Nameplate**: Shows the kingdom name, bloc name, and total seats.
 - **Hover**: Over a bloc's city or nameplate, shows the leader, stance, and each clan's seats.
-- **Click**: Opens that kingdom's parliament window.
+- **Click**: Opens the bloc window.
 - When cycling map layers with Z and X, the Bloc Layer comes after the Clan Layer.
 
-Above the Bloc Layer is the bloc list, which shows every bloc in every parliament: banner, bloc name, seats, clans, and cities. You can sort it by seats, clans, or kingdom. Hover over a bloc to see its details, and click it to open that kingdom's parliament window.
+Above the Bloc Layer is the bloc list, which shows every bloc in every parliament: banner, bloc name, seats, clans, and cities. You can sort it by seats, clans, or kingdom. Hover over a bloc to see its details, and click it to open the bloc window.
+
+The bloc window looks like the clan window. The top shows seats, share of seats, and clans on the left, and cities, population, and soldiers on the right. Below are the kingdom, leader, and stance, each member's seats and attitude toward the bloc, and relations with other blocs (friendly or hostile); hover over the other bloc's banner to see both sides' opinions. The Parliament tab on the left opens that kingdom's parliament window.

@@ -314,7 +314,7 @@ namespace DiplomacyOverhaul
         {
             Entry e = Of(Borders.BorderMap.Shown(pTile)?.zone?.city);
             if (e == null) return false;
-            ParliamentWindow.OpenBloc(e.kingdom, e.bloc.Key);
+            BlocWindow.Open(e.kingdom, e.bloc.Key);
             return true;
         });
     }
@@ -397,7 +397,7 @@ namespace DiplomacyOverhaul
             try
             {
                 if (!(BlocMapView.PlateUnderCursor() is BlocMapView.Entry e)) return true;
-                ParliamentWindow.OpenBloc(e.kingdom, e.bloc.Key);
+                BlocWindow.Open(e.kingdom, e.bloc.Key);
                 return false;
             }
             catch (Exception ex)

@@ -66,6 +66,7 @@ namespace DiplomacyOverhaul.Perf
     //   parl rel [国家] [open <氏族名>]   各股势力两两之间的好感和明细；open 打开那个家族的窗口
     //   parl bill <国家> <政策 id> <选项>   按眼下的议会表决一份议案，只打印各氏族的票，不生效
     //   parl tally [reset]       表决过的议案数和通过数（玩家的不算），reset 清零
+    //   parl bloc <国家> [序号]    打开第几个集团（按议席从大到小）的集团窗口
     //   parl blocs [国家|all]      各集团的成员和成员对集团的好感，每股势力眼下想拉拢谁、想不想脱离集团；all 每个国家一行集团概况
     //   parl courts [reset]       各国拉拢的发起、完成和结果，没成的卡在哪一步
     //   parl found <国家> <氏族> <氏族>   两家直接结成集团（已有集团时把后一家拉进前一家的集团）

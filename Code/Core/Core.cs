@@ -61,6 +61,7 @@ namespace DiplomacyOverhaul
             SituationWindow.Init();
             SettingsWindow.Init();
             BlocListWindow.Init();
+            BlocWindow.Init();
             ModTab.Build();
             BlocMapView.BuildButton();
         }

@@ -233,7 +233,8 @@ namespace DiplomacyOverhaul
             if (tip != null)
             {
                 tip.textOnClick = pTip;
-                tip.textOnClickDescription = null;
+                tip.textOnClickDescription = "";
+                tip.text_description_2 = "";
             }
         }
 
@@ -261,7 +262,7 @@ namespace DiplomacyOverhaul
             button.onClick.AddListener(() =>
             {
                 BlocMapView.Entry e = row.pointer.entry;
-                if (e != null && e.kingdom.isAlive()) ParliamentWindow.OpenBloc(e.kingdom, e.bloc.Key);
+                if (e != null && e.kingdom.isAlive()) BlocWindow.Open(e.kingdom, e.bloc.Key);
             });
             return row;
         }
@@ -345,22 +346,24 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 打开集团列表：原版按 id 去 windows/ 下找预制件，没有这一项，先替它建好
+    // 打开集团列表、集团窗口：原版按 id 去 windows/ 下找预制件，没有这两项，先替它们建好
     [HarmonyPatch(typeof(ScrollWindow), nameof(ScrollWindow.checkWindowExist))]
     static class Patch_BlocListWindow
     {
         static bool Prefix(string pWindowID, ref bool __result)
         {
-            if (pWindowID != BlocListWindow.WindowId || ScrollWindow._all_windows.ContainsKey(pWindowID) || !Safety.On(Sys.Interface)) return true;
+            bool list = pWindowID == BlocListWindow.WindowId, bloc = pWindowID == BlocWindow.WindowId;
+            if (!list && !bloc || ScrollWindow._all_windows.ContainsKey(pWindowID) || !Safety.On(Sys.Interface)) return true;
             try
             {
-                BlocListWindow.Create();
+                if (list) BlocListWindow.Create();
+                else BlocWindow.Create();
                 __result = true;
                 return false;
             }
             catch (Exception e)
             {
-                Safety.Fail(Sys.Interface, "集团列表窗口", e);
+                Safety.Fail(Sys.Interface, list ? "集团列表窗口" : "集团窗口", e);
                 return true;
             }
         }

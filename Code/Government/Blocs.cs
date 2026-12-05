@@ -10,6 +10,8 @@ namespace DiplomacyOverhaul
         public int id;
         // 集团名里的城名，结成时定下，存在 vd_bloc_names
         public string city;
+        // 玩家起的名字，存在 vd_bloc_custom；有它时原样显示，不再按城名拼
+        public string custom;
         public readonly List<ParliamentClan> members = new List<ParliamentClan>();
         // 成员在建这个集团时那份议会列表里的下标，和 members 一一对应
         public readonly List<int> at = new List<int>();
@@ -39,6 +41,7 @@ namespace DiplomacyOverhaul
         const string KeyList = "vd_blocs";
         const string KeyNext = "vd_bloc_next";
         const string KeyNames = "vd_bloc_names";
+        const string KeyCustom = "vd_bloc_custom";
 
         // 对集团（或对发起人）的好感过了这条线才肯入伙；跌破退出线就想走；跳槽要比现在的集团高出这么多
         public const int JoinLine = 40, LeaveLine = 0, SwitchMargin = 15;
@@ -110,13 +113,14 @@ namespace DiplomacyOverhaul
             if (parts.Count > 0) pKingdom.data.set(KeyList, string.Join(";", parts));
             else pKingdom.data.removeString(KeyList);
             SaveNames(pKingdom, LoadNames(pKingdom), pList);
+            SaveNames(pKingdom, LoadNames(pKingdom, KeyCustom), pList, KeyCustom);
         }
 
-        // 集团名：kingdom.data 里存成「编号=城名|编号=城名」，解散的集团顺手删掉
-        static Dictionary<int, string> LoadNames(Kingdom pKingdom)
+        // 集团名：kingdom.data 里存成「编号=城名|编号=城名」，解散的集团顺手删掉；玩家起的名字同样格式存在另一个键里
+        static Dictionary<int, string> LoadNames(Kingdom pKingdom, string pKey = KeyNames)
         {
             var names = new Dictionary<int, string>();
-            pKingdom.data.get(KeyNames, out string raw, null);
+            pKingdom.data.get(pKey, out string raw, null);
             if (string.IsNullOrEmpty(raw)) return names;
             foreach (string item in raw.Split('|'))
             {
@@ -126,13 +130,24 @@ namespace DiplomacyOverhaul
             return names;
         }
 
-        static void SaveNames(Kingdom pKingdom, Dictionary<int, string> pNames, List<(int id, List<long> keys)> pList)
+        static void SaveNames(Kingdom pKingdom, Dictionary<int, string> pNames, List<(int id, List<long> keys)> pList, string pKey = KeyNames)
         {
             var parts = new List<string>();
             foreach (var (id, keys) in pList)
                 if (keys.Count >= 2 && pNames.TryGetValue(id, out string name)) parts.Add(id + "=" + name.Replace("|", "").Replace("=", ""));
-            if (parts.Count > 0) pKingdom.data.set(KeyNames, string.Join("|", parts));
-            else pKingdom.data.removeString(KeyNames);
+            if (parts.Count > 0) pKingdom.data.set(pKey, string.Join("|", parts));
+            else pKingdom.data.removeString(pKey);
+        }
+
+        // 玩家给集团起名；空字符串恢复按城名起的名字
+        public static void SetName(Kingdom pKingdom, Bloc pBloc, string pName)
+        {
+            string name = string.IsNullOrWhiteSpace(pName) ? null : pName.Trim().Replace("|", "").Replace("=", "");
+            Dictionary<int, string> customs = LoadNames(pKingdom, KeyCustom);
+            if (name == null) customs.Remove(pBloc.id);
+            else customs[pBloc.id] = name;
+            SaveNames(pKingdom, customs, Load(pKingdom), KeyCustom);
+            pBloc.custom = name;
         }
 
         // 结成时的魁首（议席多的那家）的城。这个城名已经被同国的集团用了，就按议席换魁首的另一座城，
@@ -169,6 +184,7 @@ namespace DiplomacyOverhaul
             var result = new List<Bloc>();
             if (!Any(pKingdom)) return result;
             Dictionary<int, string> names = LoadNames(pKingdom);
+            Dictionary<int, string> customs = LoadNames(pKingdom, KeyCustom);
             bool named = false;
             var list = Load(pKingdom);
             foreach (var (id, keys) in list)
@@ -187,6 +203,7 @@ namespace DiplomacyOverhaul
                     b.city = names[id] = FoundingCity(names, b.leader, b.members);
                     named = true;
                 }
+                customs.TryGetValue(id, out b.custom);
                 foreach (ParliamentClan m in b.members) b.at.Add(pClans.IndexOf(m));
                 result.Add(b);
             }
@@ -238,7 +255,7 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        public static string Name(Bloc pBloc) => LM.Get("vd_bloc_name").Replace("$city$", pBloc.city ?? Home(pBloc.leader)?.data.name ?? pBloc.leader.clan.name);
+        public static string Name(Bloc pBloc) => pBloc.custom ?? LM.Get("vd_bloc_name").Replace("$city$", pBloc.city ?? Home(pBloc.leader)?.data.name ?? pBloc.leader.clan.name);
 
         // 对集团的好感：对其他成员的好感按议席加权取平均
         public static float Affinity(ParliamentClan pClan, Bloc pBloc)
