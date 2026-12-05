@@ -264,7 +264,7 @@ namespace DiplomacyOverhaul
                 Text(_body, Situations.Text(_kingdom, d.id + "_stage" + k), mid - 40f, StageY - 1f, 80f, 12f, now ? 8 : 6, now ? Light(StageColor(k)) : Muted, TextAnchor.MiddleCenter);
             }
             RectTransform bar = Sliced(_body, Slot, RX, BarY, RW, BarH);
-            Bar(bar, pEntry, 6f, 5f, inner, BarH - 10f, 3f);
+            Bar(bar, pEntry, 6f, 5f, inner, BarH - 10f, 3f, true);
 
             for (int k = 0; k < Situations.StageCount; k++)
             {
@@ -297,8 +297,8 @@ namespace DiplomacyOverhaul
             if (pEntry.trends.Count > 0 || pEntry.powers.Count > 0) Camps(pEntry);
         }
 
-        // 进度条：按阶段从琥珀到红，走过的部分实色、没走到的压暗，白色竖线是现在的位置
-        static void Bar(RectTransform pParent, Entry pEntry, float pX, float pY, float pW, float pH, float pMark)
+        // 进度条：按阶段从琥珀到红，走过的部分实色、没走到的压暗，白色竖线是现在的位置；详情里（pArrow）标记旁边画往哪边走
+        static void Bar(RectTransform pParent, Entry pEntry, float pX, float pY, float pW, float pH, float pMark, bool pArrow = false)
         {
             Rect(pParent, pX, pY, pW, pH, BarBack);
             float[] from = Situations.Edges(pEntry.def);
@@ -312,8 +312,45 @@ namespace DiplomacyOverhaul
                 if (k > 0) Rect(pParent, pX + x0 - 0.5f, pY, 1f, pH, Edge);
             }
             float at = pX + pW * Mathf.Clamp(pEntry.progress, 0f, 100f) / 100f;
+            if (pArrow) Arrow(pParent, pEntry, at, pX, pY, pW, pH, pMark);
             RectTransform mark = Rect(pParent, at - pMark / 2f, pY - pMark, pMark, pH + 2f * pMark, Color.white);
             mark.gameObject.AddComponent<Outline>().effectColor = Edge;
+        }
+
+        // 往哪边走：紧贴标记、朝走的方向嵌进条里的一块箭匣，和条一样高，尖头用一格深色线和条切开（和阶段分隔线一样）。
+        // 往右头红、往左头蓝，匣里按每年走多远放 1–3 个白色人字。条按 12 格画，一格是条高的 1/12。只画在详情里，僵持和落幕不画
+        static readonly Color ArrowRight = Color.Lerp(EndRight, Toward, 0.25f);
+        const int ArrowRows = 12, ArrowHalf = 5;
+
+        static void Arrow(RectTransform pParent, Entry pEntry, float pAt, float pX, float pY, float pW, float pH, float pMark)
+        {
+            float per = pEntry.toward;
+            if (pEntry.ended != null || Mathf.Abs(per) < 0.05f) return;
+            int d = per > 0f ? 1 : -1;
+            int tiers = Mathf.Abs(per) >= 7f ? 3 : Mathf.Abs(per) >= 4f ? 2 : 1;
+            int body = 5 + 4 * (tiers - 1);
+            float u = pH / ArrowRows, start = pAt + d * (pMark / 2f + 1f);
+            Color fill = d > 0 ? ArrowRight : EndLeft;
+            // 第 pRow 行、离标记 pFrom 格起画 pCount 格，超出条的部分剪掉
+            void Cells(int pRow, int pFrom, int pCount, Color pColor)
+            {
+                float a = d > 0 ? start + pFrom * u : start - (pFrom + pCount) * u;
+                float b = Mathf.Min(a + pCount * u, pX + pW);
+                a = Mathf.Max(a, pX);
+                if (b > a) Rect(pParent, a, pY + pRow * u, b - a, u, pColor);
+            }
+            // 离中线的行数：中间两行是 0
+            int Dist(int pRow) => Mathf.Min(Mathf.Abs(pRow - ArrowHalf), Mathf.Abs(pRow - (ArrowRows - 1 - ArrowHalf)));
+            for (int r = 0; r < ArrowRows; r++)
+            {
+                int span = body + ArrowHalf - Dist(r);
+                Cells(r, 0, span, fill);
+                Cells(r, span, 1, Edge);
+            }
+            // 人字：中间 6 行、2 格粗，尖头在中间两行
+            for (int i = 0; i < tiers; i++)
+                for (int r = ArrowHalf - 2; r <= ArrowRows - ArrowHalf + 1; r++)
+                    Cells(r, 2 + 4 * i + 2 - Dist(r), 2, Color.white);
         }
 
         // 一个阶段的一个候选：抽中的点亮并写出效果，其余调暗；悬停看效果
