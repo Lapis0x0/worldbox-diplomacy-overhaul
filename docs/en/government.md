@@ -59,7 +59,7 @@ After that, the government changes only through the historic events below and pa
 
 The third tab on the left of the kingdom window.
 
-- **Republic**: Shows the current consul, the years until the next election, the expected vote for each of the three candidates, and whom each clan votes for. "Hold election" holds an election at once on the expected result. "Appoint" names the selected candidate consul without a vote.
+- **Republic**: Shows the current consul, the years until the next election, the expected vote for each candidate, and whom each clan votes for; clans in the same bloc are grouped into one row that expands to show its members. "Hold election" holds an election at once on the expected result. "Appoint" names the selected candidate consul without a vote.
 - **Monarchy**: Shows the king and the line of succession; the first in line takes the throne when the king dies. Kings of the royal house who rule vassals are listed after the members of the kingdom's own royal house.
 - **Domains**: A map with each city colored by the clan that holds it. Hover over a region to see the cities the clan holds and its seats.
 
