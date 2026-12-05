@@ -66,7 +66,8 @@ namespace DiplomacyOverhaul
             background.GetComponent<Image>().type = Image.Type.Sliced;
             Transform close = _window.transform.Find("CloseBackground");
             if (close != null) close.localPosition = new Vector3(W / 2f - 18f, H / 2f + 4f);
-            _window.titleText.transform.localPosition = new Vector3(0f, H / 2f - 2f);
+            // 设置窗口没有上方的 Tab，标题放进顶部留白的正中
+            _window.titleText.transform.localPosition = new Vector3(0f, H / 2f - Top / 2f - 2f);
 
             var go = new GameObject(WindowId + "_root", typeof(RectTransform));
             _root = go.GetComponent<RectTransform>();
