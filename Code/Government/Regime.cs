@@ -76,31 +76,37 @@ namespace DiplomacyOverhaul
             var e = new Election { clans = Parliament.Clans(pKingdom) };
             e.blocs = Blocs.Of(pKingdom, e.clans);
             var byClan = new Dictionary<Clan, ParliamentClan>();
-            // 宗室只在君主国才有，和王室同一个氏族，不单独出候选人
             foreach (ParliamentClan pc in e.clans) if (!pc.cadet) byClan[pc.clan] = pc;
             Actor incumbent = pKingdom.hasKing() && pKingdom.king.isAlive() ? pKingdom.king : null;
             if (incumbent != null && incumbent.hasClan() && byClan.TryGetValue(incumbent.clan, out ParliamentClan own))
                 e.candidates.Add(new Candidate { actor = incumbent, clan = own, incumbent = true, bloc = Blocs.Find(e.blocs, own) });
 
-            var best = new Dictionary<Clan, Actor>();
+            // 城主算在占着他那座城的势力里：君主国改共和的那一次，王族占的边远城归宗室，宗室所在的集团才推得出他
+            var best = new Dictionary<ParliamentClan, Actor>();
             foreach (City city in pKingdom.getCities())
             {
                 Actor a = city.leader;
                 if (a == null || !a.isAlive() || a == incumbent || !a.hasClan() || !a.isUnitFitToRule()) continue;
-                if (!byClan.ContainsKey(a.clan) || e.candidates.Exists(c => c.clan.clan == a.clan)) continue;
-                if (!best.TryGetValue(a.clan, out Actor b) || Standing(a) > Standing(b)) best[a.clan] = a;
+                if (e.candidates.Exists(c => c.clan.clan == a.clan)) continue;
+                ParliamentClan pc = e.clans.Find(p => p.clan == a.clan && p.cities.Contains(city));
+                if (pc == null && !byClan.TryGetValue(a.clan, out pc)) continue;
+                if (!best.TryGetValue(pc, out Actor b) || Standing(a) > Standing(b)) best[pc] = a;
             }
-            var others = new List<Actor>(best.Values);
-            others.Sort((x, y) => Standing(y).CompareTo(Standing(x)));
+            var others = new List<KeyValuePair<ParliamentClan, Actor>>(best);
+            others.Sort((x, y) => Standing(y.Value).CompareTo(Standing(x.Value)));
             foreach (Bloc b in e.blocs)
             {
                 if (e.candidates.Exists(c => c.bloc == b)) continue;
-                Actor pick = others.Find(a => b.Has(byClan[a.clan]));
-                if (pick != null) e.candidates.Add(new Candidate { actor = pick, clan = byClan[pick.clan], bloc = b });
+                int i = others.FindIndex(o => b.Has(o.Key));
+                if (i >= 0) e.candidates.Add(new Candidate { actor = others[i].Value, clan = others[i].Key, bloc = b });
             }
-            for (int i = 0; i < others.Count && e.candidates.Count < Candidates; i++)
-                if (Blocs.Find(e.blocs, byClan[others[i].clan]) == null)
-                    e.candidates.Add(new Candidate { actor = others[i], clan = byClan[others[i].clan] });
+            // 散户每个家族一位：宗室和王室同一个氏族，不各出一位
+            foreach (var (pc, a) in others)
+            {
+                if (e.candidates.Count >= Candidates) break;
+                if (Blocs.Find(e.blocs, pc) != null || e.candidates.Exists(c => c.clan.clan == a.clan)) continue;
+                e.candidates.Add(new Candidate { actor = a, clan = pc });
+            }
             if (e.candidates.Count == 0) return null;
 
             foreach (ParliamentClan pc in e.clans)
