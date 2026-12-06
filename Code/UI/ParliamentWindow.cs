@@ -26,6 +26,7 @@ namespace DiplomacyOverhaul
 
         static KingdomTabWindow _shell;
         static Kingdom _kingdom;
+        internal static Kingdom Kingdom => _kingdom;
         static long _selected = -1;
         static PolicyTab _tab = PolicyTab.Domestic;
         internal static string _open;
@@ -309,10 +310,11 @@ namespace DiplomacyOverhaul
             Build(_policies, ok.ToString(), () => BuildPolicies(bill));
 
             VoteResult result = bill != null ? Parliament.Vote(_kingdom, bill, clans) : null;
-            var bk = new System.Text.StringBuilder(clanKey);
+            var bk = new System.Text.StringBuilder(clanKey).Append(Parliament.Dissolved(_kingdom) ? Parliament.ReconveneIn(_kingdom) : -1).Append('|');
             if (bill != null)
             {
-                bk.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player).Append(bill.proposer).Append('|').Append(bill.policy.Get(_kingdom)).Append('|').Append(result.yes).Append(':').Append(result.no);
+                bk.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player).Append(bill.proposer).Append('|').Append(bill.policy.Get(_kingdom)).Append('|').Append(result.yes).Append(':').Append(result.no)
+                    .Append('|').Append(Parliament.Threshold(_kingdom, bill.policy).ToString("F2"));
                 foreach (ParliamentClan pc in clans) bk.Append(result.votes.TryGetValue(pc.Key, out bool v) && v ? 'y' : 'n');
                 foreach (long e in _expanded) bk.Append('e').Append(e);
             }
@@ -488,7 +490,7 @@ namespace DiplomacyOverhaul
                 VoteResult vote = ParliamentWindow.TipVote;
                 if (vote != null && vote.Total > 0)
                 {
-                    bool passes = Parliament.Passes(ParliamentWindow.TipBill, vote);
+                    bool passes = Parliament.Passes(ParliamentWindow.Kingdom, ParliamentWindow.TipBill, vote);
                     pTooltip.addLineText("vd_tip_votes", vote.yes + " : " + vote.no);
                     pTooltip.addLineText("vd_tip_vote", LM.Get(passes ? "vd_parliament_will_pass" : "vd_parliament_will_fail"),
                         "#" + ColorUtility.ToHtmlStringRGB(passes ? ParliamentWindow.YesText : ParliamentWindow.NoText));

@@ -9,6 +9,9 @@ namespace DiplomacyOverhaul
         public string id;
         public int loyalty;
         public int damage;
+        // 行政效率的点数、议案通过线的百分点
+        public int efficiency;
+        public int threshold;
         public bool turn;
     }
 
@@ -73,12 +76,22 @@ namespace DiplomacyOverhaul
         public Func<Kingdom, bool> hold;
         // 由别的系统驱动的局势（王朝衰落）：每年调它，开局、进度和落幕都由它决定，不走推力公式
         public Action<Kingdom> drive;
+        // 各方的态度由局势自己定（党争）：给了就不走政见和好感，也不按集团合并，返回值限制在 ±1，往右头为正
+        public Func<Kingdom, ParliamentClan, List<ParliamentClan>, float> attitude;
+        // 发起方每年重新认定（党争是一个集团眼下的领袖）：给了就不按开局时存下的支系找，返回空时局势作废
+        public Func<Kingdom, List<ParliamentClan>, ParliamentClan> current;
+        // 落幕时按态度记恩怨（Situations.Settle）；党争没有真正的发起方，由各结局自己记
+        public bool settle = true;
+        // 起因说明里局势自己的占位符
+        public Func<Kingdom, string, string> format;
 
         public readonly List<SituationPressure> pressures = new List<SituationPressure>();
         // 三个阶段各自的候选
         public SituationPick[][] stages = new SituationPick[Situations.StageCount][];
         // 各阶段抽中的候选带来的推力
         public float[] pushes = { 0.05f, 0.1f, 0.15f };
+        // 各阶段每年合力的下限（党争到了彻底决裂只进不退）；留空不设
+        public float[] floors;
 
         public SituationDef() { count = 2; }
     }

@@ -49,6 +49,12 @@ namespace DiplomacyOverhaul
         public const string PolicyEnacted = "vd_log_policy";             // $kingdom$ 推行$policy$
         public const string Charter = "vd_log_charter";                  // $kingdom$ 将$policy$写入宪章
         public const string Works = "vd_log_works";                      // $kingdom$ 在 $city$ 营建了一座$building$
+        public const string StrifeBegan = "vd_log_strife_began";         // $bloc$与$partner$在 $kingdom$ 议会中陷入党争
+        public const string StrifeSettled = "vd_log_strife_settled";     // $kingdom$ 的$bloc$与$partner$达成妥协
+        public const string StrifeDominant = "vd_log_strife_dominant";   // $bloc$在 $kingdom$ 议会中压倒$partner$
+        public const string Dissolved = "vd_log_dissolved";              // $ruler$ 解散了 $kingdom$ 的议会
+        public const string CivilWar = "vd_log_civil_war";               // $bloc$在 $kingdom$ 起兵，引发内战
+        public const string Reconvened = "vd_log_reconvened";            // $kingdom$ 重新召开议会
         public const string BlocFormed = "vd_log_bloc_formed";           // $clan$与$partner$结成$bloc$
         public const string BlocDissolved = "vd_log_bloc_dissolved";     // $bloc$瓦解
         public const string BlocMerged = "vd_log_bloc_merged";           // $partner$并入$bloc$
@@ -100,6 +106,12 @@ namespace DiplomacyOverhaul
             Register(PolicyEnacted, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$kingdom$", "$policy$");
             Register(Charter, ParliamentWindow.IconPath, Toolbox.color_log_good, "$kingdom$", "$policy$");
             Register(Works, "ui/Icons/iconMoney", Toolbox.color_log_neutral, "$kingdom$", "$city$", "$building$");
+            Register(StrifeBegan, Situations.IconPath, Toolbox.color_log_warning, "$bloc$", "$partner$", "$kingdom$");
+            Register(StrifeSettled, Situations.IconPath, Toolbox.color_log_neutral, "$kingdom$", "$bloc$", "$partner$");
+            Register(StrifeDominant, Situations.IconPath, Toolbox.color_log_neutral, "$bloc$", "$kingdom$", "$partner$");
+            Register(Dissolved, ParliamentWindow.IconPath, Toolbox.color_log_warning, "$ruler$", "$kingdom$");
+            Register(CivilWar, "ui/Icons/iconWar", Toolbox.color_log_warning, "$bloc$", "$kingdom$");
+            Register(Reconvened, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$kingdom$");
             Register(BlocFormed, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$clan$", "$partner$", "$bloc$");
             Register(BlocDissolved, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$bloc$");
             Register(BlocMerged, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$partner$", "$bloc$");

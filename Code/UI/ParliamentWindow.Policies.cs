@@ -256,9 +256,11 @@ namespace DiplomacyOverhaul
             float y = BillY + 23f;
             if (pBill == null)
             {
+                bool dissolved = Parliament.Dissolved(_kingdom);
                 RectTransform msg = Sliced(_parent, "ui/special/windowInnerSlicedRound", RightX, y, RightW, 18f);
-                Text(msg, LM.Get("vd_parliament_no_bill"), 8f, 0f, RightW - 16f, 18f, 7, Color.white, TextAnchor.MiddleLeft);
-                Text(_parent, LM.Get("vd_parliament_no_bill_hint"), RightX + 3f, y + 21f, RightW - 6f, 10f, 6, Muted, TextAnchor.MiddleLeft);
+                string text = dissolved ? LM.Get("vd_parliament_dissolved").Replace("$years$", Parliament.ReconveneIn(_kingdom).ToString()) : LM.Get("vd_parliament_no_bill");
+                Text(msg, text, 8f, 0f, RightW - 16f, 18f, 7, Color.white, TextAnchor.MiddleLeft);
+                if (!dissolved) Text(_parent, LM.Get("vd_parliament_no_bill_hint"), RightX + 3f, y + 21f, RightW - 6f, 10f, 6, Muted, TextAnchor.MiddleLeft);
                 return;
             }
 
@@ -274,7 +276,7 @@ namespace DiplomacyOverhaul
             float yesW = result.Total > 0 ? inner * result.yes / result.Total : 0f;
             Rect(bar, 3f, 3f, yesW, 10f, YesBar);
             Rect(bar, 3f + yesW, 3f, inner - yesW, 10f, NoBar);
-            Rect(bar, 3f + inner * pBill.policy.threshold - 0.5f, 1f, 1f, 14f, Ink);
+            Rect(bar, 3f + inner * Mathf.Min(1f, Parliament.Threshold(_kingdom, pBill.policy)) - 0.5f, 1f, 1f, 14f, Ink);
             Text(bar, LM.Get("vd_parliament_yes") + " " + result.yes, 7f, 0f, 80f, 16f, 6, Color.white, TextAnchor.MiddleLeft);
             Text(bar, LM.Get("vd_parliament_no") + " " + result.no, RightW - 87f, 0f, 80f, 16f, 6, Color.white, TextAnchor.MiddleRight);
             y += 18f;

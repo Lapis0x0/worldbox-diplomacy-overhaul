@@ -19,6 +19,8 @@ Administrative efficiency measures how well the government's orders reach the pr
 | [Appointments](parliament.md#domestic) | Hereditary Office −5 | Royal Kin First | Meritocracy +5 |
 | [Land Grants](parliament.md#domestic) | Feudalism −5 | Limited Grants | Direct Rule +5 |
 
+During [factional strife](parliament.md#factional-strife), the effects it draws also raise or lower administrative efficiency.
+
 | Efficiency | Level |
 |---|---|
 | 0–19 | Paralyzed |

@@ -24,7 +24,7 @@ namespace DiplomacyOverhaul
                 can_be_done_by_leader = true,
                 can_be_done_by_clan_member = true,
                 check_target_actor = true,
-                check_is_possible = Guarded("拉拢的条件", pActor => Tune.Blocs.On && PlanOf(pActor) != null),
+                check_is_possible = Guarded("拉拢的条件", pActor => Tune.Blocs.On && !Parliament.Dissolved(pActor.kingdom) && PlanOf(pActor) != null),
                 check_can_be_forced = Guarded("拉拢的条件", pActor => PlanOf(pActor) != null),
                 try_to_start_advanced = (pActor, pAsset, pForced) => Guarded("发起拉拢", a =>
                 {
@@ -52,7 +52,7 @@ namespace DiplomacyOverhaul
                 can_be_done_by_king = true,
                 can_be_done_by_leader = true,
                 can_be_done_by_clan_member = true,
-                check_is_possible = Guarded("脱离集团的条件", pActor => Tune.Blocs.On && Discontent(pActor, 0f) > 0f),
+                check_is_possible = Guarded("脱离集团的条件", pActor => Tune.Blocs.On && !Parliament.Dissolved(pActor.kingdom) && Discontent(pActor, 0f) > 0f && !InLockedBloc(pActor)),
                 check_can_be_forced = Guarded("脱离集团的条件", pActor => Member(pActor).index >= 0),
                 try_to_start_advanced = (pActor, pAsset, pForced) =>
                 {
@@ -60,7 +60,7 @@ namespace DiplomacyOverhaul
                     return true;
                 },
                 // 有人回头拉拢、好感回到退出线附近，就不走了
-                check_should_continue = Guarded("脱离集团是否继续", pActor => Discontent(pActor, KeepMargin) > 0f),
+                check_should_continue = Guarded("脱离集团是否继续", pActor => Discontent(pActor, KeepMargin) > 0f && !InLockedBloc(pActor)),
                 action = new PlotAction(Guarded("脱离集团", LeaveBloc))
             });
             plot_leave.get_formatted_description = pPlot => LM.Get("plot_vd_leave_bloc_info").Replace("$initiator_actor$", pPlot.getAuthor()?.name ?? "");
@@ -77,7 +77,7 @@ namespace DiplomacyOverhaul
                 can_be_done_by_leader = true,
                 can_be_done_by_clan_member = true,
                 check_target_actor = true,
-                check_is_possible = Guarded("合流的条件", pActor => Tune.Blocs.On && MergePlanOf(pActor) != null),
+                check_is_possible = Guarded("合流的条件", pActor => Tune.Blocs.On && !Parliament.Dissolved(pActor.kingdom) && MergePlanOf(pActor) != null),
                 check_can_be_forced = Guarded("合流的条件", pActor => MergePlanOf(pActor) != null),
                 try_to_start_advanced = (pActor, pAsset, pForced) => Guarded("发起合流", a =>
                 {
@@ -222,6 +222,8 @@ namespace DiplomacyOverhaul
                 ParliamentClan t = clans[j];
                 if (j == i || t.voice == null || !t.voice.isAlive()) continue;
                 Bloc theirs = Find(snap.blocs, t);
+                // 党争的两党锁着，挖不走人
+                if (theirs != null && theirs != own && Strife.Locked(pActor.kingdom, theirs)) continue;
                 float closeness;
                 if (own != null && theirs == own)
                 {
@@ -302,6 +304,7 @@ namespace DiplomacyOverhaul
             float line = JoinLineUnder(Threat(blocs, own, Parliament.TotalSeats(clans)));
             if (a < line) { stat.belowLine++; stat.gap += line - a; return true; }
             if (old != null && a < Affinity(target, old) + SwitchMargin) { stat.switchFail++; return true; }
+            if (old != null && Strife.Locked(k, old)) { stat.switchFail++; return true; }
             if (old != null) { stat.poached++; Dissolving(k, old, target); }
             if (own != null)
             {
@@ -427,11 +430,11 @@ namespace DiplomacyOverhaul
             if (snap.blocs.Count < 3) return null;
             ParliamentClan from = VoiceOf(snap.clans, pActor);
             Bloc own = Find(snap.blocs, from);
-            if (own == null || own.leader != from) return null;
+            if (own == null || own.leader != from || Strife.Locked(pActor.kingdom, own)) return null;
             MergePlan best = null;
             foreach (Bloc other in snap.blocs)
             {
-                if (other == own || other.leader.voice == null || !other.leader.voice.isAlive()) continue;
+                if (other == own || other.leader.voice == null || !other.leader.voice.isAlive() || Strife.Locked(pActor.kingdom, other)) continue;
                 float score = MergeScore(snap.blocs, snap.total, own, other, (i, _, b) => snap.Affinity(i, b));
                 if (score > 0f && (best == null || score > best.score)) best = new MergePlan { own = own, other = other, score = score };
             }
@@ -465,6 +468,7 @@ namespace DiplomacyOverhaul
             List<Bloc> blocs = Blocs.Of(k, clans);
             Bloc own = Find(blocs, from), other = Find(blocs, target);
             if (own == null || other == null || own == other || own.leader != from || other.leader != target) return true;
+            if (Strife.Locked(k, own) || Strife.Locked(k, other)) return true;
             if (MergeScore(blocs, Parliament.TotalSeats(clans), own, other, (_, pc, b) => Affinity(pc, b)) <= 0f) return true;
             Bloc keep = own.seats >= other.seats ? own : other, gone = keep == own ? other : own;
             string keepName = Name(keep), goneName = Name(gone);
@@ -476,6 +480,13 @@ namespace DiplomacyOverhaul
         }
 
         // ---------- 脱离集团 ----------
+
+        // 发起人是党争两党的成员（集团锁着）
+        static bool InLockedBloc(Actor pActor)
+        {
+            var (i, b, _) = Member(pActor);
+            return i >= 0 && Strife.Locked(pActor.kingdom, b);
+        }
 
         // 发起人在快照里的下标和所在的集团（自己是魁首时不算）
         static (int index, Bloc bloc, Snapshot snap) Member(Actor pActor)
@@ -524,7 +535,7 @@ namespace DiplomacyOverhaul
             List<ParliamentClan> clans = Parliament.Clans(k);
             ParliamentClan pc = VoiceOf(clans, pActor);
             Bloc b = Find(Blocs.Of(k, clans), pc);
-            if (b == null || b.leader == pc) return false;
+            if (b == null || b.leader == pc || Strife.Locked(k, b)) return false;
             Dissolving(k, b, pc);
             Leave(k, pc);
             return true;

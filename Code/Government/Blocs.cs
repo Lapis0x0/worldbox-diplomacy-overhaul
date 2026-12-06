@@ -65,13 +65,16 @@ namespace DiplomacyOverhaul
         // 门户之见：两股势力分属同一个议会里的两个集团。按存档里的成员名单查，名单变了才重建
         static readonly Dictionary<long, (string raw, Dictionary<long, int> ids)> _membership = new Dictionary<long, (string, Dictionary<long, int>)>();
 
-        public static bool Rivals(ParliamentClan pA, ParliamentClan pB)
+        public static bool Rivals(ParliamentClan pA, ParliamentClan pB) => Relation(pA, pB) < 0;
+
+        // 两股势力在集团上的关系：同一个集团是 1，分属两个集团是 -1，其余是 0
+        public static int Relation(ParliamentClan pA, ParliamentClan pB)
         {
-            if (!Tune.Blocs.On || pA.cities.Count == 0 || pB.cities.Count == 0) return false;
+            if (!Tune.Blocs.On || pA.cities.Count == 0 || pB.cities.Count == 0) return 0;
             Kingdom k = pA.cities[0].kingdom;
-            if (k == null || pB.cities[0].kingdom != k) return false;
+            if (k == null || pB.cities[0].kingdom != k) return 0;
             string raw = Raw(k);
-            if (raw.Length == 0) return false;
+            if (raw.Length == 0) return 0;
             if (!_membership.TryGetValue(k.id, out var m) || !ReferenceEquals(m.raw, raw))
             {
                 var ids = new Dictionary<long, int>();
@@ -81,7 +84,8 @@ namespace DiplomacyOverhaul
                 m = (raw, ids);
                 _membership[k.id] = m;
             }
-            return m.ids.TryGetValue(pA.Key, out int a) && m.ids.TryGetValue(pB.Key, out int b) && a != b;
+            if (!m.ids.TryGetValue(pA.Key, out int a) || !m.ids.TryGetValue(pB.Key, out int b)) return 0;
+            return a == b ? 1 : -1;
         }
 
         // ---------- 存取 ----------
@@ -171,6 +175,16 @@ namespace DiplomacyOverhaul
         // 设置里关掉「议会集团」时当作没有集团：不合票、不显示，存着的集团保留，重新打开时接着用
         public static bool Any(Kingdom pKingdom) => Tune.Blocs.On && !string.IsNullOrEmpty(Raw(pKingdom));
 
+        // 存档里记着几个集团：只数分号，不重建议会
+        public static int Count(Kingdom pKingdom)
+        {
+            if (!Any(pKingdom)) return 0;
+            string raw = Raw(pKingdom);
+            int n = 1;
+            foreach (char c in raw) if (c == ';') n++;
+            return n;
+        }
+
         // 存档里的原样字符串：界面拿它当数据指纹
         public static string Raw(Kingdom pKingdom)
         {
@@ -209,6 +223,29 @@ namespace DiplomacyOverhaul
             }
             if (named) SaveNames(pKingdom, names, list);
             return result;
+        }
+
+        // 按存档里的名单取一个集团，眼下在议会里的成员有几家算几家（休眠、暂时没议席的不算议席，也可能一家都不在）；
+        // 存档里已经没有这个集团时是空。党争用它认两党：成员一时不在场，集团照样算数
+        public static Bloc Party(Kingdom pKingdom, List<ParliamentClan> pClans, int pId)
+        {
+            if (!Any(pKingdom)) return null;
+            foreach (var (id, keys) in Load(pKingdom))
+            {
+                if (id != pId || keys.Count < 2) continue;
+                var b = new Bloc { id = id };
+                foreach (long key in keys)
+                {
+                    ParliamentClan pc = pClans.Find(c => c.Key == key);
+                    if (pc != null) b.members.Add(pc);
+                }
+                Finish(b);
+                LoadNames(pKingdom).TryGetValue(id, out b.city);
+                LoadNames(pKingdom, KeyCustom).TryGetValue(id, out b.custom);
+                foreach (ParliamentClan m in b.members) b.at.Add(pClans.IndexOf(m));
+                return b;
+            }
+            return null;
         }
 
         static void Finish(Bloc pBloc)
@@ -255,7 +292,7 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        public static string Name(Bloc pBloc) => pBloc.custom ?? LM.Get("vd_bloc_name").Replace("$city$", pBloc.city ?? Home(pBloc.leader)?.data.name ?? pBloc.leader.clan.name);
+        public static string Name(Bloc pBloc) => pBloc.custom ?? LM.Get("vd_bloc_name").Replace("$city$", pBloc.city ?? (pBloc.leader != null ? Home(pBloc.leader)?.data.name ?? pBloc.leader.clan.name : ""));
 
         // 对集团的好感：对其他成员的好感按议席加权取平均
         public static float Affinity(ParliamentClan pClan, Bloc pBloc)

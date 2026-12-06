@@ -81,10 +81,12 @@ namespace DiplomacyOverhaul
         public static readonly Toggle Regency = T("vd_tg_regency");
         public static readonly Toggle Coronation = T("vd_tg_coronation");
         public static readonly Toggle Vacancy = T("vd_tg_vacancy");
+        public static readonly Toggle Strife = T("vd_tg_strife");
         public static readonly Knob MutinyMonths = K("vd_t_mutiny_months", 4, 1, 24, 1, Months);
         public static readonly Knob RegencyYears = K("vd_t_regency_years", 6, 1, 30, 1, Years);
         public static readonly Knob CoronationYears = K("vd_t_coronation_years", 6, 1, 30, 1, Years);
         public static readonly Knob VacancyYears = K("vd_t_vacancy_years", 6, 1, 30, 1, Years);
+        public static readonly Knob StrifeYears = K("vd_t_strife_years", 9, 1, 30, 1, Years);
 
         // ---------- 军队 ----------
         public static readonly Toggle Military = Legacy(Settings.GroupMilitary, Settings.KeyMilitary);
@@ -216,10 +218,10 @@ namespace DiplomacyOverhaul
                     switches = new[] { Tune.GovAuto, Tune.NewRepublic, Tune.ExtinctRepublic, Tune.Coup, Tune.Inherit },
                     groups = new[] { G("vd_page_government", R(Tune.TermYears), R(Tune.CoupChance, true)) } },
                 new Page { id = "vd_page_situations", icon = IconCrown,
-                    switches = new[] { Tune.Mutiny, Tune.Regency, Tune.Coronation, Tune.Vacancy },
+                    switches = new[] { Tune.Mutiny, Tune.Regency, Tune.Coronation, Tune.Vacancy, Tune.Strife },
                     groups = new[]
                     {
-                        G("vd_group_sit_time", R(Tune.MutinyMonths), R(Tune.RegencyYears), R(Tune.CoronationYears), R(Tune.VacancyYears))
+                        G("vd_group_sit_time", R(Tune.MutinyMonths), R(Tune.RegencyYears), R(Tune.CoronationYears), R(Tune.VacancyYears), R(Tune.StrifeYears))
                     } }
             } },
             new Section { name = "vd_settings_military_economy", icon = IconWar, pages = new[]

@@ -113,6 +113,43 @@ namespace DiplomacyOverhaul
             return taken;
         }
 
+        // 党争的内战：一党的领袖在名下人口最多的城起兵自立（他起不了兵就由同党别家出面），同党各家名下其余的城一起加入。
+        // 首都不算。返回起事的城数
+        internal static int RiseParty(Kingdom pKingdom, Bloc pParty)
+        {
+            var members = new List<ParliamentClan>(pParty.members);
+            if (pParty.leader != null)
+            {
+                members.Remove(pParty.leader);
+                members.Insert(0, pParty.leader);
+            }
+            var cities = new List<City>();
+            foreach (ParliamentClan pc in members)
+            {
+                List<City> own = pc.cities.FindAll(c => c.kingdom == pKingdom && !c.isCapitalCity() && c.units.Count > 0);
+                own.Sort((a, b) => b.getPopulationPeople().CompareTo(a.getPopulationPeople()));
+                cities.AddRange(own);
+            }
+            Kingdom rebel = null;
+            City seat = null;
+            foreach (City city in cities)
+            {
+                rebel = Rebel(city, pKingdom, city.leader);
+                if (rebel == null) continue;
+                seat = city;
+                break;
+            }
+            if (rebel == null) return 0;
+            int taken = 1;
+            foreach (City city in cities)
+            {
+                if (city == seat || city.kingdom != pKingdom || !rebel.isAlive()) continue;
+                city.joinAnotherKingdom(rebel, false, true);
+                taken++;
+            }
+            return taken;
+        }
+
         // 同原版 DiplomacyHelpersRebellion.startRebellion 的前半段，但不需要密谋：
         // 城市自立 → 加入或发起叛乱战争。优先由 pFounder 领头（家族起兵时是这家的城主）
         static Kingdom Rebel(City pCity, Kingdom pOld, Actor pFounder)

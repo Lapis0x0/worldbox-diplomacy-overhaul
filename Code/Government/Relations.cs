@@ -11,8 +11,8 @@ namespace DiplomacyOverhaul
         // 政见：两家意识形态的距离 d，20 × (1 − d)，限制在 ±20
         const float Ideology = 20f;
         const int Friend = 25, Marriage = 20, Neighbor = 10;
-        // 门户之见：分属两个集团的家族互相看不顺眼
-        const int Rivalry = -15;
+        // 门户之见：分属两个集团的家族互相看不顺眼；同一集团：同一个集团的成员互相亲近
+        const int Rivalry = -15, Allied = 15;
         const float MaxFavor = 60f, MaxGrudge = 60f;
         // 恩情忘得快，积怨记得久
         const float FavorHalfLife = 10f, GrudgeHalfLife = 25f;
@@ -38,8 +38,8 @@ namespace DiplomacyOverhaul
 
         public struct Opinion
         {
-            public int ideology, friend, marriage, neighbor, rivalry, favor, grudge;
-            public int Total => Mathf.Clamp(ideology + friend + marriage + neighbor + rivalry + favor + grudge, -100, 100);
+            public int ideology, friend, marriage, neighbor, rivalry, allied, favor, grudge;
+            public int Total => Mathf.Clamp(ideology + friend + marriage + neighbor + rivalry + allied + favor + grudge, -100, 100);
         }
 
         public static Opinion Of(ParliamentClan pFrom, ParliamentClan pTo)
@@ -56,7 +56,11 @@ namespace DiplomacyOverhaul
                 if (lover != null && lover.isAlive() && lover.hasClan() && lover.clan == pTo.clan && pTo.clan != pFrom.clan) o.marriage = Marriage;
             }
             if (Neighbors(pFrom, pTo)) o.neighbor = Neighbor;
-            if (Blocs.Rivals(pFrom, pTo)) o.rivalry = Rivalry;
+            switch (Blocs.Relation(pFrom, pTo))
+            {
+                case 1: o.allied = Allied; break;
+                case -1: o.rivalry = Rivalry; break;
+            }
             if (pFrom.branch != null && pFrom.branch.memories.TryGetValue(pTo.Key, out Memory m))
             {
                 int years = Date.getCurrentYear() - m.year;
@@ -130,6 +134,9 @@ namespace DiplomacyOverhaul
         // 集团对集团：表决里输了的集团的每一家，对赢了的集团的每一家记仇，按输的集团吃的亏
         public static void Rival(ParliamentClan pFrom, ParliamentClan pTo, float pLoss) =>
             Add(pFrom, pTo, 0f, Mathf.Max(-MaxRival, -RivalPerLoss * pLoss));
+
+        // 直接记一笔积怨（负数），和其余积怨一样封顶、淡化
+        public static void Grudge(ParliamentClan pFrom, ParliamentClan pTo, float pAmount) => Add(pFrom, pTo, 0f, pAmount);
 
         public static void Thank(ParliamentClan pFrom, ParliamentClan pTo, float pGain) =>
             Add(pFrom, pTo, Mathf.Min(MaxGratitude, GratitudePerGain * pGain), 0f);

@@ -150,7 +150,7 @@ namespace DiplomacyOverhaul
                 {
                     e.by = Situations.Initiator(_kingdom, d, clans);
                     e.byName = e.by != null ? e.by.clan.name : "";
-                    e.favorTo = d.againstCrown ? clans.Find(c => c.ruling) : e.by;
+                    e.favorTo = d.attitude != null ? null : d.againstCrown ? clans.Find(c => c.ruling) : e.by;
                     if (e.by != null) GenericRows(e, Situations.Tally(_kingdom, d, clans, e.by));
                 }
                 list.Add(e);
@@ -252,6 +252,7 @@ namespace DiplomacyOverhaul
             string age = pEntry.ended != null ? Ago(pEntry.ended.year) : LM.Get(pEntry.def.monthly ? "vd_sit_month" : "vd_sit_year").Replace("$n$", (pEntry.years + 1).ToString());
             Text(head, age, 8f, 0f, RW - 16f, 20f, 7, Muted, TextAnchor.MiddleRight);
             string desc = Situations.Text(_kingdom, d.desc?.Invoke(_kingdom) ?? d.id + "_desc").Replace("$clan$", pEntry.byName).Replace("$kingdom$", _kingdom.data.name);
+            if (d.format != null && pEntry.ended == null) desc = d.format(_kingdom, desc);
             Text(head, Fit(desc, 7, RW - 30f - Measure(age, 7)), 8f, 0f, RW - 16f, 20f, 7, Ink, TextAnchor.MiddleLeft);
 
             float inner = RW - 12f;
@@ -515,7 +516,7 @@ namespace DiplomacyOverhaul
         static string PowerTag(Entry pEntry, ParliamentClan pClan)
         {
             if (pClan.ruling) return LM.Get(Government.IsRepublic(_kingdom) ? "vd_sit_tag_ruling" : "vd_sit_tag_royal");
-            if (pEntry.by != null && pClan.Key == pEntry.by.Key) return LM.Get("vd_sit_tag_by");
+            if (pEntry.def.attitude == null && pEntry.by != null && pClan.Key == pEntry.by.Key) return LM.Get("vd_sit_tag_by");
             return null;
         }
 
@@ -592,10 +593,13 @@ namespace DiplomacyOverhaul
         {
             if (pPick.loyalty != 0) return LM.Get("vd_sit_eff_loyalty").Replace("$v$", SignedInt(pPick.loyalty));
             if (pPick.damage != 0) return LM.Get("vd_sit_eff_damage").Replace("$v$", SignedInt(pPick.damage));
+            if (pPick.efficiency != 0) return LM.Get("vd_sit_eff_efficiency").Replace("$v$", SignedInt(pPick.efficiency));
+            if (pPick.threshold != 0) return LM.Get("vd_sit_eff_threshold").Replace("$v$", SignedInt(pPick.threshold));
             return "";
         }
 
-        static Color EffectColor(SituationPick pPick) => pPick.loyalty + pPick.damage >= 0 ? Away : Toward;
+        // 通过线往上是坏事，其余往上是好事
+        static Color EffectColor(SituationPick pPick) => pPick.loyalty + pPick.damage + pPick.efficiency - pPick.threshold >= 0 ? Away : Toward;
 
         static string SignedInt(int pValue) => (pValue > 0 ? "+" : pValue < 0 ? "−" : "") + Mathf.Abs(pValue);
 

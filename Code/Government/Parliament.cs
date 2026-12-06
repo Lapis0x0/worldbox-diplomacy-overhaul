@@ -337,6 +337,7 @@ namespace DiplomacyOverhaul
                 result.gains[i] = gain;
                 scores[i] = gain + Favor(pc, proposer);
             }
+            Strife.Oppose(Strife.Opposed(pKingdom, result.blocs, pClans, proposer), scores);
             result.own = Blocs.Decide(pClans, new List<Bloc>(), scores, proposer, Inertia);
             result.final = Blocs.Decide(pClans, result.blocs, scores, proposer, Inertia);
             for (int i = 0; i < pClans.Count; i++)
@@ -380,8 +381,11 @@ namespace DiplomacyOverhaul
             return UnrestWeight * (risk - before) / 100f / total;
         }
 
-        public static bool Passes(Bill pBill, VoteResult pResult) =>
-            pResult.Total > 0 && pResult.yes > pResult.Total * pBill.policy.threshold;
+        public static bool Passes(Kingdom pKingdom, Bill pBill, VoteResult pResult) =>
+            pResult.Total > 0 && pResult.yes > pResult.Total * Threshold(pKingdom, pBill.policy);
+
+        // 议案通过要的票数比例：政策自己的通过线，加上局势抽中的候选（党争的议而不决、议会瘫痪），不封顶
+        public static float Threshold(Kingdom pKingdom, Policy pPolicy) => pPolicy.threshold + Situations.ThresholdShift(pKingdom);
 
         // ---------- 议案 ----------
 
@@ -566,7 +570,7 @@ namespace DiplomacyOverhaul
         static bool Decide(Kingdom pKingdom, Bill pBill, List<ParliamentClan> pClans)
         {
             VoteResult result = Vote(pKingdom, pBill, pClans);
-            bool passed = Passes(pBill, result);
+            bool passed = Passes(pKingdom, pBill, result);
             ParliamentClan proposer = Proposer(pClans, pBill);
             Relations.AfterVote(pClans, proposer, result.gains, result, passed, Inertia);
             Blocs.AfterVote(pClans, result.blocs, proposer, result.gains, result.own, result.final, passed);
@@ -599,6 +603,13 @@ namespace DiplomacyOverhaul
                 List<ParliamentClan> clans = Clans(k);
                 RecordVoices(k, clans);
                 if (Blocs.Any(k)) Blocs.Clean(k, clans);
+                // 解散期间不开会、不起草；满了年限复会，重新错开下一次开会的时间
+                if (Dissolved(k))
+                {
+                    if (year < DissolvedYear(k) + DissolveYears) continue;
+                    Reconvene(k, year);
+                    continue;
+                }
                 int next = NextSession(k);
                 if (next < 0 || next > year + MaxInterval)
                 {
@@ -644,6 +655,37 @@ namespace DiplomacyOverhaul
             if (bill != null) Decide(pKingdom, bill, clans);
             ClearBill(pKingdom);
             SetBill(pKingdom, Draft(pKingdom, Clans(pKingdom)));
+        }
+
+        // ---------- 解散议会 ----------
+
+        // 党争走到右头时君主或护国公关闭议会：这些年里不开会、没有议案，集团不拉拢、不脱离，政策停在解散时的样子；
+        // 议席照算，其他局势照常进行，党争不开局
+        public const int DissolveYears = 30;
+        const string KeyDissolved = "vd_parl_dissolved";
+
+        public static bool Dissolved(Kingdom pKingdom) => pKingdom != null && DissolvedYear(pKingdom) >= 0;
+
+        static int DissolvedYear(Kingdom pKingdom)
+        {
+            pKingdom.data.get(KeyDissolved, out int year, -1);
+            return year;
+        }
+
+        // 离复会还有几年
+        public static int ReconveneIn(Kingdom pKingdom) => Mathf.Max(0, DissolvedYear(pKingdom) + DissolveYears - Date.getCurrentYear());
+
+        public static void Dissolve(Kingdom pKingdom)
+        {
+            pKingdom.data.set(KeyDissolved, Date.getCurrentYear());
+            ClearBill(pKingdom);
+        }
+
+        static void Reconvene(Kingdom pKingdom, int pYear)
+        {
+            pKingdom.data.removeInt(KeyDissolved);
+            pKingdom.data.set(KeyNext, pYear + Randy.randomInt(1, MaxInterval + 1));
+            WorldLogs.Add(WorldLogs.Reconvened, Regime.Location(pKingdom), null, new[] { pKingdom.data.name }, new[] { pKingdom }, false);
         }
 
         // 王室或执政家族

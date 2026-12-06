@@ -51,17 +51,19 @@ namespace DiplomacyOverhaul
 
         // 提案人能提的每一项改动：各股势力按自己的得失加上对提案人的好感表态，集团的成员跟着集团投。
         // 提案人在集团里时，收益按集团成员议席加权的得失算：魁首替整个集团提案
-        static List<Option> Options(List<ParliamentClan> pClans, List<Ballot> pBallots, int pProposer, int[,] pOpinions, List<Bloc> pBlocs)
+        static List<Option> Options(Kingdom pKingdom, List<ParliamentClan> pClans, List<Ballot> pBallots, int pProposer, int[,] pOpinions, List<Bloc> pBlocs)
         {
             var list = new List<Option>();
             int total = TotalSeats(pClans);
             ParliamentClan proposer = pClans[pProposer];
             Bloc own = Blocs.Find(pBlocs, proposer);
             var scores = new float[pClans.Count];
+            bool[] opposed = Strife.Opposed(pKingdom, pBlocs, pClans, proposer);
             foreach (Ballot b in pBallots)
             {
                 for (int i = 0; i < pClans.Count; i++)
                     scores[i] = b.gains[i] + (i != pProposer ? Relations.VoteWeight * pOpinions[i, pProposer] / 100f : 0f);
+                Strife.Oppose(opposed, scores);
                 bool[] votes = Blocs.Decide(pClans, pBlocs, scores, proposer, Inertia);
                 int yes = 0;
                 for (int i = 0; i < pClans.Count; i++)
@@ -70,7 +72,7 @@ namespace DiplomacyOverhaul
                 {
                     bill = new Bill { policy = b.policy, option = b.option, proposer = proposer.Key },
                     gain = own != null ? BlocGain(pClans, own, b.gains) : b.gains[pProposer],
-                    margin = total > 0 ? (float)yes / total - b.policy.threshold : 0f
+                    margin = total > 0 ? (float)yes / total - Threshold(pKingdom, b.policy) : 0f
                 });
             }
             return list;
@@ -84,15 +86,15 @@ namespace DiplomacyOverhaul
         }
 
         public static List<Option> Options(Kingdom pKingdom, List<ParliamentClan> pClans, ParliamentClan pProposer) =>
-            Options(pClans, Ballots(pKingdom, pClans), pClans.FindIndex(c => c.Key == pProposer.Key), Relations.Matrix(pClans), Blocs.Of(pKingdom, pClans));
+            Options(pKingdom, pClans, Ballots(pKingdom, pClans), pClans.FindIndex(c => c.Key == pProposer.Key), Relations.Matrix(pClans), Blocs.Of(pKingdom, pClans));
 
         // 一股势力最想提的议案和它的分量：只看收益，最想改什么就提什么，能不能过交给表决
-        static (Bill bill, float score) Best(List<ParliamentClan> pClans, List<Ballot> pBallots, int pProposer, int[,] pOpinions,
+        static (Bill bill, float score) Best(Kingdom pKingdom, List<ParliamentClan> pClans, List<Ballot> pBallots, int pProposer, int[,] pOpinions,
             List<Bloc> pBlocs, Dictionary<string, int> pRejected, int pYear)
         {
             var best = new List<Bill>();
             float bestScore = 0f;
-            foreach (Option opt in Options(pClans, pBallots, pProposer, pOpinions, pBlocs))
+            foreach (Option opt in Options(pKingdom, pClans, pBallots, pProposer, pOpinions, pBlocs))
             {
                 if (opt.gain <= Inertia) continue;
                 if (opt.margin <= 0f && pRejected.TryGetValue(RejectedKey(opt.bill), out int when) && pYear - when < RejectedYears) continue;
@@ -126,7 +128,7 @@ namespace DiplomacyOverhaul
                 ParliamentClan pc = pClans[i];
                 Bloc bloc = Blocs.Find(blocs, pc);
                 if (bloc != null && bloc.leader != pc) continue;
-                var (bill, score) = Best(pClans, ballots, i, opinions, blocs, rejected, year);
+                var (bill, score) = Best(pKingdom, pClans, ballots, i, opinions, blocs, rejected, year);
                 if (bill == null) continue;
                 float w = (bloc != null ? bloc.seats : pc.seats) * Salience(pc) * score;
                 drafts.Add((bill, w));
@@ -143,7 +145,7 @@ namespace DiplomacyOverhaul
         }
 
         public static Bill DraftBy(Kingdom pKingdom, List<ParliamentClan> pClans, ParliamentClan pProposer) =>
-            Best(pClans, Ballots(pKingdom, pClans), pClans.FindIndex(c => c.Key == pProposer.Key), Relations.Matrix(pClans),
+            Best(pKingdom, pClans, Ballots(pKingdom, pClans), pClans.FindIndex(c => c.Key == pProposer.Key), Relations.Matrix(pClans),
                 Blocs.Of(pKingdom, pClans), Rejected(pKingdom), Date.getCurrentYear()).bill;
 
         static string RejectedKey(Bill pBill) => pBill.policy.id + "=" + pBill.option;

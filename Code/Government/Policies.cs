@@ -56,7 +56,7 @@ namespace DiplomacyOverhaul
                 foreach (Actor a in pKingdom.units) a.setStatsDirty();
         }
 
-        public bool CanPropose(Kingdom pKingdom) => active && shown(pKingdom) && (proposable == null || proposable(pKingdom));
+        public bool CanPropose(Kingdom pKingdom) => active && shown(pKingdom) && !Parliament.Dissolved(pKingdom) && (proposable == null || proposable(pKingdom));
 
         public string OptionKey(int pOption) => id + "_" + pOption;
 

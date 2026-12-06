@@ -155,7 +155,7 @@ namespace DiplomacyOverhaul.Perf
                 {
                     if (to == from) continue;
                     Relations.Opinion o = Relations.Of(from, to);
-                    Dev.Log($"    → {to.clan.name}{(to.cadet ? "[宗室]" : "")}: {o.Total} (政见 {o.ideology} 挚友 {o.friend} 联姻 {o.marriage} 邻里 {o.neighbor} 门户 {o.rivalry} 恩情 {o.favor} 积怨 {o.grudge})");
+                    Dev.Log($"    → {to.clan.name}{(to.cadet ? "[宗室]" : "")}: {o.Total} (政见 {o.ideology} 挚友 {o.friend} 联姻 {o.marriage} 邻里 {o.neighbor} 门户 {o.rivalry} 同集团 {o.allied} 恩情 {o.favor} 积怨 {o.grudge})");
                 }
             }
         }
@@ -364,7 +364,7 @@ namespace DiplomacyOverhaul.Perf
             var bill = new Bill { policy = policy, option = int.Parse(a[4]) };
             var clans = Parliament.Clans(target);
             VoteResult r = Parliament.Vote(target, bill, clans);
-            Dev.Log($"  {target.data.name} {policy.id} {policy.Get(target)} -> {bill.option} yes={r.yes} no={r.no} passes={Parliament.Passes(bill, r)}");
+            Dev.Log($"  {target.data.name} {policy.id} {policy.Get(target)} -> {bill.option} yes={r.yes} no={r.no} passes={Parliament.Passes(target, bill, r)}");
             int cur = policy.Get(target);
             foreach (ParliamentClan pc in clans)
                 Dev.Log($"    {(r.votes[pc.Key] ? "yes" : "no ")} {Name(pc)} seats={pc.seats} ideal={Parliament.Ideal(target, pc, policy):0.00} gain={Parliament.Gain(target, clans, pc, policy, cur, bill.option):0.00}");
@@ -497,7 +497,7 @@ namespace DiplomacyOverhaul.Perf
                     Bill bill = Parliament.Draft(k, clans);
                     if (bill == null) { none++; continue; }
                     bills++;
-                    if (Parliament.Passes(bill, Parliament.Vote(k, bill, clans)))
+                    if (Parliament.Passes(k, bill, Parliament.Vote(k, bill, clans)))
                     {
                         passed++;
                         bill.policy.Set(k, bill.option);
@@ -588,7 +588,7 @@ namespace DiplomacyOverhaul.Perf
             Bill bill = Parliament.GetBill(k);
             if (bill == null) { Dev.Log("    bill: none"); return; }
             VoteResult r = Parliament.Vote(k, bill, clans);
-            Dev.Log($"    bill: {bill.policy.id} -> {bill.option} yes={r.yes} no={r.no} passes={Parliament.Passes(bill, r)}");
+            Dev.Log($"    bill: {bill.policy.id} -> {bill.option} yes={r.yes} no={r.no} passes={Parliament.Passes(k, bill, r)}");
         }
     }
 }

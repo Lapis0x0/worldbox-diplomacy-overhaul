@@ -41,12 +41,14 @@ namespace DiplomacyOverhaul
             Bind(Regency.Def, Tune.RegencyYears);
             Bind(Coronation.Def, Tune.CoronationYears);
             Bind(Vacancy.Def, Tune.VacancyYears);
+            Bind(Strife.Def, Tune.StrifeYears);
             All.Clear();
             All.Add(Decline.Def);
             All.Add(Mutiny.Def);
             All.Add(Regency.Def);
             All.Add(Coronation.Def);
             All.Add(Vacancy.Def);
+            All.Add(Strife.Def);
             Core.Upsert(AssetManager.loyalty_library, new LoyaltyAsset
             {
                 id = "loyalty_vd_situation",
@@ -134,6 +136,7 @@ namespace DiplomacyOverhaul
         // 它没了议席（并入王室、丢了城）就不再是发起方，局势按发起方不在了走到左头
         public static ParliamentClan Initiator(Kingdom pKingdom, SituationDef pDef, List<ParliamentClan> pClans)
         {
+            if (pDef.current != null) return pDef.current(pKingdom, pClans);
             pKingdom.data.get(KeyBy(pDef), out long key, -1L);
             ParliamentClan found = pClans.Find(c => c.Key == key);
             if (found != null || key < 0 || !pDef.outsider) return found;
@@ -173,6 +176,43 @@ namespace DiplomacyOverhaul
         public static SituationTally Tally(Kingdom pKingdom, SituationDef pDef, List<ParliamentClan> pClans, ParliamentClan pBy)
         {
             var tally = new SituationTally();
+            if (pDef.attitude != null) CustomPowers(pKingdom, pDef, pClans, tally);
+            else Powers(pKingdom, pDef, pClans, pBy, tally);
+            int years = Elapsed(pKingdom, pDef);
+            foreach (SituationPressure p in pDef.pressures)
+            {
+                float value = p.value(pKingdom, years);
+                tally.pressures.Add((p, value));
+                tally.total += value;
+            }
+            for (int s = 0; s < StageCount; s++)
+            {
+                SituationPick pick = Picked(pKingdom, pDef, s);
+                if (pick == null) continue;
+                float value = pick.turn ? -pDef.pushes[s] : pDef.pushes[s];
+                tally.picks.Add((pick, value));
+                tally.total += value;
+            }
+            if (pDef.floors != null && IsActive(pKingdom, pDef))
+                tally.total = Mathf.Max(tally.total, pDef.floors[StageOf(pDef, Progress(pKingdom, pDef))]);
+            return tally;
+        }
+
+        // 局势自己定的态度：推力 = 议席占比 × 态度
+        static void CustomPowers(Kingdom pKingdom, SituationDef pDef, List<ParliamentClan> pClans, SituationTally pTally)
+        {
+            int seats = Parliament.TotalSeats(pClans);
+            foreach (ParliamentClan pc in pClans)
+            {
+                float attitude = Mathf.Clamp(pDef.attitude(pKingdom, pc, pClans), -1f, 1f);
+                float push = seats > 0 ? attitude * pc.seats / seats : 0f;
+                pTally.powers.Add(new SituationPower { clan = pc, attitude = attitude, push = push });
+                pTally.total += push;
+            }
+        }
+
+        static void Powers(Kingdom pKingdom, SituationDef pDef, List<ParliamentClan> pClans, ParliamentClan pBy, SituationTally tally)
+        {
             var scores = new float[pClans.Count];
             var gains = new float[pClans.Count];
             var favors = new int[pClans.Count];
@@ -199,22 +239,6 @@ namespace DiplomacyOverhaul
                 tally.powers.Add(new SituationPower { clan = pc, attitude = attitude, push = push, gain = gains[i], favor = favors[i] });
                 tally.total += push;
             }
-            int years = Elapsed(pKingdom, pDef);
-            foreach (SituationPressure p in pDef.pressures)
-            {
-                float value = p.value(pKingdom, years);
-                tally.pressures.Add((p, value));
-                tally.total += value;
-            }
-            for (int s = 0; s < StageCount; s++)
-            {
-                SituationPick pick = Picked(pKingdom, pDef, s);
-                if (pick == null) continue;
-                float value = pick.turn ? -pDef.pushes[s] : pDef.pushes[s];
-                tally.picks.Add((pick, value));
-                tally.total += value;
-            }
-            return tally;
         }
 
         // ---------- 开局和落幕 ----------
@@ -347,12 +371,22 @@ namespace DiplomacyOverhaul
         }
 
         // pForce：开发命令指定的结局下标，-1 时按分数抽
+        // 开发记录：最近落幕的局势（国家、局势、结局、进行了几年、落幕时的进度），sit strife 读
+        internal static readonly List<string> DevEnds = new List<string>();
+
+        static void DevNote(Kingdom pKingdom, SituationDef pDef, string pOutcome)
+        {
+            if (DevEnds.Count >= 200) DevEnds.RemoveAt(0);
+            DevEnds.Add($"{pKingdom.data.name} {pDef.id} {pOutcome} years={Years(pKingdom, pDef)} progress={Progress(pKingdom, pDef):F0}");
+        }
+
         static void End(Kingdom pKingdom, SituationDef pDef, SituationTally pTally, ParliamentClan pBy, bool pRight, int pForce = -1)
         {
-            if (pTally != null) Settle(pTally, pBy, pRight);
+            if (pTally != null && pDef.settle) Settle(pTally, pBy, pRight);
             // 结局的分数读的是落幕前的局面，先抽
             float[] odds = Odds(pKingdom, pDef, pRight, pBy, pTally);
             int outcome = odds == null ? -1 : pForce >= 0 && pForce < odds.Length ? pForce : Choose(odds);
+            DevNote(pKingdom, pDef, outcome >= 0 ? Outcomes(pDef, pRight)[outcome].id : pRight ? "right" : "left");
             Record(pKingdom, pDef, pBy, pRight, outcome);
             // 结局执行时局势里的人还在，执行完再清掉
             try
@@ -375,7 +409,13 @@ namespace DiplomacyOverhaul
             ParliamentClan by = Initiator(pKingdom, pDef, pClans);
             if (by == null)
             {
-                End(pKingdom, pDef, null, null, false);
+                // 每年重新认定发起方的局势认不出发起方，是前提不在了
+                if (pDef.current != null)
+                {
+                    DevNote(pKingdom, pDef, "moot");
+                    Clear(pKingdom, pDef);
+                }
+                else End(pKingdom, pDef, null, null, false);
                 return true;
             }
             if (pDef.moot != null && pDef.moot(pKingdom, by))

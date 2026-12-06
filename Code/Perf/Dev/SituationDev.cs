@@ -174,6 +174,9 @@ namespace DiplomacyOverhaul.Perf
                     Show(k);
                     break;
                 }
+                case "strife":
+                    Strifes(a.Length > 2 && a[2] == "reset");
+                    break;
                 case "sim":
                     Sim(Def(a[2]), a.Length > 3 ? int.Parse(a[3]) : 200, a.Length > 4 ? a[4] : null);
                     break;
@@ -199,6 +202,36 @@ namespace DiplomacyOverhaul.Perf
         // 王位空悬按无王时的议会算；称帝只算够格的大国、假定一直在鼎盛期。
         // 兵变（没有家族的将领会当场建族）：默认按乱世，假定一直在崩溃期、不欠饷；unpaid 按欠饷，禁军的队长领头、欠一年饷（涣散 0.5）、不在崩溃期。
         // 兵变另外按开局时的推力算两头各结局的概率，各国平均
+        // 每个国家的党争：两党、进度、推力合计、行政效率和通过线的修正；再列开局和各结局的场数。reset 清零统计
+        static void Strifes(bool pReset)
+        {
+            if (pReset)
+            {
+                Strife.DevStarted = 0;
+                Strife.DevEnded.Clear();
+                Situations.DevEnds.Clear();
+            }
+            int active = 0;
+            foreach (Kingdom k in World.world.kingdoms.Where(x => x.isAlive() && x.isCiv()).OrderByDescending(x => x.countCities()))
+            {
+                if (Parliament.Dissolved(k)) Dev.Log($"  {k.data.name} dissolved reconvene_in={Parliament.ReconveneIn(k)}");
+                if (!Situations.IsActive(k, Strife.Def)) continue;
+                active++;
+                List<ParliamentClan> clans = Parliament.Clans(k);
+                var (a, b) = Strife.Parties(k, clans);
+                ParliamentClan by = Situations.Initiator(k, Strife.Def, clans);
+                SituationTally t = by != null ? Situations.Tally(k, Strife.Def, clans, by) : null;
+                int total = Parliament.TotalSeats(clans);
+                float progress = Situations.Progress(k, Strife.Def);
+                Dev.Log($"  {k.data.name}{(Government.IsRepublic(k) ? "[共和]" : "")} cities={k.countCities()} phase={Cycle.Get(k)} years={Situations.Years(k, Strife.Def)} progress={progress:F1} stage={Situations.StageOf(Strife.Def, progress)}"
+                    + $" {(a != null && b != null ? Blocs.Name(a) + " " + 100 * a.seats / Mathf.Max(1, total) + "% vs " + Blocs.Name(b) + " " + 100 * b.seats / Mathf.Max(1, total) + "%" : "-")}"
+                    + $" total={t?.total ?? 0f:F3} perYear={(t?.total ?? 0f) * 100f / Strife.Def.years:F1} eff={Efficiency.Value(k):0} threshold={Situations.ThresholdShift(k) * 100f:+0;-0;0}%");
+            }
+            foreach (string e in Situations.DevEnds)
+                if (e.Contains(Strife.Def.id)) Dev.Log("  ended " + e);
+            Dev.Log($"@strife active={active} started={Strife.DevStarted} ended={string.Join(" ", Strife.DevEnded.Select(kv => kv.Key + "=" + kv.Value))}");
+        }
+
         static void Sim(SituationDef pDef, int pRuns, string pMode)
         {
             bool pEach = pMode == "each";

@@ -164,6 +164,7 @@ Clans in the same parliament have opinions of each other, and each direction is 
 - **Politics**: Clans with similar stances get along, and opposed ones do not.
 - **Best friends and marriage**: The two chiefs are best friends, or a chief's partner belongs to the other clan.
 - **Neighbors**: The two clans hold cities that border each other.
+- **Rival blocs and Same bloc**: Clans in two different [blocs](blocs.md) dislike each other; clans in the same bloc are friendlier.
 - **Favors**: When a clan votes yes though it would not have otherwise, the proposer records a favor toward it. When a bill benefits a clan, that clan records a favor toward the proposer.
 - **Grudges**: When a clan's no vote sinks the proposer's bill, the proposer records a grudge against it. When a bill harms a clan, that clan records a grudge against the proposer.
 
@@ -179,6 +180,20 @@ Policies affect the loyalty of the cities held by each clan (the capital and the
 - **Curbed privileges**: When troops and money are more centralized than a clan accepts, its cities' loyalty falls. If both Army and Taxation are at their most central, local cities rebel easily.
 
 Falling city loyalty also affects the [dynastic cycle](cycle.md).
+
+## Factional Strife
+
+When two blocs each hold more than 30% of the seats and are hostile to each other, the kingdom falls into factional strife, shown in the situation window.
+
+- **Who drives it**: The more hostile the two parties, the harder they push toward losing control. Larger kingdoms and declining dynasties lose control more easily; a dynasty at its zenith keeps the factions in check. A royal house in neither party works to restrain the strife, and the other clans stay on the sidelines. While the strife is still at Rival Factions, the longer it drags on the more both parties tire of the infighting and it may fizzle out; once it reaches Mutual Sabotage it is hard to pull back, and at Total Rupture it can only end with one side losing or the strife spinning out of control.
+- **Opposition voting**: During the strife, one party is more inclined to vote against bills proposed by the other. The more bills fail, the more the losing side holds a grudge, and the more hostile the parties become.
+- **Stages**: Rival Factions, Mutual Sabotage, Total Rupture. Entering each stage draws one effect, which may drag down [administrative efficiency](treasury.md#administrative-efficiency) or raise the passing threshold for bills (at its worst, even the form of government can barely be changed), or bring a turn for the better.
+- **Strife subsides**: The two parties reach a compromise, or one party falls below a quarter of the other's seats and dominates.
+- **Strife out of control**: In a monarchy or military republic whose ruling house belongs to one of the parties, the ruler dissolves parliament for 30 years, and the opposition bears a deep grudge against the crown. Otherwise one party rises up with the cities it holds and starts a civil war (not when the vanilla Rebellions world law is off). A general with a large army may also seize power in a military coup; the larger his share of the army, the more likely.
+- **Closed ranks**: During the strife and for 10 years after it ends, members of both parties cannot leave their bloc or be won over by another bloc.
+- **While parliament is dissolved**: No sessions and no bills, blocs neither recruit nor break up, and policies stay as they are. Other situations go on as usual.
+
+Factional Strife can be turned off on the Situations page of the settings.
 
 ## What the Player Can Do
 

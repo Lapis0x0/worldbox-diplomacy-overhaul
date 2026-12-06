@@ -6,7 +6,7 @@ using UnityEngine;
 namespace DiplomacyOverhaul
 {
     // 行政效率：中央的政令能不能贯彻到地方，0–100，50 是原版的样子。不单独存，每次由各项来源加出来：
-    // 基础 50，加上选官制度、领地制度两项政策。低于 50 时城主上缴的税有一部分收不上来，国库置办军械、营建要多花钱；
+    // 基础 50，加上选官制度、领地制度两项政策，再加上局势抽中的候选（党争）。低于 50 时城主上缴的税有一部分收不上来，国库置办军械、营建要多花钱；
     // 高于 50 时原版的治理城市上限放宽、军械和营建省钱。天命的治理里有一项跟着它走（Cycle.Govern）
     public static class Efficiency
     {
@@ -42,7 +42,7 @@ namespace DiplomacyOverhaul
         public static float Value(Kingdom pKingdom)
         {
             if (pKingdom == null || pKingdom.data == null) return Neutral;
-            return Mathf.Clamp(Neutral + Office(pKingdom) + Territory(pKingdom), 0f, 100f);
+            return Mathf.Clamp(Neutral + Office(pKingdom) + Territory(pKingdom) + Situations.EfficiencyShift(pKingdom), 0f, 100f);
         }
 
         public static int Tier(float pValue) => Mathf.Clamp(Mathf.FloorToInt(pValue / 20f), 0, 4);
@@ -84,6 +84,12 @@ namespace DiplomacyOverhaul
             pTooltip.addLineText("vd_eff_base", Mathf.RoundToInt(Neutral).ToString());
             Source(pTooltip, k, Policies.Office, Office(k));
             Source(pTooltip, k, Policies.Territory, Territory(k));
+            // 局势抽中的候选：每场局势一行，写局势的名字
+            foreach (SituationDef d in Situations.All)
+            {
+                int v2 = Situations.EfficiencyOf(k, d);
+                if (v2 != 0) pTooltip.addLineText(Situations.Text(k, d.id), (v2 > 0 ? "+" : "") + v2, v2 > 0 ? Up : Down, pLocalize: false);
+            }
             pTooltip.addLineText("vd_eff_total", Mathf.RoundToInt(v).ToString(), TierColor(v));
 
             int cities = CityBonus(k);
