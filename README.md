@@ -23,7 +23,7 @@ Vassal ties change over time. A vassal that has been loyal for long enough may g
 
 ## Kingdoms Have Politics
 
-Every kingdom has a parliament. Families win seats from the cities they hold, vote by their own stance, and set the kingdom's domestic, military and diplomatic policies. Each mix of policies forms a different **regime**, the system the kingdom actually runs by, and the parliament takes a matching name. Families court one another and form **blocs**.
+Every kingdom has a parliament. Families win seats from the cities they hold, vote by their own stance, and set the kingdom's domestic, military and diplomatic policies. Each mix of policies forms a different **regime**, the system the kingdom actually runs by, and the parliament takes a matching name. Families court one another and form **blocs**. When the two largest blocs turn hostile, parliament falls into **factional strife**: government stalls, and at worst it ends in a dissolved parliament, civil war or a military coup.
 
 <img src="docs/images/parliament.png" alt="Parliament window" width="720">
 
@@ -47,9 +47,9 @@ Decline is not the end, though. A dynasty that weathers the rebellion lives on w
 
 ## War, Treasury and Armies
 
-Wars end according to how they went. Once a war has gone far enough, both sides hold peace talks and settle with peace, reparations, ceded vassals or submission. Besieging armies hunt down defenders and can storm a city outright when they vastly outnumber them.
+Wars end according to how they went. Once a war has gone far enough, both sides hold peace talks and settle with peace, reparations, ceded vassals or submission. Besieging armies hunt down defenders and can storm a city outright when they vastly outnumber them. On the map, borders are drawn as smooth curves, and front lines appear between warring kingdoms.
 
-Military power now rests on finances. City governors send taxes to the national treasury, while each city pays for its local troops from its own funds. Soldiers from the capital and those sent up by other cities form the **central guard**, paid by the treasury and commanded by the kingdom; in peacetime part of it guards the capital while the rest takes turns patrolling the frontier. Local armies hold the borders.
+Military power now rests on finances. City governors send taxes to the national treasury, while each city pays for its local troops from its own funds. **Administrative efficiency** decides how well the government's orders reach the provinces: when it is low, taxes leak away on the way up, and arms and public works cost more. Soldiers from the capital and those sent up by other cities form the **central guard**, paid by the treasury and commanded by the kingdom; in peacetime part of it guards the capital while the rest takes turns patrolling the frontier. Local armies hold the borders.
 
 Buildings matter now: markets make cities richer, temples keep them loyal, and barracks let them field more troops. With money to spare, the kingdom funds **public works** in its cities, and parliament decides whether spare funds lean toward public works or the Guard's arms.
 

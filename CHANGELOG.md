@@ -2,6 +2,46 @@
 
 每个版本的中文、英文说明。GitHub Release 和创意工坊的更新说明都从这里取。
 
+## 0.15.0
+
+### 中文
+
+1. 引入「派系之争」局势
+2. 引入「行政效率」机制
+3. 引入「平滑边界」和战争战线动画
+4. 新增集团面板（与氏族、文化等保持一致），支持自定义集团名称
+5. 优化选举机制，家族投票遵循集团一致原则
+6. 优化集团机制设计，强化国家内部的集团斗争
+7. 重绘设置面板，提供更详细、更系统的自定义项
+8. 移除「中兴」密谋，去除局势中衰落期的「各方」增益，修复部分国家难以衰落的数值问题
+9. 优化局势通知，开局和各结局都会弹出世界日志，开局时首都上方弹出图标
+10. 优化已有系统的 UI 动画设计与兼容性
+11. 优化大地图右下角议会和局势的标题文案
+12. 优化部分文案表述，统一设计风格
+13. 修复普通共和国执政会从国库税收领取百亿补贴的 bug
+14. 修复家族跨国时，各国分支的立场与恩怨相互干扰的问题
+15. 修复局势与政权更替中的多处逻辑问题，并统一改朝换代的判定
+16. 修复切换页签时模组面板偶发残留、无法关闭的问题
+
+### English
+
+1. Introduced the Factional Strife situation
+2. Introduced the Administrative Efficiency mechanic
+3. Introduced smooth borders and war front animations
+4. Added a bloc panel (consistent with clans, cultures and others), with support for custom bloc names
+5. Improved elections: clans now vote following the principle of bloc unity
+6. Improved the bloc mechanics to intensify bloc struggles within kingdoms
+7. Redesigned the settings panel with more detailed and systematic customization options
+8. Removed the Restoration plot, removed the decline-phase Powers bonus in situations, and fixed values that made some kingdoms hard to decline
+9. Improved situation notifications: the start and every outcome of a situation now post a world log, and an icon pops up above the capital when a situation begins
+10. Improved the animation design and compatibility of existing UI
+11. Improved the parliament and situation titles at the bottom right of the map
+12. Improved wording in parts of the text for a consistent style
+13. Fixed rulers of ordinary republics drawing subsidies in the tens of billions from treasury taxes
+14. Fixed branches of a clan in different kingdoms interfering with each other's stances and grudges
+15. Fixed multiple logic issues in situations and regime changes, and unified how dynastic change is determined
+16. Fixed mod panels occasionally lingering and unable to close when switching tabs
+
 ## 0.14.0
 
 ### 中文
