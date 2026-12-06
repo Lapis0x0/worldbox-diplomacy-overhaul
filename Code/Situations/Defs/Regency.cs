@@ -38,6 +38,7 @@ namespace DiplomacyOverhaul
             enabled = () => Tune.Regency.On,
             actors = new[] { RoleRegent, RoleKing },
             desc = k => RegentIsRoyal(k) ? "vd_sit_regency_desc_royal" : "vd_sit_regency_desc",
+            format = (k, text) => text.Replace("$regent$", Situations.ActorName(k, Def, RoleRegent)).Replace("$king$", Situations.ActorName(k, Def, RoleKing)),
             // 君主换了人（去世、被废）或者不再是君主国，前提就不在了
             moot = (k, by) => Government.IsRepublic(k) || Ruler(k) == null,
             // 权臣死了或去了别国，权柄自然回到君主手里
@@ -171,11 +172,22 @@ namespace DiplomacyOverhaul
 
         // ---------- 左头：亲政 ----------
 
-        // 还政：权臣体面退场
+        // 落幕记录里的结局：权臣和君主的名字（权臣不在了、君主被废时取开局时存下的）
+        static void Result(Kingdom pKingdom, string pKey) =>
+            Situations.SetResult(pKingdom, Def, pKey,
+                "$regent$", Situations.ActorName(pKingdom, Def, RoleRegent), "$king$", Situations.ActorName(pKingdom, Def, RoleKing));
+
+        // 还政：权臣体面退场；权臣已经不在（局势因此收场）时是君主亲政
         static void Return(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor regent = Regent(pKingdom);
-            if (regent != null) Log(WorldLogs.RegencyReturned, pKingdom, regent);
+            if (regent == null)
+            {
+                Result(pKingdom, "vd_sit_regency_gone_result");
+                return;
+            }
+            Log(WorldLogs.RegencyReturned, pKingdom, regent);
+            Result(pKingdom, "vd_sit_regency_return_result");
         }
 
         // 罢黜：权臣这一支（外姓家族或宗室分支）记恨王室
@@ -187,7 +199,13 @@ namespace DiplomacyOverhaul
                 ParliamentClan royal = Parliament.Clans(pKingdom).Find(c => c.ruling);
                 if (royal != null) Relations.Resent(pBy, royal, 1f);
             }
-            if (regent != null) Log(WorldLogs.RegencyDismissed, pKingdom, regent);
+            if (regent == null)
+            {
+                Result(pKingdom, "vd_sit_regency_gone_result");
+                return;
+            }
+            Log(WorldLogs.RegencyDismissed, pKingdom, regent);
+            Result(pKingdom, "vd_sit_regency_dismiss_result");
         }
 
         // ---------- 右头：权柄易手 ----------
@@ -199,6 +217,7 @@ namespace DiplomacyOverhaul
             if (regent == null) return;
             Actor ruler = pKingdom.king;
             LogDeposed(WorldLogs.RegencyUsurped, pKingdom, regent, ruler);
+            Result(pKingdom, "vd_sit_regency_usurp_result");
             Regime.Install(pKingdom, regent, GovForm.Monarchy);
         }
 
@@ -209,6 +228,7 @@ namespace DiplomacyOverhaul
             if (regent == null) return;
             Actor ruler = pKingdom.king;
             LogDeposed(WorldLogs.RegencyCrowned, pKingdom, regent, ruler);
+            Result(pKingdom, "vd_sit_regency_crown_result");
             Regime.Install(pKingdom, regent, GovForm.Monarchy);
         }
 

@@ -148,8 +148,21 @@ namespace DiplomacyOverhaul
 
         static string KeyActor(SituationDef pDef, string pRole) => pDef.id + "_" + pRole;
 
-        public static void SetActor(Kingdom pKingdom, SituationDef pDef, string pRole, Actor pActor) =>
+        // 名字一并存下：人中途死了或去了别国，起因说明和结局照样写得出是谁
+        public static void SetActor(Kingdom pKingdom, SituationDef pDef, string pRole, Actor pActor)
+        {
             pKingdom.data.set(KeyActor(pDef, pRole), pActor.data.id);
+            pKingdom.data.set(KeyActor(pDef, pRole) + "_name", pActor.getName());
+        }
+
+        // 他的名字：还在时取眼下的名字，不在了取开局时存下的
+        public static string ActorName(Kingdom pKingdom, SituationDef pDef, string pRole)
+        {
+            Actor a = ActorOf(pKingdom, pDef, pRole);
+            if (a != null) return a.getName();
+            pKingdom.data.get(KeyActor(pDef, pRole) + "_name", out string name, "");
+            return name;
+        }
 
         // 他还活着、还在本国时是他，否则是空
         public static Actor ActorOf(Kingdom pKingdom, SituationDef pDef, string pRole)
@@ -305,7 +318,11 @@ namespace DiplomacyOverhaul
             pKingdom.data.removeLong(KeyBy(pDef));
             for (int s = 0; s < StageCount; s++) pKingdom.data.removeInt(KeyPick(pDef, s));
             if (pDef.actors == null) return;
-            foreach (string role in pDef.actors) pKingdom.data.removeLong(KeyActor(pDef, role));
+            foreach (string role in pDef.actors)
+            {
+                pKingdom.data.removeLong(KeyActor(pDef, role));
+                pKingdom.data.removeString(KeyActor(pDef, role) + "_name");
+            }
         }
 
         // 走到右头：反对的势力记恨发起方，支持的势力记下人情。走到左头：发起方记恨反对它的势力

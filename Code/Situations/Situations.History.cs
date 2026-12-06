@@ -14,6 +14,8 @@ namespace DiplomacyOverhaul
         public string by;
         // 落幕时的起因说明，局势自己的占位符已经填好：两党、起因这些落幕后可能就不在了
         public string desc;
+        // 结局实际发生的事（谁对谁做了什么），结局执行时按实际的人和分支填好；没写时是空
+        public string result;
         public readonly int[] picks = new int[Situations.StageCount];
     }
 
@@ -33,6 +35,7 @@ namespace DiplomacyOverhaul
         static void Record(Kingdom pKingdom, SituationDef pDef, ParliamentClan pBy, bool pRight, int pOutcome)
         {
             pKingdom.data.set(KeyEnd(pDef, "desc"), Desc(pKingdom, pDef));
+            pKingdom.data.removeString(KeyEnd(pDef, "result"));
             pKingdom.data.set(KeyEnd(pDef, "outcome"), pOutcome);
             pKingdom.data.get(KeySince(pDef), out int since, Date.getCurrentYear());
             pKingdom.data.set(KeyEnd(pDef, "year"), Date.getCurrentYear());
@@ -56,6 +59,7 @@ namespace DiplomacyOverhaul
             pKingdom.data.get(KeyEnd(pDef, "right"), out e.right, false);
             pKingdom.data.get(KeyEnd(pDef, "by"), out e.by, "");
             pKingdom.data.get(KeyEnd(pDef, "desc"), out e.desc, "");
+            pKingdom.data.get(KeyEnd(pDef, "result"), out e.result, "");
             pKingdom.data.get(KeyEnd(pDef, "outcome"), out e.outcome, -1);
             for (int s = 0; s < StageCount; s++) pKingdom.data.get(KeyEnd(pDef, "pick" + s), out e.picks[s], -1);
             return e;
@@ -76,7 +80,16 @@ namespace DiplomacyOverhaul
             return list != null && pEnded.outcome >= 0 && pEnded.outcome < list.Length ? list[pEnded.outcome] : null;
         }
 
-        static readonly string[] EndParts = { "year", "since", "right", "by", "desc", "outcome", "pick0", "pick1", "pick2" };
+        static readonly string[] EndParts = { "year", "since", "right", "by", "desc", "result", "outcome", "pick0", "pick1", "pick2" };
+
+        // 结局实际发生的事：结局执行时（落幕记录已经写下、局势里的人还没清掉）调用，按语言 key 填好占位符存进落幕记录。
+        // pPairs 是「占位符, 值」交替；执行时什么也没发生的路径不调用，界面只显示结局名或这一头的通用说明
+        public static void SetResult(Kingdom pKingdom, SituationDef pDef, string pKey, params string[] pPairs)
+        {
+            string text = Text(pKingdom, pKey);
+            for (int i = 0; i + 1 < pPairs.Length; i += 2) text = text.Replace(pPairs[i], pPairs[i + 1] ?? "");
+            pKingdom.data.set(KeyEnd(pDef, "result"), text);
+        }
 
         static void Expire(Kingdom pKingdom, SituationDef pDef)
         {

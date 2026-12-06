@@ -94,6 +94,10 @@ namespace DiplomacyOverhaul
             }
             if (!Situations.IsActive(pKingdom, Def)) return;
             Situations.DriveEnd(pKingdom, Def, phase == CyclePhase.Collapse, phase == CyclePhase.Prime || phase == CyclePhase.Collapse);
+            // 中兴：记下在位的君主（执政）
+            Actor ruler = pKingdom.king;
+            if (phase == CyclePhase.Prime && ruler != null && ruler.isAlive())
+                Situations.SetResult(pKingdom, Def, "vd_sit_decline_left_result", "$ruler$", ruler.getName());
         }
 
         // 抽中的候选对应得天命的影响：坏事往下压，转机往上抬

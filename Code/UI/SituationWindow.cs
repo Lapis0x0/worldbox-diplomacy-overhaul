@@ -383,10 +383,12 @@ namespace DiplomacyOverhaul
             string name = Situations.Text(_kingdom, d.id + (right ? "_right" : "_left"));
             Text(slot, name, x, 0f, 100f, 18f, 7, Light(right ? EndRight : EndLeft), TextAnchor.MiddleLeft);
             x += Measure(name, 7) + 8f;
+            // 结局实际发生的事；没记下（旧存档、执行时什么也没发生）时只写结局名，一头只有一种结局时写这一头的通用说明
             SituationOutcome o = Situations.EndedOutcome(d, pEntry.ended);
+            string result = pEntry.ended.result;
             string what = o != null
-                ? Situations.Text(_kingdom, o.id) + " · " + Situations.Text(_kingdom, o.id + "_desc")
-                : Situations.Text(_kingdom, d.id + (right ? "_right_desc" : "_left_desc")).Replace("$clan$", pEntry.byName);
+                ? Situations.Text(_kingdom, o.id) + (string.IsNullOrEmpty(result) ? "" : " · " + result)
+                : !string.IsNullOrEmpty(result) ? result : Situations.Text(_kingdom, d.id + (right ? "_right_desc" : "_left_desc")).Replace("$clan$", pEntry.byName);
             Text(slot, Fit(what, 7, RW - x - 8f), x, 0f, RW - x - 8f, 18f, 7, Ink, TextAnchor.MiddleLeft);
         }
 

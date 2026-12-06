@@ -37,7 +37,7 @@ namespace DiplomacyOverhaul.Perf
                     Situations.ForceEnd(k, d, a[4] == "right", a.Length > 5 ? a[5] : null);
                     if (leader != null) Dev.Log($"@sit leader {leader.getName()} army {before} -> {(leader.army != null ? leader.army.countUnits() : 0)} alive={leader.isAlive()} warrior={leader.isWarrior()} warriors {warriors} -> {k.getCities().Sum(c => c.countWarriors())} king={k.king?.getName()}");
                     SituationEnded end = Situations.Ended(k, d);
-                    Dev.Log($"@sit ended {(end == null ? "none" : (end.right ? "right" : "left") + " outcome=" + (Situations.EndedOutcome(d, end)?.id ?? "-"))}");
+                    Dev.Log($"@sit ended {(end == null ? "none" : (end.right ? "right" : "left") + " outcome=" + (Situations.EndedOutcome(d, end)?.id ?? "-") + " result=" + end.result + " desc=" + end.desc)}");
                     Show(k);
                     break;
                 }
@@ -69,7 +69,7 @@ namespace DiplomacyOverhaul.Perf
                     Situations.Tick(k);
                     Dev.Log($"@sit phase {k.data.name} {Cycle.Get(k)} mandate={Cycle.Mandate(k):F1}");
                     var end = Situations.Ended(k, Decline.Def);
-                    Dev.Log($"@sit ended {(end == null ? "none" : (end.right ? "right" : "left") + " year=" + end.year + " since=" + end.since)}");
+                    Dev.Log($"@sit ended {(end == null ? "none" : (end.right ? "right" : "left") + " year=" + end.year + " since=" + end.since + " result=" + end.result)}");
                     Show(k);
                     break;
                 }

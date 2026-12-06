@@ -68,12 +68,19 @@ namespace DiplomacyOverhaul
         });
 
         // 走到右头：执政加冕（执政在位、出自这一家，由 hold 和 fail 保证）
-        static void Crown(Kingdom pKingdom, ParliamentClan pBy) => Regime.Crown(pKingdom, pKingdom.king);
+        static void Crown(Kingdom pKingdom, ParliamentClan pBy)
+        {
+            Actor ruler = pKingdom.king;
+            Regime.Crown(pKingdom, ruler);
+            Situations.SetResult(pKingdom, Def, "vd_sit_crown_right_result", "$ruler$", ruler.getName(), "$clan$", pBy?.clan.name ?? "");
+        }
 
         static void Fail(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor chief = pBy?.voice;
-            if (chief != null && chief.isAlive()) Log(WorldLogs.CrownFailed, pKingdom, chief);
+            if (chief == null || !chief.isAlive()) return;
+            Log(WorldLogs.CrownFailed, pKingdom, chief);
+            Situations.SetResult(pKingdom, Def, "vd_sit_crown_left_result", "$ruler$", chief.getName());
         }
 
         // 开局和共和延续只记进世界历史；加冕的日志由 Regime.Crown 弹出

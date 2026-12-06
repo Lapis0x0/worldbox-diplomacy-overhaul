@@ -40,6 +40,7 @@ namespace DiplomacyOverhaul
             monthly = true,
             years = Months,
             desc = k => IsUnpaid(k) ? "vd_sit_mutiny_desc_unpaid" : "vd_sit_mutiny_desc",
+            format = (k, text) => text.Replace("$leader$", LeaderName(k)),
             // 兵变靠的是他本人的威望：他死了或去了别国，就散了；乱世过去、饷也补清了，起事的由头没了，也就散了
             fail = (k, by) => Leader(k) == null || Motive(k) <= 0f,
             moot = (k, by) => by.ruling || by.cadet,
@@ -146,6 +147,19 @@ namespace DiplomacyOverhaul
         // 领头的人；他死了或去了别国时是空
         internal static Actor Leader(Kingdom pKingdom) => Situations.ActorOf(pKingdom, Def, RoleLeader);
 
+        // 领头的人的名字：他不在了取开局时存下的
+        static string LeaderName(Kingdom pKingdom) => Situations.ActorName(pKingdom, Def, RoleLeader);
+
+        // 落幕记录里的结局：领头的人已经不在（兵变因此散了）时，三种平息都写成无疾而终
+        static void Result(Kingdom pKingdom, string pKey, params string[] pPairs)
+        {
+            var pairs = new List<string> { "$leader$", LeaderName(pKingdom) };
+            pairs.AddRange(pPairs);
+            Situations.SetResult(pKingdom, Def, pKey, pairs.ToArray());
+        }
+
+        static void Gone(Kingdom pKingdom) => Result(pKingdom, "vd_sit_mutiny_gone_result");
+
         // 他带的兵占全国兵力的比例；兵被打散、不再是队长时是 0
         internal static float ArmyShare(Actor pLeader, Kingdom pKingdom)
         {
@@ -182,7 +196,13 @@ namespace DiplomacyOverhaul
         static void Calm(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor leader = Leader(pKingdom);
-            if (leader != null) Log(WorldLogs.MutinyCalmed, pKingdom, leader);
+            if (leader == null)
+            {
+                Gone(pKingdom);
+                return;
+            }
+            Log(WorldLogs.MutinyCalmed, pKingdom, leader);
+            Result(pKingdom, "vd_sit_mutiny_calm_result");
         }
 
         // 弹压：领头的人被处死，他的家族记恨王室
@@ -194,8 +214,13 @@ namespace DiplomacyOverhaul
                 ParliamentClan royal = Parliament.Clans(pKingdom).Find(c => c.ruling);
                 if (royal != null) Relations.Resent(pBy, royal, 1f);
             }
-            if (leader == null) return;
+            if (leader == null)
+            {
+                Gone(pKingdom);
+                return;
+            }
             Log(WorldLogs.MutinyCrushed, pKingdom, leader);
+            Result(pKingdom, "vd_sit_mutiny_crush_result");
             leader.dieSimpleNone();
         }
 
@@ -203,8 +228,13 @@ namespace DiplomacyOverhaul
         static void Scatter(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor leader = Leader(pKingdom);
-            if (leader == null) return;
+            if (leader == null)
+            {
+                Gone(pKingdom);
+                return;
+            }
             Log(WorldLogs.MutinyScattered, pKingdom, leader);
+            Result(pKingdom, "vd_sit_mutiny_scatter_result");
             var units = leader.army != null ? new List<Actor>(leader.army.units) : new List<Actor>();
             units.Remove(leader);
             // 队长最后解甲：他先走，军队就散了，剩下的人取不到
@@ -218,7 +248,10 @@ namespace DiplomacyOverhaul
         static void Seize(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor general = Leader(pKingdom);
-            if (general != null) Regime.Usurp(pKingdom, general);
+            if (general == null) return;
+            string name = general.getName();
+            bool crowned = Regime.Usurp(pKingdom, general);
+            Result(pKingdom, crowned ? "vd_sit_mutiny_seize_result" : "vd_sit_mutiny_seize_junta_result", "$leader$", name);
         }
 
         // 废立：君主被废黜处死，君主国由王室照原版另立新君，共和国重新选举
@@ -229,6 +262,7 @@ namespace DiplomacyOverhaul
             Actor ruler = pKingdom.king;
             if (leader != null) WorldLogs.Add(WorldLogs.MutinyDeposed, Regime.Location(pKingdom), leader,
                 new[] { leader.getName(), pKingdom.data.name, ruler.getName() }, new[] { pKingdom, pKingdom, pKingdom });
+            Result(pKingdom, "vd_sit_mutiny_depose_result", "$king$", ruler.getName());
             ruler.dieSimpleNone();
         }
 
@@ -255,6 +289,7 @@ namespace DiplomacyOverhaul
             }
             Guard.Repay(pKingdom, taken);
             if (leader != null) Log(WorldLogs.MutinyLooted, pKingdom, leader);
+            Result(pKingdom, "vd_sit_mutiny_loot_result");
         }
 
         // 局势的日志：开局和危机化解只记进世界历史，兵变爆发才在左上角弹出

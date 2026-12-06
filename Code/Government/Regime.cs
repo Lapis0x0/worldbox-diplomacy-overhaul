@@ -424,19 +424,20 @@ namespace DiplomacyOverhaul
         // 已经是将领当政，没有野心的将领不会再起事
         internal static bool WillRise(Kingdom pKingdom, Actor pGeneral) => Ambitious(pGeneral) || !Government.IsMilitary(pKingdom);
 
-        // 夺位：有野心的自立为王，没有野心的成立军事共和国（已经是军事共和国时由他执政）
-        internal static void Usurp(Kingdom pKingdom, Actor pGeneral)
+        // 夺位：有野心的自立为王，没有野心的成立军事共和国（已经是军事共和国时由他执政）。返回是否自立为王
+        internal static bool Usurp(Kingdom pKingdom, Actor pGeneral)
         {
             if (Ambitious(pGeneral))
             {
                 Install(pKingdom, pGeneral, GovForm.Monarchy);
                 WorldLogs.Add(WorldLogs.Usurped, Location(pKingdom), pGeneral,
                     new[] { pGeneral.getName(), pKingdom.data.name }, new[] { pKingdom, pKingdom });
-                return;
+                return true;
             }
             Install(pKingdom, pGeneral, GovForm.Republic, true);
             WorldLogs.Add(WorldLogs.Junta, Location(pKingdom), pGeneral,
                 new[] { pKingdom.data.name, pGeneral.getName() }, new[] { pKingdom, pKingdom });
+            return false;
         }
 
         // 手里有一支军队的人才能逼宫：队长，不算普通士兵

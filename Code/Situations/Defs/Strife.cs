@@ -62,7 +62,7 @@ namespace DiplomacyOverhaul
             // 解散议会和内战按政体只有一种有分，军事政变和它按分数比例抽
             rightOutcomes = new[]
             {
-                new SituationOutcome { id = "vd_sit_strife_civil_war", score = (k, by, t) => !CanDissolve(k) && GreatRebellion.LawOn ? 1f : 0f, apply = CivilWar },
+                new SituationOutcome { id = "vd_sit_strife_civil_war", score = (k, by, t) => !CanDissolve(k) && GreatRebellion.LawOn && CanRise(k) ? 1f : 0f, apply = CivilWar },
                 new SituationOutcome { id = "vd_sit_strife_dissolve", score = (k, by, t) => CanDissolve(k) ? 1f : 0f, apply = DissolveParliament },
                 new SituationOutcome { id = "vd_sit_strife_coup", score = (k, by, t) => CoupWeight * Mutiny.ArmyShare(Mutiny.Strongman(k), k), apply = Coup }
             },
@@ -280,17 +280,25 @@ namespace DiplomacyOverhaul
             if (a == null || b == null) return;
             WorldLogs.Add(WorldLogs.StrifeSettled, Regime.Location(pKingdom), null,
                 new[] { pKingdom.data.name, Blocs.Name(a), Blocs.Name(b) }, new[] { pKingdom, pKingdom, pKingdom });
+            Situations.SetResult(pKingdom, Def, "vd_sit_strife_compromise_result", "$a$", Blocs.Name(a), "$b$", Blocs.Name(b));
         }
 
         static void Dominance(Kingdom pKingdom, ParliamentClan pBy)
         {
             Count("dominance");
             var (a, b) = PartiesNow(pKingdom);
-            // 一党已经散了：它散的时候记过集团瓦解的日志，这里不再记
-            if (a == null || b == null) return;
+            if (a == null && b == null) return;
+            // 一党已经散了：它散的时候记过集团瓦解的日志，这里不再记；落幕记录里败方用开局时存下的名字
+            if (a == null || b == null)
+            {
+                pKingdom.data.get(a == null ? KeyNameA : KeyNameB, out string gone, "");
+                Situations.SetResult(pKingdom, Def, "vd_sit_strife_dominance_result", "$winner$", Blocs.Name(a ?? b), "$loser$", gone);
+                return;
+            }
             Bloc winner = a.seats >= b.seats ? a : b, loser = winner == a ? b : a;
             WorldLogs.Add(WorldLogs.StrifeDominant, Regime.Location(pKingdom), null,
                 new[] { Blocs.Name(winner), pKingdom.data.name, Blocs.Name(loser) }, new[] { pKingdom, pKingdom, pKingdom });
+            Situations.SetResult(pKingdom, Def, "vd_sit_strife_dominance_result", "$winner$", Blocs.Name(winner), "$loser$", Blocs.Name(loser));
         }
 
         // ---------- 右头 ----------
@@ -305,23 +313,41 @@ namespace DiplomacyOverhaul
             return a != null && b != null && crown != null && (a.Has(crown) || b.Has(crown));
         }
 
-        // 内战：共和国由在野党起兵；掌权家族不在两党里时，对它更不满的一党起兵。原版「叛乱」世界法则关掉时不起兵
+        // 起兵的一党：共和国由在野党起兵；掌权家族不在两党里时，对它更不满的一党起兵。两党不全时是空
+        static Bloc Rebels(Kingdom pKingdom, List<ParliamentClan> pClans)
+        {
+            var (a, b) = Parties(pKingdom, pClans);
+            if (a == null || b == null) return null;
+            ParliamentClan crown = pClans.Find(c => c.ruling);
+            if (crown == null) return a.seats <= b.seats ? a : b;
+            if (a.Has(crown)) return b;
+            if (b.Has(crown)) return a;
+            return Favor(a, crown) <= Favor(b, crown) ? a : b;
+        }
+
+        // 起得了兵：起兵的一党有领袖，手里有本国首都以外、有人的城（同 GreatRebellion.RiseParty 挑城的条件）
+        static bool CanRise(Kingdom pKingdom)
+        {
+            Bloc rebels = Rebels(pKingdom, Parliament.Clans(pKingdom));
+            if (rebels?.leader == null) return false;
+            foreach (ParliamentClan pc in rebels.members)
+                if (pc.cities.Exists(c => c.kingdom == pKingdom && !c.isCapitalCity() && c.units.Count > 0)) return true;
+            return false;
+        }
+
+        // 内战：起兵的一党带着它的城自立。原版「叛乱」世界法则关掉时不起兵
         static void CivilWar(Kingdom pKingdom, ParliamentClan pBy)
         {
             Count("civil_war");
             if (!GreatRebellion.LawOn) return;
-            List<ParliamentClan> clans = Parliament.Clans(pKingdom);
-            var (a, b) = Parties(pKingdom, clans);
-            if (a == null || b == null) return;
-            ParliamentClan crown = clans.Find(c => c.ruling);
-            Bloc rebels;
-            if (crown == null) rebels = a.seats <= b.seats ? a : b;
-            else if (a.Has(crown)) rebels = b;
-            else if (b.Has(crown)) rebels = a;
-            else rebels = Favor(a, crown) <= Favor(b, crown) ? a : b;
+            Bloc rebels = Rebels(pKingdom, Parliament.Clans(pKingdom));
+            if (rebels == null) return;
             string name = Blocs.Name(rebels);
             if (rebels.leader != null && GreatRebellion.RiseParty(pKingdom, rebels) > 0)
+            {
                 WorldLogs.Add(WorldLogs.CivilWar, Regime.Location(pKingdom), rebels.leader.voice, new[] { name, pKingdom.data.name }, new[] { pKingdom, pKingdom });
+                Situations.SetResult(pKingdom, Def, "vd_sit_strife_civil_war_result", "$bloc$", name);
+            }
         }
 
         // 一个集团对掌权家族的好感，按议席加权平均
@@ -343,10 +369,12 @@ namespace DiplomacyOverhaul
             Bloc opposition = a.Has(crown) ? b : a;
             foreach (ParliamentClan pc in clans)
                 if (pc.Key != crown.Key) Relations.Grudge(pc, crown, opposition.Has(pc) ? OppositionGrudge : BystanderGrudge);
+            string oppositionName = Blocs.Name(opposition);
             Parliament.Dissolve(pKingdom);
             Actor ruler = pKingdom.king;
             WorldLogs.Add(WorldLogs.Dissolved, Regime.Location(pKingdom), ruler,
                 new[] { ruler != null ? ruler.getName() : "", pKingdom.data.name }, new[] { pKingdom, pKingdom });
+            Situations.SetResult(pKingdom, Def, "vd_sit_strife_dissolve_result", "$ruler$", ruler != null ? ruler.getName() : "", "$opposition$", oppositionName);
         }
 
         // 军事政变：全国战功最高、手里有军队的队长夺取政权，同乱世夺权
@@ -354,7 +382,10 @@ namespace DiplomacyOverhaul
         {
             Count("coup");
             Actor general = Mutiny.Strongman(pKingdom);
-            if (general != null) Regime.Usurp(pKingdom, general);
+            if (general == null) return;
+            string name = general.getName();
+            bool crowned = Regime.Usurp(pKingdom, general);
+            Situations.SetResult(pKingdom, Def, crowned ? "vd_sit_strife_coup_result" : "vd_sit_strife_coup_junta_result", "$leader$", name);
         }
     }
 }

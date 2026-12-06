@@ -86,10 +86,16 @@ namespace DiplomacyOverhaul
         {
             // 议会已经改了共和制，下一次检查国王时选举执政
             if (Government.IsRepublic(pKingdom)) return;
-            Regime.FoundRepublic(pKingdom);
+            if (!Regime.FoundRepublic(pKingdom)) return;
+            Actor ruler = pKingdom.king;
+            if (ruler != null && ruler.isAlive()) Situations.SetResult(pKingdom, Def, "vd_sit_vacancy_left_result", "$ruler$", ruler.getName());
         }
 
         // 走到右头：发起家族占主导的人登基（他还在本国，由 fail 保证）
-        static void Enthrone(Kingdom pKingdom, ParliamentClan pBy) => Regime.Enthrone(pKingdom, pBy.voice);
+        static void Enthrone(Kingdom pKingdom, ParliamentClan pBy)
+        {
+            Regime.Enthrone(pKingdom, pBy.voice);
+            Situations.SetResult(pKingdom, Def, "vd_sit_vacancy_right_result", "$ruler$", pBy.voice.getName(), "$clan$", pBy.clan.name);
+        }
     }
 }
