@@ -251,8 +251,9 @@ namespace DiplomacyOverhaul
             RectTransform head = Sliced(_body, Slot, RX, HeadY, RW, 20f);
             string age = pEntry.ended != null ? Ago(pEntry.ended.year) : LM.Get(pEntry.def.monthly ? "vd_sit_month" : "vd_sit_year").Replace("$n$", (pEntry.years + 1).ToString());
             Text(head, age, 8f, 0f, RW - 16f, 20f, 7, Muted, TextAnchor.MiddleRight);
-            string desc = Situations.Text(_kingdom, d.desc?.Invoke(_kingdom) ?? d.id + "_desc").Replace("$clan$", pEntry.byName).Replace("$kingdom$", _kingdom.data.name);
-            if (d.format != null && pEntry.ended == null) desc = d.format(_kingdom, desc);
+            // 旧存档的落幕记录没存说明，退回按眼下的国情现取
+            string desc = !string.IsNullOrEmpty(pEntry.ended?.desc) ? pEntry.ended.desc : Situations.Desc(_kingdom, d);
+            desc = desc.Replace("$clan$", pEntry.byName).Replace("$kingdom$", _kingdom.data.name);
             Text(head, Fit(desc, 7, RW - 30f - Measure(age, 7)), 8f, 0f, RW - 16f, 20f, 7, Ink, TextAnchor.MiddleLeft);
 
             float inner = RW - 12f;

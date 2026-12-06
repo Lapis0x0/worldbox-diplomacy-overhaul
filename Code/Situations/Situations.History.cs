@@ -12,6 +12,8 @@ namespace DiplomacyOverhaul
         public int outcome = -1;
         // 发起势力的名字：家族之后可能灭亡，存名字不存引用
         public string by;
+        // 落幕时的起因说明，局势自己的占位符已经填好：两党、起因这些落幕后可能就不在了
+        public string desc;
         public readonly int[] picks = new int[Situations.StageCount];
     }
 
@@ -21,8 +23,16 @@ namespace DiplomacyOverhaul
 
         static string KeyEnd(SituationDef pDef, string pPart) => pDef.id + "_end_" + pPart;
 
+        // 起因说明：按国家挑语言 key，填好局势自己的占位符；$clan$ 和 $kingdom$ 由界面填
+        public static string Desc(Kingdom pKingdom, SituationDef pDef)
+        {
+            string text = Text(pKingdom, pDef.desc?.Invoke(pKingdom) ?? pDef.id + "_desc");
+            return pDef.format != null ? pDef.format(pKingdom, text) : text;
+        }
+
         static void Record(Kingdom pKingdom, SituationDef pDef, ParliamentClan pBy, bool pRight, int pOutcome)
         {
+            pKingdom.data.set(KeyEnd(pDef, "desc"), Desc(pKingdom, pDef));
             pKingdom.data.set(KeyEnd(pDef, "outcome"), pOutcome);
             pKingdom.data.get(KeySince(pDef), out int since, Date.getCurrentYear());
             pKingdom.data.set(KeyEnd(pDef, "year"), Date.getCurrentYear());
@@ -45,6 +55,7 @@ namespace DiplomacyOverhaul
             pKingdom.data.get(KeyEnd(pDef, "since"), out e.since, year);
             pKingdom.data.get(KeyEnd(pDef, "right"), out e.right, false);
             pKingdom.data.get(KeyEnd(pDef, "by"), out e.by, "");
+            pKingdom.data.get(KeyEnd(pDef, "desc"), out e.desc, "");
             pKingdom.data.get(KeyEnd(pDef, "outcome"), out e.outcome, -1);
             for (int s = 0; s < StageCount; s++) pKingdom.data.get(KeyEnd(pDef, "pick" + s), out e.picks[s], -1);
             return e;
@@ -65,7 +76,7 @@ namespace DiplomacyOverhaul
             return list != null && pEnded.outcome >= 0 && pEnded.outcome < list.Length ? list[pEnded.outcome] : null;
         }
 
-        static readonly string[] EndParts = { "year", "since", "right", "by", "outcome", "pick0", "pick1", "pick2" };
+        static readonly string[] EndParts = { "year", "since", "right", "by", "desc", "outcome", "pick0", "pick1", "pick2" };
 
         static void Expire(Kingdom pKingdom, SituationDef pDef)
         {

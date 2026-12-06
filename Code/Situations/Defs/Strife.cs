@@ -35,6 +35,8 @@ namespace DiplomacyOverhaul
         const int GraceYears = 10;
 
         const string KeyA = "vd_sit_strife_a", KeyB = "vd_sit_strife_b";
+        // 开局时两党的名字：某一党中途瓦解后，起因说明和落幕记录照样写得出是谁和谁
+        const string KeyNameA = "vd_sit_strife_a_name", KeyNameB = "vd_sit_strife_b_name";
 
         public static readonly SituationDef Def = new SituationDef
         {
@@ -199,7 +201,9 @@ namespace DiplomacyOverhaul
         static string Format(Kingdom pKingdom, string pText)
         {
             var (a, b) = PartiesNow(pKingdom);
-            return a == null || b == null ? pText : pText.Replace("$a$", Blocs.Name(a)).Replace("$b$", Blocs.Name(b));
+            pKingdom.data.get(KeyNameA, out string nameA, "");
+            pKingdom.data.get(KeyNameB, out string nameB, "");
+            return pText.Replace("$a$", a != null ? Blocs.Name(a) : nameA).Replace("$b$", b != null ? Blocs.Name(b) : nameB);
         }
 
         // ---------- 开局 ----------
@@ -230,6 +234,8 @@ namespace DiplomacyOverhaul
             {
                 k.data.set(KeyA, bestA.id);
                 k.data.set(KeyB, bestB.id);
+                k.data.set(KeyNameA, Blocs.Name(bestA));
+                k.data.set(KeyNameB, Blocs.Name(bestB));
                 return true;
             }, (k, by) => WorldLogs.Add(WorldLogs.StrifeBegan, Regime.Location(k), null,
                 new[] { Blocs.Name(bestA), Blocs.Name(bestB), k.data.name }, new[] { k, k, k }))) DevStarted++;
