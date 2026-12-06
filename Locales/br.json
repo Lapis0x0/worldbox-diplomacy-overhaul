@@ -171,7 +171,7 @@
   "vd_t_pay Description": "Por soldado por ano",
   "vd_t_pay": "Soldo",
   "vd_t_king_share": "Parte do rei",
-  "vd_t_king_share Description": "Parcela dos impostos que fica com o rei",
+  "vd_t_king_share Description": "Parcela dos impostos que fica com o monarca (o Protetor numa república militar; outras repúblicas não ficam com nada)",
   "vd_t_reserve_years": "Reserva do tesouro",
   "vd_t_reserve_years Description": "Anos de soldo guardados antes de recrutar ou gastar",
   "vd_t_market": "Renda do mercado",

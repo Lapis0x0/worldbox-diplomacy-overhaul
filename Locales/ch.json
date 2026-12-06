@@ -171,7 +171,7 @@
   "vd_t_pay Description": "每个兵每年的军饷",
   "vd_t_pay": "军饷",
   "vd_t_king_share": "国王分成",
-  "vd_t_king_share Description": "城主上缴的税收中归国王个人的比例",
+  "vd_t_king_share Description": "城主上缴的税收中归君主个人的比例（军事共和国归护国公，普通共和国全进国库）",
   "vd_t_reserve_years": "军费储备线",
   "vd_t_reserve_years Description": "国库留足多少年军饷后才征兵与拨款",
   "vd_t_market": "市场收入加成",

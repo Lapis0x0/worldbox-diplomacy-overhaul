@@ -5,7 +5,7 @@ The treasury is a kingdom's reserve of gold. In vanilla, money given to a city l
 ## How Money Flows
 
 - **Residents to city lord**: As in vanilla, residents give part of their income to the city lord.
-- **City lord to kingdom**: City lords send up a share of their income according to parliament's [Taxation](parliament.md#domestic) policy: Tax Farming 25%, Shared Revenue 50%, Central Collection 75%. When [administrative efficiency](#administrative-efficiency) is low, part of it never arrives. Of what arrives, 20% goes to the king personally and the rest goes into the treasury. Half of what the city lord keeps goes into the city stockpile. Every city lord hands in the taxes gathered over the year in the kingdom's yearly accounting month, before pay is issued.
+- **City lord to kingdom**: City lords send up a share of their income according to parliament's [Taxation](parliament.md#domestic) policy: Tax Farming 25%, Shared Revenue 50%, Central Collection 75%. When [administrative efficiency](#administrative-efficiency) is low, part of it never arrives. Of what arrives, 20% goes to the monarch personally (the Protector in a military republic) and the rest goes into the treasury; in other republics the consul takes no share and everything goes into the treasury. Half of what the city lord keeps goes into the city stockpile. Every city lord hands in the taxes gathered over the year in the kingdom's yearly accounting month, before pay is issued.
 - **Vassal to overlord**: Part of the vassal treasury's income goes to the overlord according to the overlord's [Vassal Tribute](parliament.md#diplomacy).
 
 The treasury holds only gold; wood, stone, and food stay in the city stockpiles. With a kingdom selected, the gold slot in the bottom info bar shows the treasury balance. The line under the leader's wealth in the kingdom window and its tooltip also shows the treasury balance.
@@ -84,7 +84,7 @@ When public works are built in a city held by a clan (the capital excepted), tha
 The treasury page is in the kingdom window's tab bar, above the Interesting People tab.
 
 - **Gold**: The treasury's current gold, and last year's surplus.
-- **Flow chart**: Where last year's gold came from and went. Sources are the top-paying cities, the other cities, vassal tribute, and reparations. The middle column shows, from top to bottom, the king's (or consul's) share, the treasury, and taxes lost to low administrative efficiency. Uses are Guard pay, arms, public works, plots, tribute to an overlord, and reparations paid. The wider the band, the more gold.
+- **Flow chart**: Where last year's gold came from and went. Sources are the top-paying cities, the other cities, vassal tribute, and reparations. The middle column shows, from top to bottom, the monarch's (or Protector's) share, the treasury, and taxes lost to low administrative efficiency. Uses are Guard pay, arms, public works, plots, tribute to an overlord, and reparations paid. The wider the band, the more gold.
 - **Ledger**: The treasury's major events: reparations, plots, the Guard going unpaid and being paid again, tax policy changes, vassals joining or leaving, and public works.
 
 The books close once a year, so a new world or a newly installed mod shows last year's flows only after the first year ends.

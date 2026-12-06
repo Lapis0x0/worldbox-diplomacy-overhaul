@@ -276,11 +276,14 @@ namespace DiplomacyOverhaul
             WriteOff(pCity, left, warriors);
         }
 
+        // 上缴里分一份给统治者：君主国的君主和军事共和国的护国公分，普通共和国、商人共和国的执政不分，全进国库
+        public static bool RulerTakesShare(Kingdom pKingdom) => !Government.IsRepublic(pKingdom) || Government.IsMilitary(pKingdom);
+
         // 国王发起密谋时，钱的检查和花费换成国库
         internal static Actor PlotPayer;
 
         // 城主把手上的税交上来：按税收体制上缴，行政效率低时有一部分在路上没了（按概率取整），
-        // 到账的国王分一份（王位空着时全进国库），其余进国库；城主留下的一半进城市仓库，一半归自己
+        // 到账的统治者分一份（王位空着、普通共和国时全进国库），其余进国库；城主留下的一半进城市仓库，一半归自己
         internal static void PayTribute(Actor pActor, Actor pKing, float pTaxRate)
         {
             if (pActor.loot <= 0) return;
@@ -294,7 +297,7 @@ namespace DiplomacyOverhaul
             int lost = (int)exact;
             if (Randy.randomChance(exact - lost)) lost++;
             int arrived = tribute - lost;
-            int toKing = pKing != null ? (int)(arrived * KingShare) : 0;
+            int toKing = pKing != null && RulerTakesShare(pActor.kingdom) ? (int)(arrived * KingShare) : 0;
             if (toKing > 0) pKing.addLoot(toKing);
             // 钱分完马上清掉城主身上的战利品，后面记账出错也不会再交一遍
             pActor.paidTax(pTaxRate, "fx_money_paid_tribute");

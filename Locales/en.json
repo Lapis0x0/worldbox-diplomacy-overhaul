@@ -171,7 +171,7 @@
   "vd_t_pay Description": "Per soldier per year",
   "vd_t_pay": "Soldier Pay",
   "vd_t_king_share": "King's Share",
-  "vd_t_king_share Description": "Share of city leaders' taxes kept by the king personally",
+  "vd_t_king_share Description": "Share of city leaders' taxes kept by the monarch personally (the Protector in a military republic; other republics keep none)",
   "vd_t_reserve_years": "Treasury Reserve",
   "vd_t_reserve_years Description": "Years of pay kept in reserve before recruiting or spending",
   "vd_t_market": "Market Income",
