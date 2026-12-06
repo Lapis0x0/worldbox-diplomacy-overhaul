@@ -100,11 +100,11 @@ namespace DiplomacyOverhaul.Perf
     //   year                     写一行 @year <当前年份>
     //   sprites <资源目录> [关键词]  列出目录下的贴图名、所在纹理、尺寸和九宫格边距
     //   field <类型.字段> [值]     读或改任意已加载程序集里的静态字段（测其他模组用），如 field mountain_barrier.barrier_bench.mode 1
-    //   borders on|off|stats|palette   平滑边界开关；stats 打印上次清零以来每次上色的平均和最大耗时、最近一次整张重画的耗时、重算几何的块数，并清零；
+    //   borders on|off|stats|palette   平滑边界开关；stats 打印上次清零以来每次上色的平均和最大耗时、最近一次整张重画的耗时、重算几何的块数、各方换色的次数，并清零；
     //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色；sieges 列出正在被攻的城、进攻方、进度和城中心坐标；
     //                           siege <城名> <秒> 挑一个邻国宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）；
     //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）；
-    //                           lift on|off 截图时关掉悬停、外交高亮；probe <x> <y> <格数> 一行格子的显示归属、边、贴图颜色
+    //                           lift on|off 截图时关掉悬停、外交高亮；mouse <国家>|<x> <y>|off 把鼠标所在格钉在这个国家首都（或这一格）；probe <x> <y> <格数> 一行格子的显示归属、边、贴图颜色
     //   mark <文字>              原样写一行，脚本分段用
     //   执行规则（世界默认停着、出错整批中止、取消）见 Batch.cs
     public static class Dev
@@ -498,8 +498,8 @@ namespace DiplomacyOverhaul.Perf
                     if (a[1] == "stats")
                     {
                         int calls = Borders.BorderMap.Calls;
-                        Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds} layer={Zones.getMapMetaAsset()?.id} option={Zones.getMapMetaAsset()?.getZoneOptionState()} fluid={Zones.getMapMetaAsset()?.isMetaZoneOptionSelectedFluid()} owned={Borders.BorderMap.Owns(Zones.getMapMetaAsset())} edges[{Borders.BorderMap.EdgeCounts}] hover={Borders.BorderMap.HoverName} mouse={World.world.getMouseTilePosCachedFrame()?.pos} overUI={World.world.isOverUI()}");
-                        Borders.BorderMap.Calls = Borders.BorderMap.Builds = 0;
+                        Log($"@borders calls={calls} avg={(calls == 0 ? 0 : Borders.BorderMap.TotalMs / calls):F3}ms max={Borders.BorderMap.MaxMs:F2}ms whole={Borders.BorderMap.WholeMs:F2}ms shaped={Borders.BorderMap.Builds} recolored={Borders.BorderMap.Recolored} layer={Zones.getMapMetaAsset()?.id} option={Zones.getMapMetaAsset()?.getZoneOptionState()} fluid={Zones.getMapMetaAsset()?.isMetaZoneOptionSelectedFluid()} owned={Borders.BorderMap.Owns(Zones.getMapMetaAsset())} edges[{Borders.BorderMap.EdgeCounts}] hover={Borders.BorderMap.HoverName} mouse={World.world.getMouseTilePosCachedFrame()?.pos} overUI={World.world.isOverUI()}");
+                        Borders.BorderMap.Calls = Borders.BorderMap.Builds = Borders.BorderMap.Recolored = 0;
                         Borders.BorderMap.TotalMs = Borders.BorderMap.MaxMs = 0;
                     }
                     else if (a[1] == "siege")
@@ -509,6 +509,14 @@ namespace DiplomacyOverhaul.Perf
                         Batch.Wait(() => Time.realtimeSinceStartup >= siegeUntil);
                     }
                     else if (a[1] == "lift") Borders.BorderMap.NoLift = a[2] == "off";
+                    else if (a[1] == "mouse")
+                    {
+                        // mouse <国家> | mouse <x> <y> | mouse off：把鼠标所在格钉在这个国家首都（或这一格），不管真实鼠标；测悬停
+                        if (a[2] == "off") Dev_FakeMouse.Tile = null;
+                        else if (a.Length > 3) Dev_FakeMouse.Tile = World.world.GetTile(int.Parse(a[2]), int.Parse(a[3]));
+                        else Dev_FakeMouse.Tile = FindKingdom(a[2])?.capital?.getTile();
+                        Log($"  mouse={Dev_FakeMouse.Tile?.pos}");
+                    }
                     else if (a[1] == "probe")
                         foreach (string line in Borders.BorderMap.Probe(int.Parse(a[2]), int.Parse(a[3]), int.Parse(a[4]))) Log(line);
                     else if (a[1] == "annex") Log(SiegeDev.Annex(a[2], a.Length > 3 ? a[3] : null));
@@ -800,6 +808,22 @@ namespace DiplomacyOverhaul.Perf
         static bool Prepare() => Dev.Enabled;
 
         static void Prefix() => Dev.Update();
+    }
+
+    // borders mouse：鼠标所在格钉在给定的格子上，界面不挡（原版悬停、平滑边界的悬停都按它取）
+    [SafeBy("只在开发时启用，只换返回值")]
+    [HarmonyPatch]
+    static class Dev_FakeMouse
+    {
+        public static WorldTile Tile;
+
+        static bool Prepare() => Dev.Enabled;
+
+        [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.getMouseTilePosCachedFrame))]
+        static void Cached(ref WorldTile __result) { if (Tile != null) __result = Tile; }
+
+        [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.isOverUI))]
+        static void OverUI(ref bool __result) { if (Tile != null) __result = false; }
     }
 
     [SafeBy("故意抛异常，只在开发时启用")]

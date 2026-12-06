@@ -65,7 +65,7 @@ namespace DiplomacyOverhaul.Borders
         public static bool NoLift;
 
         // 开发命令 borders stats 读：每次上色的耗时、整张重画的耗时、重算几何的块数
-        public static int Builds, Calls;
+        public static int Builds, Calls, Recolored;
         public static double TotalMs, MaxMs, WholeMs;
 
         // 设置面板：弯曲幅度变了要整张重算几何；战线、省界、攻城线的开关变了整张重画
@@ -433,6 +433,31 @@ namespace DiplomacyOverhaul.Borders
         // 各方的颜色：原版颜色，经原版的选中、淡出规则（以及挂在那里的附庸配色）；变了的一方重涂它的块
         static void Recolor()
         {
+            // 原版让悬停、选中的一方描边在原色和黑色之间脉动（按 outline_animation 插值，只在这一处读）。
+            // 这里的颜色是静态调色板，浅带、墨线、省界都取自描边色：取色时把脉动定在 0，
+            // 否则这一方每次上色都变色、整片重涂，看上去整块版图在闪。悬停和外交高亮另由提亮标出
+            float pulse = _calc.outline_animation;
+            _calc.outline_animation = 0f;
+            try { RecolorMetas(); }
+            finally { _calc.outline_animation = pulse; }
+            for (int slot = 1; slot < _slots.Count; slot++)
+            {
+                int m = _slotMeta[slot];
+                if (_keyChanged[m])
+                {
+                    foreach (int id in _slotZones[slot])
+                    {
+                        MarkAround(id % _zonesX, id / _zonesX, 1, _edgeDirty);
+                        MarkAround(id % _zonesX, id / _zonesX, 1, _paintDirty);
+                    }
+                }
+                else if (_metaChanged[m])
+                    foreach (int id in _slotZones[slot]) _paintDirty.Add(id);
+            }
+        }
+
+        static void RecolorMetas()
+        {
             bool clear = _calc._cached_should_be_clear_color;
             bool cities = CityLayer;
             for (int m = 1; m < _metas.Count; m++)
@@ -494,20 +519,7 @@ namespace DiplomacyOverhaul.Borders
                 _inner[m] = inner;
                 _rim[m] = rim;
                 _metaChanged[m] = true;
-            }
-            for (int slot = 1; slot < _slots.Count; slot++)
-            {
-                int m = _slotMeta[slot];
-                if (_keyChanged[m])
-                {
-                    foreach (int id in _slotZones[slot])
-                    {
-                        MarkAround(id % _zonesX, id / _zonesX, 1, _edgeDirty);
-                        MarkAround(id % _zonesX, id / _zonesX, 1, _paintDirty);
-                    }
-                }
-                else if (_metaChanged[m])
-                    foreach (int id in _slotZones[slot]) _paintDirty.Add(id);
+                Recolored++;
             }
         }
 
