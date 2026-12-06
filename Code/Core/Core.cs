@@ -52,6 +52,7 @@ namespace DiplomacyOverhaul
             Powers.Init();
             Orders.Init();
             Visuals.Init();
+            SituationMarks.Init();
             Borders.BorderMap.Init();
             BoxCommand.Init();
             ParliamentWindow.Init();

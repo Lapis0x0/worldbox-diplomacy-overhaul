@@ -18,7 +18,7 @@ namespace DiplomacyOverhaul.Perf
     //   years <年数> [速度=x20]   让世界走这么多游戏年，每过一年打一行 @year；要让世界跑一段时间用它，别自己轮询
     //   run <秒> <速度>          让世界走这么多真实秒
     //   wait <秒>                世界停着，等这么多真实秒（等界面、动画）
-    //   camera reset | camera <x> <y> <zoom>
+    //   camera reset | camera <x> <y> <zoom> | camera <国家> [zoom]（对准首都）
     //   opt <字段名|all> <on|off>
     //   debugopt <选项> <on|off>   切换原版调试菜单的选项（DebugOption 的名字）
     //   settings [页 id]         打开模组设置窗口（如 settings vd_page_cycle）
@@ -31,6 +31,8 @@ namespace DiplomacyOverhaul.Perf
     //   probe <类型.方法> ...     detail 测量时额外计时这些方法（同名重载都算），不带参数则清空
     //   shot <名字>              截图到 bin/dev/shots/<名字>.png
     //   burst <名字> <张数> <间隔秒> [速度]   连拍（写了速度时世界走着拍）到 bin/dev/shots/<名字>_000.png……
+    //   pref <原版设置名> [on|off] 查看或改一项原版开关（如 tooltip_units、marks_plots）
+    //   record <名字> <秒数> [每秒帧数=30] | record wait   在后台录屏（后面的命令照常执行），缩到宽 1280 的 jpg 存进 bin/dev/shots/<名字>/，用 ffmpeg 合成视频；wait 等录完
     //   fav <items|units> <数量>  随机设一些收藏（走玩家切换收藏的同一个方法）
     //   hudspam <每秒条数> <秒>  往左上角事件提示里塞消息，结束时打印同时存活的条目数；不阻塞，可以接着 measure
     //   uitree <窗口 id|res:资源路径> [深度]   打印窗口或预制件的节点层级：名字、是否激活、组件、位置和尺寸、文字
@@ -346,6 +348,16 @@ namespace DiplomacyOverhaul.Perf
                     else Batch.Wait(shoot);
                     break;
                 }
+                case "pref":
+                    // pref <原版设置名> [on|off]：查看或改一项原版开关（录屏时临时关掉悬停提示之类）
+                    if (a.Length > 2) PlayerConfig.setOptionBool(a[1], a[2] == "on");
+                    Log($"  {a[1]} = {PlayerConfig.optionBoolEnabled(a[1])}");
+                    break;
+                case "record":
+                    // record <名字> <秒数> [每秒帧数]：在后台录，批处理接着往下走；record wait 等录完
+                    if (a[1] == "wait") Batch.Wait(() => RecordDev.Done);
+                    else RecordDev.Start(Path.Combine(_dir, "shots", a[1]), F(a[2]), a.Length > 3 ? F(a[3]) : 30f);
+                    break;
                 case "shot":
                     string shots = Path.Combine(_dir, "shots");
                     Directory.CreateDirectory(shots);
@@ -738,6 +750,15 @@ namespace DiplomacyOverhaul.Perf
                 return;
             }
             Vector3 pos = camera.main_camera.transform.position;
+            if (!float.TryParse(a[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
+            {
+                // camera <国家> [zoom]：对准它的首都
+                City capital = FindKingdom(a[1]).capital;
+                Vector2 at = capital.last_city_center;
+                camera.main_camera.transform.position = new Vector3(at.x, at.y, pos.z);
+                camera.forceZoom(a.Length > 2 ? F(a[2]) : 30f);
+                return;
+            }
             camera.main_camera.transform.position = new Vector3(F(a[1]), F(a[2]), pos.z);
             camera.forceZoom(F(a[3]));
         }

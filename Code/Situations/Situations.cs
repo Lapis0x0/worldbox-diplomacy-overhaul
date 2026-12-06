@@ -258,6 +258,7 @@ namespace DiplomacyOverhaul
                     return false;
                 }
                 pOpened?.Invoke(pKingdom, Initiator(pKingdom, pDef, clans));
+                SituationMarks.Pop(pKingdom, pDef.icon);
                 return true;
             }
             catch (Exception e)

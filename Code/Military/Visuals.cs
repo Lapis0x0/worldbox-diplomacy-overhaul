@@ -108,7 +108,7 @@ namespace DiplomacyOverhaul
         }
 
         // 热重载时资源已存在：Upsert 只换绘制函数，渲染用的对象保留
-        static void Register(QuantumSpriteAsset pAsset)
+        internal static void Register(QuantumSpriteAsset pAsset)
         {
             QuantumSpriteAsset asset = Core.Upsert(AssetManager.quantum_sprites, pAsset);
             // 原版每帧遍历的是缓存数组，游戏开始后新加的精灵要清掉缓存才会被画
