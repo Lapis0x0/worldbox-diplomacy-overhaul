@@ -104,7 +104,7 @@ namespace DiplomacyOverhaul.Perf
     //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色；sieges 列出正在被攻的城、进攻方、进度和城中心坐标；
     //                           siege <城名> <秒> 挑一个邻国宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）；
     //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）；
-    //                           lift on|off 截图时关掉悬停、外交高亮；mouse <国家>|<x> <y>|off 把鼠标所在格钉在这个国家首都（或这一格）；probe <x> <y> <格数> 一行格子的显示归属、边、贴图颜色
+    //                           lift on|off 截图时关掉悬停、外交高亮；mouse <国家>|<x> <y>|off 把鼠标所在格钉在这个国家首都（或这一格）；holes 并入的空洞（块数、并给哪座城、位置）；probe <x> <y> <格数> 一行格子的显示归属、边、贴图颜色
     //   mark <文字>              原样写一行，脚本分段用
     //   执行规则（世界默认停着、出错整批中止、取消）见 Batch.cs
     public static class Dev
@@ -509,6 +509,7 @@ namespace DiplomacyOverhaul.Perf
                         Batch.Wait(() => Time.realtimeSinceStartup >= siegeUntil);
                     }
                     else if (a[1] == "lift") Borders.BorderMap.NoLift = a[2] == "off";
+                    else if (a[1] == "holes") foreach (string line in Borders.BorderMap.DescribeHoles()) Log(line);
                     else if (a[1] == "mouse")
                     {
                         // mouse <国家> | mouse <x> <y> | mouse off：把鼠标所在格钉在这个国家首都（或这一格），不管真实鼠标；测悬停

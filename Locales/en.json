@@ -123,6 +123,8 @@
   "vd_tg_province_line Description": "Draw a solid line between overlords and their provinces",
   "vd_tg_front_line": "War Fronts",
   "vd_tg_front_line Description": "Borders between warring kingdoms are outlined in red",
+  "vd_tg_fill_holes": "Seamless Realms",
+  "vd_tg_fill_holes Description": "Small unclaimed pockets inside a realm are drawn as part of it",
   "vd_tg_throttle": "Throttle Redraws",
   "vd_tg_throttle Description": "Redraw borders, the stats panel and clan icons less often",
   "vd_tg_history_cap": "Event Feed Limit",

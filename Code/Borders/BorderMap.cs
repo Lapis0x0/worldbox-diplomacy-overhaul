@@ -68,11 +68,12 @@ namespace DiplomacyOverhaul.Borders
         public static int Builds, Calls, Recolored;
         public static double TotalMs, MaxMs, WholeMs;
 
-        // 设置面板：弯曲幅度变了要整张重算几何；战线、省界、攻城线的开关变了整张重画
+        // 设置面板：弯曲幅度变了要整张重算几何；战线、省界、攻城线的开关变了整张重画；版图连片的开关变了重找空洞
         public static void Init()
         {
             Tune.Warp.changed = Reset;
             Tune.FrontLine.changed = Tune.ProvinceLine.changed = Tune.SiegeLine.changed = () => _whole = true;
+            Tune.FillHoles.changed = () => _holesDirty = true;
         }
 
         // 读档、新建世界前
@@ -158,6 +159,10 @@ namespace DiplomacyOverhaul.Borders
             UpdateWars();
             UpdateSieges();
             Recolor();
+            // 空洞按颜色键判定，颜色定了才能找；并入变了的块连同周围两圈重算几何
+            FindHoles();
+            foreach (int id in _reshape) Shape(id);
+            _reshape.Clear();
             if (_whole)
             {
                 for (int id = 0; id < _zoneSlot.Length; id++)
@@ -224,6 +229,7 @@ namespace DiplomacyOverhaul.Borders
             _zoneCity = new City[zones];
             _zoneSlot = new int[zones];
             _zoneOwners = new int[zones][];
+            ResetHoles(zones);
             _tile = new ushort[pCalc.pixels.Length];
             _edge = new byte[pCalc.pixels.Length];
             _cap = new ushort[pCalc.pixels.Length];
@@ -256,6 +262,7 @@ namespace DiplomacyOverhaul.Borders
             ClearFlips();
             _hover = 0;
             _liftAt = 0f;
+            _holesDirty = true;
         }
 
         static int SlotOf(City pCity)
@@ -318,7 +325,7 @@ namespace DiplomacyOverhaul.Borders
                 if (city != null && city.isRekt()) city = null;
                 if (ReferenceEquals(city, _zoneCity[zone.id])) continue;
                 _zoneCity[zone.id] = city;
-                _zoneSlot[zone.id] = SlotOf(city);
+                SetZoneSlot(zone.id, SlotOf(city));
                 MarkAround(zone.x, zone.y, BorderGeometry.Reach, _reshape);
             }
             // 水陆：轮流核对一部分块
@@ -365,18 +372,19 @@ namespace DiplomacyOverhaul.Borders
             if (old != null)
                 foreach (int slot in old) _slotZones[slot].Remove(pZone);
 
-            // 周围两圈都是同一座城：不用投票
-            int uniform = _zoneSlot[pZone];
+            // 周围两圈都是同一座城（并入的空洞按并给的城算）：不用投票
+            int uniform = _zoneVote[pZone];
             for (int dy = -BorderGeometry.Reach; dy <= BorderGeometry.Reach && uniform >= 0; dy++)
             for (int dx = -BorderGeometry.Reach; dx <= BorderGeometry.Reach; dx++)
             {
                 int x = Mathf.Clamp(zone.x + dx, 0, _zonesX - 1), y = Mathf.Clamp(zone.y + dy, 0, _zonesY - 1);
-                if (_zoneSlot[x + y * _zonesX] == uniform) continue;
+                if (_zoneVote[x + y * _zonesX] == uniform) continue;
                 uniform = -1;
                 break;
             }
 
             _scratch.Clear();
+            bool land = false;
             foreach (WorldTile tile in zone.tiles)
             {
                 int t = tile.data.tile_id;
@@ -385,9 +393,15 @@ namespace DiplomacyOverhaul.Borders
                     _tile[t] = Water;
                     continue;
                 }
-                int slot = uniform >= 0 ? uniform : BorderGeometry.Owner(tile.x, tile.y, _zoneSlot, _zonesX, _zonesY);
+                land = true;
+                int slot = uniform >= 0 ? uniform : BorderGeometry.Owner(tile.x, tile.y, _zoneVote, _zonesX, _zonesY);
                 _tile[t] = (ushort)slot;
                 if (slot != 0 && !_scratch.Contains(slot)) _scratch.Add(slot);
+            }
+            if (land != _zoneLand[pZone])
+            {
+                _zoneLand[pZone] = land;
+                _holesDirty = true;
             }
             int[] owners = _scratch.ToArray();
             ReshapedSieges(pZone, old, owners);
@@ -422,6 +436,7 @@ namespace DiplomacyOverhaul.Borders
                     NoteFlip(slot, city, kingdom as Kingdom);
                 _slotMeta[slot] = meta;
                 _slotKingdom[slot] = kingdom;
+                _holesDirty = true;
                 foreach (int id in _slotZones[slot])
                 {
                     MarkAround(id % _zonesX, id / _zonesX, 1, _edgeDirty);
@@ -445,6 +460,7 @@ namespace DiplomacyOverhaul.Borders
                 int m = _slotMeta[slot];
                 if (_keyChanged[m])
                 {
+                    _holesDirty = true;
                     foreach (int id in _slotZones[slot])
                     {
                         MarkAround(id % _zonesX, id / _zonesX, 1, _edgeDirty);
@@ -662,8 +678,10 @@ namespace DiplomacyOverhaul.Borders
             if (city == null || zone.city == city) return null;
             TileZone best = null;
             int bestDistance = int.MaxValue;
-            for (int dy = -BorderGeometry.Reach; dy <= BorderGeometry.Reach; dy++)
-            for (int dx = -BorderGeometry.Reach; dx <= BorderGeometry.Reach; dx++)
+            // 并入的空洞（地块无主）里离城可能更远：多找几圈
+            int reach = zone.city == null ? HoleReach : BorderGeometry.Reach;
+            for (int dy = -reach; dy <= reach; dy++)
+            for (int dx = -reach; dx <= reach; dx++)
             {
                 TileZone near = _calc.getZone(zone.x + dx, zone.y + dy);
                 int distance = dx * dx + dy * dy;

@@ -123,6 +123,8 @@
   "vd_tg_province_line Description": "宗主与行省之间画实线",
   "vd_tg_front_line": "绘制战线",
   "vd_tg_front_line Description": "交战双方的边界以朱红描边",
+  "vd_tg_fill_holes": "版图连片",
+  "vd_tg_fill_holes Description": "疆域内零星的无主地并入四周的版图",
   "vd_tg_throttle": "画面刷新降频",
   "vd_tg_throttle Description": "降低国界、统计面板与氏族图标的刷新频率",
   "vd_tg_history_cap": "事件提示上限",

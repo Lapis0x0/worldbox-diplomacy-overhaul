@@ -123,6 +123,8 @@
   "vd_tg_province_line Description": "Desenha uma linha sólida entre suseranos e províncias",
   "vd_tg_front_line": "Frentes de guerra",
   "vd_tg_front_line Description": "Fronteiras entre reinos em guerra são contornadas em vermelho",
+  "vd_tg_fill_holes": "Reinos contínuos",
+  "vd_tg_fill_holes Description": "Pequenos bolsões sem dono dentro de um reino são desenhados como parte dele",
   "vd_tg_throttle": "Reduzir redesenhos",
   "vd_tg_throttle Description": "Redesenha fronteiras, painel de estatísticas e ícones de clã com menos frequência",
   "vd_tg_history_cap": "Limite do feed de eventos",

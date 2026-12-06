@@ -45,7 +45,7 @@ Open them with the settings button at the far left of the tab. The left column h
 | Situations | Mutiny crisis, power behind the throne, talk of empire, vacant throne, factional strife | How long each situation runs |
 | Army | Military overhaul (when off, armies behave as in vanilla and the army command powers are removed), plus armory, box select orders, and sea transport | Guard company size, retreat threshold, overwhelming siege ratio, weapon damage bonus by material |
 | Treasury & Works | Building effects, public works, unpaid troops | Soldier pay, king's share, treasury reserve, market, temple and barracks effects, works limits |
-| Display | Government in names, titles in past rulers, policy notices, smooth borders (when off, the square borders return), flip on capture, siege front, province borders, war fronts | Border curvature, flip duration |
+| Display | Government in names, titles in past rulers, policy notices, smooth borders (when off, the square borders return), flip on capture, siege front, province borders, war fronts, seamless realms (small unclaimed pockets of mountain or lakeshore inside a realm are drawn as part of it) | Border curvature, flip duration |
 | Performance | Optimize base game (does not change outcomes; about 20% more frames on large maps), plus throttled redraws and the event feed limit | — |
 
 All switches are on by default, and the default values are the ones given throughout this guide.
