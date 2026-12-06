@@ -16,7 +16,7 @@ namespace DiplomacyOverhaul.Perf
                     Kingdom k = Dev.FindKingdom(a[3]);
                     // 兵变要记下领头的将领，走它自己的开局（不掷骰子）；第 5 个参数 unpaid 按欠饷开局，只看禁军的队长
                     SituationDef d = Def(a[2]);
-                    Dev.Log($"@sit open {k.data.name} {(d == Mutiny.Def ? Mutiny.TryOpen(k, a.Length > 4 && a[4] == "unpaid") : Situations.Open(k, d, Parliament.Clans(k)))}");
+                    Dev.Log($"@sit open {k.data.name} {(d == Mutiny.Def ? Mutiny.TryOpen(k, a.Length > 4 && a[4] == "unpaid") : d == Strife.Def ? (d.trigger(k) || Situations.IsActive(k, d)) : Situations.Open(k, d, Parliament.Clans(k)))}");
                     Show(k);
                     break;
                 }
