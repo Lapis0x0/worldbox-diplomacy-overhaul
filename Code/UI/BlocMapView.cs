@@ -107,6 +107,12 @@ namespace DiplomacyOverhaul
             button.name = PowerId;
             Image icon = button.transform.Find("Icon")?.GetComponent<Image>();
             if (icon != null) icon.sprite = SpriteTextureLoader.getSprite(ParliamentWindow.IconPath);
+            // 氏族图层有三种显示方式，按钮底下三个小图标标出当前那种；集团图层只有开关，去掉
+            for (int i = 0; i < 3; i++)
+            {
+                Transform dot = button.transform.Find("toggle_" + i);
+                if (dot != null) UnityEngine.Object.DestroyImmediate(dot.gameObject);
+            }
             button.transform.SetParent(tab, false);
             button.transform.SetSiblingIndex(at + 1);
             UnityEngine.Object.Destroy(holder);
