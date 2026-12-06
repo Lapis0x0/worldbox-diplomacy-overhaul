@@ -1,25 +1,31 @@
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using NeoModLoader.General;
 using UnityEngine;
+using UnityEngine.UI;
 using static DiplomacyOverhaul.UiKit;
 using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 国库：从王国窗口左侧页签栏打开。上面是存金和去年的结余，中间是去年钱的流向图（左边来源汇进国库，
-    // 国王的份和收不上来的税停在中间柱的上下两头，国库的份流向右边各项开支和结余），下面是账簿
+    // 国库：王国窗口里的一个页签，和原版的村镇、名人等页签一样在窗口里直接切换内容，不另开窗口。
+    // 页签按钮照村镇页签复制，切到它时显示原版的顶部信息、照村镇复制的标题条和这里的内容：
+    // 存金和去年的结余，去年钱的流向图（左边来源汇进国库，国王的份和收不上来的税停在中间柱的上下两头，
+    // 国库的份流向右边各项开支和结余），账簿。内容放在原版的滚动区里，账簿长了跟着整页滚动
     public static class TreasuryWindow
     {
-        const string WindowId = "vd_treasury_window";
+        const string KingdomWindowId = "kingdom";
+        const string TabName = "vd_treasury_window", TitleName = "vd_treasury_title", BodyName = "vd_treasury_body";
         public const string IconPath = "ui/Icons/iconMoney";
-        public const float W = 250f, H = 330f;
-        const float X = 10f, Inner = W - 20f, Top = 26f;
-        const float SumY = Top + 24f, SumH = 24f;
+        // 放在名人页签前面，占掉家族下面的那个空位，页签栏保持原来的长度
+        const string Before = "Interesting People", Spacer = "space (1)";
+        const float Inner = 210f;
+        const float SumY = 0f, SumH = 24f;
         const float FlowY = SumY + SumH + 4f, FlowH = 150f;
         const float LogY = FlowY + FlowH + 6f, RowH = 13f;
         // 流向图里：左边短条的右边、中间柱的左右（柱宽 16，「国库」写在柱子里）、右边短条的左边（相对流向图）
-        const float LX = 56f, NL = Inner / 2f - 8f, NR = Inner / 2f + 8f, RX = Inner - 56f, BarW = 3f;
+        const float LX = 52f, NL = Inner / 2f - 8f, NR = Inner / 2f + 8f, RX = Inner - 52f, BarW = 3f;
         const float FlowTotal = 64f, FlowPad = 6f;
         const float BandAlpha = 0.5f;
 
@@ -29,57 +35,160 @@ namespace DiplomacyOverhaul
         static readonly Color TreasuryColor = Hex("#e8a634");
         static readonly Color In = Hex("#5fb8f0"), Out = Hex("#ff7a4a");
 
-        static KingdomTabWindow _shell;
         static Kingdom _kingdom;
         static RectTransform _body;
         static string _key;
 
+        // 热重载：旧版本加进王国窗口的页签、标题条和内容引用着旧代码，拆掉，王国窗口下次刷新时重建
         public static void Init()
         {
-            // 放在名人页签前面，占掉家族下面的那个空位
-            _shell = new KingdomTabWindow(WindowId, IconPath, 3, W, H, Open, Tick) { before = "Interesting People", spacer = "space (1)", titlePlate = true };
-            _shell.Init();
             _body = null;
+            _key = null;
+            KingdomWindow window = Window();
+            if (window == null) return;
+            // 国库原来是单独的窗口，热重载时把旧版本的窗口和页签栏按钮也拆掉
+            foreach (UnityEngine.UI.Button b in window.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+                if (b != null && b.name == TabName + "_button") Object.DestroyImmediate(b.gameObject);
+            if (ScrollWindow._all_windows.TryGetValue(TabName, out ScrollWindow legacy) && legacy != null)
+            {
+                if (legacy.gameObject.activeSelf) ScrollWindow.hideAllEvent(false);
+                WindowHistory.list.RemoveAll(h => h.window == legacy || h.window == null);
+                Object.Destroy(legacy.gameObject);
+                ScrollWindow._all_windows.Remove(TabName);
+            }
+            WindowMetaTabButtonsContainer container = window.tabs;
+            Transform tabs = window.transform.Find("Background/Tabs");
+            Transform old = tabs?.Find(TabName);
+            if (old != null)
+            {
+                WindowMetaTab tab = old.GetComponent<WindowMetaTab>();
+                if (tab != null && container != null)
+                {
+                    EditTabs(container, l => l.Remove(tab));
+                    if (container.isActiveTab(tab)) container.showTab("Info");
+                }
+                Object.DestroyImmediate(old.gameObject);
+                tabs.Find(Spacer)?.gameObject.SetActive(true);
+            }
+            Transform content = Content(window);
+            foreach (string name in new[] { TitleName, BodyName })
+            {
+                Transform t = content?.Find(name);
+                if (t != null) Object.DestroyImmediate(t.gameObject);
+            }
+            if (window.gameObject.activeInHierarchy) Ensure(window);
         }
 
+        static KingdomWindow Window() =>
+            ScrollWindow._all_windows.TryGetValue(KingdomWindowId, out ScrollWindow w) && w != null ? w.GetComponent<KingdomWindow>() : null;
+
+        static Transform Content(KingdomWindow pWindow) => pWindow.transform.Find("Background/Scroll View/Viewport/Content");
+
+        static List<WindowMetaTab> TabsOf(WindowMetaTabButtonsContainer pContainer) =>
+            AccessTools.Field(typeof(WindowMetaTabButtonsContainer), "_tabs").GetValue(pContainer) as List<WindowMetaTab>;
+
+        // 换一份新列表再加减：原版切页签时可能正在遍历旧列表（切页签会刷新王国窗口、走到 Ensure）
+        static void EditTabs(WindowMetaTabButtonsContainer pContainer, System.Action<List<WindowMetaTab>> pEdit)
+        {
+            List<WindowMetaTab> old = TabsOf(pContainer);
+            if (old == null) return;
+            var copy = new List<WindowMetaTab>(old);
+            pEdit(copy);
+            AccessTools.Field(typeof(WindowMetaTabButtonsContainer), "_tabs").SetValue(pContainer, copy);
+        }
+
+        // 王国窗口每次刷新概览时调用：缺什么补什么
+        public static void Ensure(KingdomWindow pWindow)
+        {
+            Transform tabs = pWindow.transform.Find("Background/Tabs");
+            Transform content = Content(pWindow);
+            WindowMetaTabButtonsContainer container = pWindow.tabs;
+            if (tabs == null || content == null || container == null || tabs.Find(TabName) != null) return;
+            Transform template = tabs.Find("Villages");
+            Transform titleTemplate = content.Find("tab_title_container_villages");
+            Transform header = pWindow.transform.Find("Background/Scroll View/Viewport/Header/header_top");
+            if (template == null || titleTemplate == null) return;
+
+            // 标题条：照村镇的复制，换字和两端的图标
+            GameObject title = Object.Instantiate(titleTemplate.gameObject, content);
+            title.name = TitleName;
+            title.SetActive(false);
+            title.transform.Find("title_tab")?.GetComponent<LocalizedText>()?.setKeyAndUpdate("vd_treasury");
+            foreach (string side in new[] { "icon_left", "icon_right" })
+            {
+                Image icon = title.transform.Find(side)?.GetComponent<Image>();
+                if (icon != null) icon.sprite = SpriteTextureLoader.getSprite(IconPath);
+            }
+
+            // 内容：自己按坐标画，高度随账簿条数变，交给滚动区的竖排布局
+            var go = new GameObject(BodyName, typeof(RectTransform));
+            _body = go.GetComponent<RectTransform>();
+            _body.SetParent(content, false);
+            _body.sizeDelta = new Vector2(Inner, LogY);
+            go.AddComponent<LayoutElement>();
+            go.AddComponent<TreasuryTicker>();
+            go.SetActive(false);
+            _key = null;
+
+            // 页签按钮：照村镇的复制，保留原版页签组件，切换内容换成上面两块
+            GameObject button = Object.Instantiate(template.gameObject, tabs);
+            button.name = TabName;
+            foreach (Component c in button.GetComponents<Component>())
+            {
+                if (c is DragOrderElement || c is UnityEngine.EventSystems.EventTrigger) Object.DestroyImmediate(c);
+            }
+            Transform anchor = tabs.Find(Before);
+            if (anchor != null) button.transform.SetSiblingIndex(anchor.GetSiblingIndex());
+            tabs.Find(Spacer)?.gameObject.SetActive(false);
+            Image iconImage = button.transform.Find("Icon")?.GetComponent<Image>();
+            if (iconImage != null) iconImage.sprite = SpriteTextureLoader.getSprite(IconPath);
+            TipButton tip = button.GetComponent<TipButton>();
+            if (tip != null)
+            {
+                tip.textOnClick = TabName;
+                tip.textOnClickDescription = TabName + "_description";
+                tip.text_description_2 = "";
+            }
+            WindowMetaTab tab = button.GetComponent<WindowMetaTab>();
+            tab.tab_elements = new List<Transform> { title.transform, _body };
+            if (header != null) tab.tab_elements.Insert(0, header);
+            tab.tab_action = new WindowMetaTabEvent();
+            tab.tab_action.AddListener(t =>
+            {
+                _key = null;
+                container.showTab(t);
+                Refresh();
+            });
+            AccessTools.Field(typeof(WindowMetaTab), "container").SetValue(tab, container);
+            EditTabs(container, l => { if (!l.Contains(tab)) l.Add(tab); });
+            AccessTools.Method(typeof(WindowMetaTabButtonsContainer), "refillTabsWithContent")?.Invoke(container, null);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)tabs);
+        }
+
+        // 开发命令用：打开王国窗口并切到国库页签
         public static void Open(Kingdom pKingdom)
         {
             if (pKingdom == null || !pKingdom.isAlive()) return;
-            _kingdom = pKingdom;
-            KingdomTabWindow.Current = pKingdom;
-            if (_shell.Create())
-            {
-                Header(_shell.root, X, Top, Inner, LM.Get("vd_treasury"), IconPath);
-                Header(_shell.root, X, LogY, Inner, LM.Get("vd_ledger"), "ui/Icons/iconBooks");
-                _body = Box(_shell.root, 0f, 0f, W, H, "vd_section_body");
-            }
-            _key = null;
-            _shell.Show(pKingdom);
-            Refresh();
+            SelectedMetas.selected_kingdom = pKingdom;
+            ScrollWindow.showWindow(KingdomWindowId);
+            KingdomWindow window = Window();
+            if (window == null) return;
+            Ensure(window);
+            window.tabs.showTab(TabName);
         }
 
-        static void Tick()
+        // 存金、去年的账、账簿变了才重建（切到这个页签时和之后每半秒查一次）
+        internal static void Refresh()
         {
-            if (!_shell.IsOpen) return;
-            if (_kingdom == null || !_kingdom.isAlive())
-            {
-                _shell.window.clickHide();
-                return;
-            }
-            _shell.Fit();
-            Refresh();
-        }
-
-        // 存金、去年的账、账簿变了才重建
-        static void Refresh()
-        {
-            if (_shell.root == null || _kingdom == null) return;
+            Kingdom k = SelectedMetas.selected_kingdom;
+            if (_body == null || !_body.gameObject.activeInHierarchy || k == null || !k.isAlive()) return;
+            _kingdom = k;
             var sb = new System.Text.StringBuilder();
-            sb.Append(_kingdom.id).Append('|').Append(Treasury.Get(_kingdom)).Append('|').Append(Ledger.HasLastYear(_kingdom)).Append('|').Append(Government.IsRepublic(_kingdom));
-            foreach (Ledger.Flow f in System.Enum.GetValues(typeof(Ledger.Flow))) sb.Append(',').Append(Ledger.LastYear(_kingdom, f));
-            foreach (City c in _kingdom.getCities()) sb.Append(';').Append(c.id).Append(':').Append(Ledger.LastYear(c));
-            _kingdom.data.get("vd_ledger_log", out string log, "");
-            sb.Append('|').Append(log.Length > 0 ? log.Substring(0, Mathf.Min(log.Length, 40)) : "");
+            sb.Append(k.id).Append('|').Append(Treasury.Get(k)).Append('|').Append(Ledger.HasLastYear(k)).Append('|').Append(Government.IsRepublic(k));
+            foreach (Ledger.Flow f in System.Enum.GetValues(typeof(Ledger.Flow))) sb.Append(',').Append(Ledger.LastYear(k, f));
+            foreach (City c in k.getCities()) sb.Append(';').Append(c.id).Append(':').Append(Ledger.LastYear(c));
+            k.data.get("vd_ledger_log", out string log, "");
+            sb.Append('|').Append(log);
             string key = sb.ToString();
             if (key == _key) return;
             _key = key;
@@ -90,6 +199,7 @@ namespace DiplomacyOverhaul
                 Object.Destroy(child);
             }
             Build();
+            LayoutRebuilder.MarkLayoutForRebuild((RectTransform)_body.parent);
         }
 
         // 流向图的一股
@@ -105,7 +215,7 @@ namespace DiplomacyOverhaul
         {
             Account a = Account.Of(_kingdom);
 
-            RectTransform sum = Sliced(_body, "ui/special/windowInnerSlicedRound", X, SumY, Inner, SumH);
+            RectTransform sum = Sliced(_body, "ui/special/windowInnerSlicedRound", 0f, SumY, Inner, SumH);
             Text(sum, LM.Get("vd_treasury_balance"), 8f, 0f, 60f, SumH, 7, Muted, TextAnchor.MiddleLeft);
             Text(sum, Treasury.Get(_kingdom).ToString(), 8f + Measure(LM.Get("vd_treasury_balance"), 7) + 5f, 0f, 60f, SumH, 11, Gold, TextAnchor.MiddleLeft);
             if (a != null)
@@ -115,11 +225,12 @@ namespace DiplomacyOverhaul
                 Text(sum, LM.Get("vd_treasury_last_year"), Inner - 8f - Measure(net, 9) - 4f - 40f, 0f, 40f, SumH, 7, Muted, TextAnchor.MiddleRight);
             }
 
-            RectTransform flow = Sliced(_body, "ui/special/windowInnerSlicedRound", X, FlowY, Inner, FlowH);
+            RectTransform flow = Sliced(_body, "ui/special/windowInnerSlicedRound", 0f, FlowY, Inner, FlowH);
             if (a == null || a.InTotal == 0)
                 Text(flow, LM.Get(a == null ? "vd_treasury_no_record" : "vd_treasury_idle"), 0f, 0f, Inner, FlowH, 7, Muted, TextAnchor.MiddleCenter);
             else Flow(flow, a);
 
+            Header(_body, 0f, LogY, Inner, LM.Get("vd_ledger"), "ui/Icons/iconBooks");
             Ledgerbook();
         }
 
@@ -194,26 +305,29 @@ namespace DiplomacyOverhaul
         static void Ledgerbook()
         {
             List<Ledger.Entry> entries = Ledger.Entries(_kingdom);
-            float y = LogY + 22f, h = H - 10f - y;
+            float ry = LogY + 24f;
             if (entries.Count == 0)
             {
-                Text(_body, LM.Get("vd_ledger_empty"), X, y, Inner, RowH, 7, Muted, TextAnchor.MiddleCenter);
-                return;
+                Text(_body, LM.Get("vd_ledger_empty"), 0f, ry, Inner, RowH, 7, Muted, TextAnchor.MiddleCenter);
+                ry += RowH;
             }
-            RectTransform content = Scroll(_body, "scroll_ledger", X, y, Inner, h, entries.Count * RowH);
-            float ry = 0f;
             foreach (Ledger.Entry e in entries)
             {
                 string name = LocalizedTextManager.stringExists(e.name) ? LM.Get(e.name) : e.name;
                 string text = LM.Get(e.key).Replace("$name$", name);
                 string year = LM.Get("vd_ledger_year").Replace("$year$", e.year.ToString());
                 float amountW = e.amount != 0 ? 26f : 0f;
-                Text(content, year, 4f, ry, 34f, RowH, 6, Muted, TextAnchor.MiddleLeft);
-                Text(content, Fit(text, 6, Inner - 44f - amountW), 40f, ry, Inner - 44f - amountW, RowH, 6, Ink, TextAnchor.MiddleLeft);
-                if (e.amount != 0) Text(content, Signed(e.amount), Inner - 4f - amountW, ry, amountW, RowH, 6, e.amount > 0 ? In : Out, TextAnchor.MiddleRight);
-                Rect(content, 2f, ry + RowH - 1f, Inner - 4f, 1f, Line);
+                Text(_body, year, 4f, ry, 34f, RowH, 6, Muted, TextAnchor.MiddleLeft);
+                Text(_body, Fit(text, 6, Inner - 44f - amountW), 40f, ry, Inner - 44f - amountW, RowH, 6, Ink, TextAnchor.MiddleLeft);
+                if (e.amount != 0) Text(_body, Signed(e.amount), Inner - 4f - amountW, ry, amountW, RowH, 6, e.amount > 0 ? In : Out, TextAnchor.MiddleRight);
+                Rect(_body, 2f, ry + RowH - 1f, Inner - 4f, 1f, Line);
                 ry += RowH;
             }
+            float h = ry + 4f;
+            _body.sizeDelta = new Vector2(Inner, h);
+            LayoutElement le = _body.GetComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = Inner;
+            le.preferredHeight = le.minHeight = h;
         }
 
         static string Signed(int pValue) => pValue >= 0 ? "+" + pValue : "−" + (-pValue);
@@ -273,6 +387,25 @@ namespace DiplomacyOverhaul
             {
                 if (pAmount > 0) pList.Add(new Stream { name = pName, amount = pAmount, color = pColor });
             }
+        }
+    }
+
+    // 国库页签显示着时每半秒查一次内容有没有变化
+    public class TreasuryTicker : MonoBehaviour
+    {
+        float _timer;
+
+        // 切进来时马上查一次
+        void OnEnable() => _timer = 0f;
+
+        void Update()
+        {
+            _timer -= Time.unscaledDeltaTime;
+            if (_timer > 0f) return;
+            _timer = 0.5f;
+            if (!Safety.On(Sys.Interface)) return;
+            try { TreasuryWindow.Refresh(); }
+            catch (System.Exception e) { Safety.Fail(Sys.Interface, "国库页签刷新", e); }
         }
     }
 }

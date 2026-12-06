@@ -38,6 +38,18 @@ namespace DiplomacyOverhaul
             row.name = RowName;
             row.transform.SetSiblingIndex(anchor.GetSiblingIndex() + 1);
             row.transform.Find("Title Diplomacy")?.GetComponent<LocalizedText>()?.setKeyAndUpdate("vd_row_vassals");
+            // 归到概览页签，切到别的页签时跟着藏起来；不在概览时先藏着
+            WindowMetaTabButtonsContainer tabs = pWindow.tabs;
+            WindowMetaTab info = tabs != null ? pWindow.transform.Find("Background/Tabs/Info")?.GetComponent<WindowMetaTab>() : null;
+            if (info != null)
+            {
+                // 换一份新列表：这里常在原版切页签、正遍历概览的内容列表时被调用
+                var elements = new List<Transform>(info.tab_elements);
+                elements.RemoveAll(t => t == null);
+                elements.Add(row.transform);
+                info.tab_elements = elements;
+                if (!tabs.isActiveTab(info)) row.SetActive(false);
+            }
             Transform war = row.transform.FindRecursive("RelationsWar");
             Transform box = row.transform.FindRecursive("Relations");
             if (box == null) return;

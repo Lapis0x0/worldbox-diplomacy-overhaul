@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 从王国窗口左侧页签栏打开的单独窗口（议会、选举与任命）：页签栏里的按钮、窗口外框、
+    // 从王国窗口左侧页签栏打开的单独窗口（议会、选举与任命、局势）：页签栏里的按钮、窗口外框、
     // 复制过来的页签栏、按屏幕缩放。内容由各窗口自己拼在 root 下
     public class KingdomTabWindow
     {
@@ -26,8 +26,6 @@ namespace DiplomacyOverhaul
         public Func<bool> enabled = () => true;
         // 按钮插在原版哪个页签前面（不设时按 pIndex 排），显示时藏起原版的哪个空位，让页签栏保持原来的长度
         public string before, spacer;
-        // 标题照王国窗口放进顶边凹口里的暗色名牌（国库页用）；不设时标题照旧贴着顶边
-        public bool titlePlate;
 
         public ScrollWindow window;
         public RectTransform root;
@@ -158,8 +156,7 @@ namespace DiplomacyOverhaul
             bgImage.type = Image.Type.Sliced;
             Transform close = window.transform.Find("CloseBackground");
             if (close != null) close.localPosition = new Vector3(W / 2f - CloseInset.x, H / 2f - CloseInset.y);
-            if (titlePlate) TitlePlate(background);
-            else window.titleText.transform.localPosition = new Vector3(0f, H / 2f - 2f);
+            window.titleText.transform.localPosition = new Vector3(0f, H / 2f - 2f);
 
             var go = new GameObject(id + "_root", typeof(RectTransform));
             root = go.GetComponent<RectTransform>();
@@ -172,43 +169,8 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 关闭按钮离顶边、右边的距离和王国窗口一样。titlePlate 时标题放进顶边凹口里的暗色名牌（原版的改名框），
-        // 名牌的底图和字的样式从王国窗口的改名框上取
+        // 关闭按钮离顶边、右边的距离和王国窗口一样
         static readonly Vector2 CloseInset = new Vector2(15.8f, 7.5f);
-        const float TitleDrop = 13f;
-
-        void TitlePlate(Transform pBackground)
-        {
-            Text title = window.titleText;
-            title.transform.localPosition = new Vector3(0f, H / 2f - TitleDrop);
-            KingdomWindow kingdom = KingdomTabs();
-            Transform plate = kingdom != null ? kingdom.transform.Find("Background/NameInputElement") : null;
-            if (plate == null) return;
-            Image src = plate.GetComponent<Image>();
-            var go = new GameObject("vd_title_plate", typeof(RectTransform));
-            var rt = go.GetComponent<RectTransform>();
-            rt.SetParent(pBackground, false);
-            rt.sizeDelta = ((RectTransform)plate).sizeDelta;
-            rt.localPosition = title.transform.localPosition;
-            Image img = go.AddComponent<Image>();
-            img.sprite = src.sprite;
-            img.type = src.type;
-            img.color = src.color;
-            img.raycastTarget = false;
-            // 名牌垫在标题下面
-            go.transform.SetSiblingIndex(title.transform.GetSiblingIndex());
-            Text field = plate.Find("InputField")?.GetComponent<Text>();
-            if (field == null) return;
-            title.font = field.font;
-            title.fontSize = field.fontSize;
-            title.color = field.color;
-            title.alignment = field.alignment;
-            Outline outline = field.GetComponent<Outline>();
-            if (outline == null) return;
-            Outline mine = title.GetComponent<Outline>() ?? title.gameObject.AddComponent<Outline>();
-            mine.effectColor = outline.effectColor;
-            mine.effectDistance = outline.effectDistance;
-        }
 
         public void Show(Kingdom pKingdom)
         {

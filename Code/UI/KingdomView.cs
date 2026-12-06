@@ -71,6 +71,7 @@ namespace DiplomacyOverhaul
                 UpdateTitle(__instance, k);
                 UpdateRulerButton(__instance, k);
                 KingdomTabWindow.EnsureButtons(__instance);
+                TreasuryWindow.Ensure(__instance);
 
                 Kingdom lord = Vassals.GetOverlord(k);
                 if (lord != null)

@@ -170,11 +170,11 @@
 
 ## 国库页
 
-王国窗口页签栏里名人页签前面的单独窗口（占掉家族下面的空位），竖排：
+王国窗口里的一个页签（排在名人页签前面，占掉家族下面的空位），和原版的村镇、名人页签一样在窗口里直接切换内容，不另开窗口。切到它时顶部照常是王国的六格信息，下面是照村镇复制的「国库」标题条，再往下竖排：
 
 - 存金和去年国库的结余（去年进国库的减去国库花出去的，不含国王的份）。
 - 流向图：左边上缴最多的 3 座城单独列（只多一座时全列），其余合成一股，再加附庸贡赋、赔款；中间是一根 16 宽的柱子，从上到下是统治者（君主或护国公）的份、国库、损耗（行政效率低时收不上来的税），段与段之间一道暗线；领袖的称呼写在柱子上方，「损耗」写在下方，都不写金额，「国库」写在国库那一段的正中（写不下时转 90° 竖着写）；右边是禁军军饷、军械、营建、密谋、交给宗主的贡赋、战败赔款。结余补成右边的「存入国库」，亏空补成左边的「动用存金」，两侧总量相等。两侧各股的短条在整个高度上均匀排开，带子半透明，在中间条上紧挨着。还没结过账时显示「国库的账年底才结」。
-- 账簿：可滚动。
+- 账簿：全部列出，跟着整页滚动。
 
 ## 实现
 
@@ -186,7 +186,7 @@
 | `Buildings.cs` | 建筑增幅的挂点、效果倍数、营建放宽的数量上限 |
 | `Works.cs` | 营建：需要程度、挑项目、开工；家族立场用的缓存 |
 | `Ledger.cs` | 账本：按类别记年账、结账，账簿 |
-| `TreasuryWindow.cs`、`SankeyGraphic.cs` | 国库页、流向图的带子 |
+| `TreasuryWindow.cs`、`SankeyGraphic.cs` | 国库页签（页签按钮照村镇复制，保留原版页签组件，挂进王国窗口的页签列表）、流向图的带子 |
 
 数据：国库存在 `kingdom.data` 的 `vd_treasury`；账本存在 `kingdom.data` 的 `vd_ledger_<类别序号>`（今年）、`vd_ledger_last_<类别序号>`（去年）、`vd_ledger_closed`（结过账）、`vd_ledger_log`（账簿，一行一条：年份、语言 key、名字、金额，用制表符隔开），各城的上缴存在 `city.data` 的 `vd_ledger_tax`、`vd_ledger_tax_last`；地方兵的积欠和涣散程度存在 `city.data` 的 `vd_arrears`、`vd_disarray`，禁军的存在 `kingdom.data` 的 `vd_guard_arrears`、`vd_guard_disarray`。营建：`city.data` 的 `vd_works_<market|temple|barracks|tower|statue|windmill>`（放宽了几座）、`vd_works_<类型>_blocked`（找不到地方开工的年份）、`vd_works_need`、`vd_works_front`；`kingdom.data` 的 `vd_works_city` / `vd_works_type` / `vd_works_since`（定下的项目）、`vd_works_need_total`、`vd_works_seats_total`、`vd_works_front_share`。
 
