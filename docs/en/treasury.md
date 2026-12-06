@@ -31,7 +31,7 @@ Administrative efficiency measures how well the government's orders reach the pr
 - **Above 50**: The city limit rises by one for every 8 points, up to +6, so the kingdom can rule more cities directly, grants fewer appanages and conquered cities, and takes provinces back more often. Arms and public works paid for by the treasury cost less, down to ×0.8 at 100.
 - **Mandate**: Efficiency counts toward the dynastic cycle's governance, so efficient dynasties age more slowly.
 
-The kingdom window and kingdom tooltip show administrative efficiency and its level in the line above the treasury. Hovering over that line in the kingdom window shows what the level means, where the value comes from, and its current effects.
+The kingdom window and kingdom tooltip show the administrative efficiency level in the line above the treasury. Hovering over that line in the kingdom window shows what the level means, where the value comes from, the exact value, and its current effects.
 
 ## Paying the Troops
 
@@ -84,7 +84,7 @@ When public works are built in a city held by a clan (the capital excepted), tha
 The treasury page is in the kingdom window's tab bar, above the Interesting People tab.
 
 - **Gold**: The treasury's current gold, and last year's surplus.
-- **Flow chart**: Where last year's gold came from and went. Sources are the top-paying cities, the other cities, vassal tribute, and reparations. The top of the middle bar shows taxes lost to low administrative efficiency and the king's (or consul's) share; the rest goes into the treasury. Uses are Guard pay, arms, public works, plots, tribute to an overlord, and reparations paid. The wider the band, the more gold.
+- **Flow chart**: Where last year's gold came from and went. Sources are the top-paying cities, the other cities, vassal tribute, and reparations. The middle column shows, from top to bottom, the king's (or consul's) share, the treasury, and taxes lost to low administrative efficiency. Uses are Guard pay, arms, public works, plots, tribute to an overlord, and reparations paid. The wider the band, the more gold.
 - **Ledger**: The treasury's major events: reparations, plots, the Guard going unpaid and being paid again, tax policy changes, vassals joining or leaving, and public works.
 
 The books close once a year, so a new world or a newly installed mod shows last year's flows only after the first year ends.

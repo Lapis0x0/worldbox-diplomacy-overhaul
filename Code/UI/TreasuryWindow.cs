@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 namespace DiplomacyOverhaul
 {
     // 国库：从王国窗口左侧页签栏打开。上面是存金和去年的结余，中间是去年钱的流向图（左边来源汇进国库，
-    // 收不上来的税和国王的份停在中间条的上段，国库的份流向右边各项开支和结余），下面是账簿
+    // 国王的份和收不上来的税停在中间柱的上下两头，国库的份流向右边各项开支和结余），下面是账簿
     public static class TreasuryWindow
     {
         const string WindowId = "vd_treasury_window";
@@ -18,13 +18,14 @@ namespace DiplomacyOverhaul
         const float SumY = Top + 24f, SumH = 24f;
         const float FlowY = SumY + SumH + 4f, FlowH = 150f;
         const float LogY = FlowY + FlowH + 6f, RowH = 13f;
-        // 流向图里：左边短条的右边、中间条的左右、右边短条的左边（相对流向图）
-        const float LX = 56f, NL = Inner / 2f - 2f, NR = Inner / 2f + 2f, RX = Inner - 56f, BarW = 3f;
+        // 流向图里：左边短条的右边、中间柱的左右（柱宽 16，「国库」写在柱子里）、右边短条的左边（相对流向图）
+        const float LX = 56f, NL = Inner / 2f - 8f, NR = Inner / 2f + 8f, RX = Inner - 56f, BarW = 3f;
         const float FlowTotal = 64f, FlowPad = 6f;
         const float BandAlpha = 0.5f;
 
         static readonly Color KingColor = Hex("#f5d08a");
         static readonly Color LostColor = Hex("#8a8578");
+        static readonly Color InColumn = Hex("#fff6dc");
         static readonly Color TreasuryColor = Hex("#e8a634");
         static readonly Color In = Hex("#5fb8f0"), Out = Hex("#ff7a4a");
 
@@ -134,25 +135,36 @@ namespace DiplomacyOverhaul
             var bands = new List<SankeyGraphic.Band>();
 
             Side(pParent, bands, pAccount.Incoming, scale, ny, false);
-            Side(pParent, bands, pAccount.Outgoing, scale, ny + lostH + kingH, true);
+            Side(pParent, bands, pAccount.Outgoing, scale, ny + kingH, true);
             graphic.SetBands(bands);
 
-            // 中间条：从上到下是收不上来的税、领袖（国王、执政等）的份、国库，连成一根。前两段都是拿走就没了，
-            // 名字摞在条的上方，离条近的一行对应最上面一段
-            float labelY = ny - 10f;
-            if (lostH > 0.5f)
-            {
-                Rect(pParent, NL, ny, NR - NL, lostH, LostColor);
-                Text(pParent, LM.Get("vd_treasury_lost") + " −" + pAccount.Lost, NL - 40f, labelY, NR - NL + 80f, 9f, 6, Color.Lerp(LostColor, Color.white, 0.35f), TextAnchor.MiddleCenter);
-                labelY -= 9f;
-            }
+            // 中间柱：从上到下是领袖（国王、执政等）的份、国库、收不上来的税。领袖的称呼写在柱子上方，「损耗」写在下方，
+            // 都不写金额；「国库」写在国库那一段的正中，写不下时转 90° 竖着写。段与段之间一道暗线
+            float colW = NR - NL, treH = nodeH - kingH - lostH, treY = ny + kingH;
             if (kingH > 0.5f)
             {
-                Rect(pParent, NL, ny + lostH, NR - NL, kingH, KingColor);
-                Text(pParent, Government.RulerTitle(_kingdom), NL - 30f, labelY, NR - NL + 60f, 9f, 6, KingColor, TextAnchor.MiddleCenter);
+                Rect(pParent, NL, ny, colW, kingH, KingColor);
+                Text(pParent, Government.RulerTitle(_kingdom), NL - 30f, ny - 10f, colW + 60f, 9f, 6, KingColor, TextAnchor.MiddleCenter);
             }
-            Rect(pParent, NL, ny + lostH + kingH, NR - NL, nodeH - lostH - kingH, TreasuryColor);
-            Text(pParent, LM.Get("vd_treasury"), NL - 30f, ny + nodeH + 1f, NR - NL + 60f, 9f, 6, TreasuryColor, TextAnchor.MiddleCenter);
+            Rect(pParent, NL, treY, colW, treH, TreasuryColor);
+            if (kingH > 0.5f) Rect(pParent, NL, treY, colW, 1f, Edge);
+            if (lostH > 0.5f)
+            {
+                Rect(pParent, NL, treY + treH, colW, lostH, LostColor);
+                Rect(pParent, NL, treY + treH, colW, 1f, Edge);
+                Text(pParent, LM.Get("vd_treasury_lost"), NL - 30f, ny + nodeH + 1f, colW + 60f, 9f, 6, Color.Lerp(LostColor, Color.white, 0.35f), TextAnchor.MiddleCenter);
+            }
+            string name = LM.Get("vd_treasury");
+            float cy = treY + treH / 2f;
+            if (Measure(name, 6) <= colW - 2f)
+                Text(pParent, name, NL, cy - 4.5f, colW, 9f, 6, InColumn, TextAnchor.MiddleCenter);
+            else if (treH >= Measure(name, 6) + 2f)
+            {
+                RectTransform t = Text(pParent, name, NL, treY, treH, colW, 6, InColumn, TextAnchor.MiddleCenter);
+                t.pivot = new Vector2(0.5f, 0.5f);
+                t.anchoredPosition = new Vector2(NL + colW / 2f, -cy);
+                t.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
         }
 
         // 一侧的各股：两头的短条在整个高度上均匀排开，带子从各处弯到中间条上，在中间条上紧挨着

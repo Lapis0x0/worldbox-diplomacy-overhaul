@@ -63,10 +63,8 @@ namespace DiplomacyOverhaul
 
         public static float Governance(Kingdom pKingdom) => (Value(pKingdom) - Neutral) * GovWeight;
 
-        // 王国窗口、王国提示里的值：「平稳（57）」
-        public static string Text(Kingdom pKingdom) => Text(Value(pKingdom));
-
-        static string Text(float pValue) => LM.Get("vd_eff_value").Replace("$tier$", LM.Get(TierKey(pValue))).Replace("$value$", Mathf.RoundToInt(pValue).ToString());
+        // 王国窗口、王国提示里只写档位，具体数值在悬停提示里
+        public static string Text(Kingdom pKingdom) => LM.Get(TierKey(Value(pKingdom)));
 
         // 悬停提示：档位的说明，各项来源，眼下的影响
         static void ShowTip(Tooltip pTooltip, string pType, TooltipData pData)
@@ -74,12 +72,14 @@ namespace DiplomacyOverhaul
             Kingdom k = pData?.kingdom;
             if (k == null || !k.isAlive()) return;
             float v = Value(k);
-            pTooltip.name.text = LM.Get("vd_eff") + "  " + Text(v);
+            // 照原版王国提示的标题：名字一行，下面一行小字是档位，按档位上色
+            pTooltip.name.text = Toolbox.coloredText(LM.Get("vd_eff"), "#F3961F") + "\n<size=7>" + Toolbox.coloredText(LM.Get(TierKey(v)), TierColor(v)) + "</size>";
             pTooltip.setDescription(LM.Get(TierKey(v) + "_info"));
 
             pTooltip.addLineText("vd_eff_base", Mathf.RoundToInt(Neutral).ToString());
             Source(pTooltip, k, Policies.Office, Office(k));
             Source(pTooltip, k, Policies.Territory, Territory(k));
+            pTooltip.addLineText("vd_eff_total", Mathf.RoundToInt(v).ToString(), TierColor(v));
 
             int cities = CityBonus(k);
             float loss = Loss(k), cost = CostFactor(k) - 1f;
