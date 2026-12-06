@@ -122,7 +122,7 @@ namespace DiplomacyOverhaul
         static readonly SituationPressure DecayRow = new SituationPressure { id = "vd_mandate_decay" }, ScarRow = new SituationPressure { id = "vd_mandate_scar" },
             CitiesRow = new SituationPressure { id = "vd_mandate_cities" }, RulerRow = new SituationPressure { id = "vd_mandate_ruler" },
             VassalsRow = new SituationPressure { id = "vd_mandate_vassals" }, PeopleRow = new SituationPressure { id = "vd_mandate_people" },
-            SmallLordRow = new SituationPressure { id = "vd_mandate_small_lord" };
+            SmallLordRow = new SituationPressure { id = "vd_mandate_small_lord" }, AdminRow = new SituationPressure { id = "vd_mandate_admin" };
 
         // 和普通局势同形的明细（窗口、开发命令用）：大势是应得天命的组成，候选是衰落期另加的应得天命，
         // total 是天命这一年的变化（Cycle.Change，和每年结算同一个公式），往大叛乱走为负
@@ -138,6 +138,7 @@ namespace DiplomacyOverhaul
             t.pressures.Add((VassalsRow, g.Vassals));
             t.pressures.Add((PeopleRow, g.People));
             t.pressures.Add((SmallLordRow, g.SmallLord));
+            t.pressures.Add((AdminRow, g.Admin));
             float picks = Picks(pKingdom, t);
             t.total = Cycle.Change(pKingdom, g, Situations.Available(Def) ? picks : 0f);
             return t;

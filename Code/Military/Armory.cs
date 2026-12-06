@@ -135,7 +135,8 @@ namespace DiplomacyOverhaul
             int domestic = Mathf.Min(pTier.amount, Stock(pArsenal.Stores, pTier.resource));
             int rest = pTier.amount - domestic;
             if (rest > 0 && pTier.import == 0) return -1;
-            return domestic * pArsenal.DomesticPrice(pTier) + rest * pTier.import + Mathf.CeilToInt(pTier.value / 10f);
+            int cost = domestic * pArsenal.DomesticPrice(pTier) + rest * pTier.import + Mathf.CeilToInt(pTier.value / 10f);
+            return pArsenal.city != null ? cost : Efficiency.Price(pArsenal.kingdom, cost);
         }
 
         // 一件装备按商队价算的价钱（秘银、精金按官价），修理费照这个算
@@ -348,6 +349,7 @@ namespace DiplomacyOverhaul
         {
             float spent = 0f;
             bool broke = false;
+            float factor = pArsenal.city != null ? 1f : Efficiency.CostFactor(pArsenal.kingdom);
             foreach (Actor a in pArsenal.members)
             {
                 bool repaired = false;
@@ -357,7 +359,7 @@ namespace DiplomacyOverhaul
                     if (item == null || !item.data.hasFlag(pArsenal.Flag) || !item.needRepair()) continue;
                     int t = System.Array.FindIndex(Tiers, x => x.material == item.getAsset().material);
                     if (t < 0) continue;
-                    float fee = ListPrice(Tiers[t]) * RepairShare * (1f - item.getDurabilityCurrent() / (float)item.getDurabilityMax());
+                    float fee = ListPrice(Tiers[t]) * factor * RepairShare * (1f - item.getDurabilityCurrent() / (float)item.getDurabilityMax());
                     broke = spent + fee > pBudget;
                     if (broke) break;
                     spent += fee;

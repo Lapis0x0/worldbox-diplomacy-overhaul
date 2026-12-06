@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 namespace DiplomacyOverhaul
 {
     // 国库：从王国窗口左侧页签栏打开。上面是存金和去年的结余，中间是去年钱的流向图（左边来源汇进国库，
-    // 国王的份停在中间条的上段，国库的份流向右边各项开支和结余），下面是账簿
+    // 收不上来的税和国王的份停在中间条的上段，国库的份流向右边各项开支和结余），下面是账簿
     public static class TreasuryWindow
     {
         const string WindowId = "vd_treasury_window";
@@ -24,6 +24,7 @@ namespace DiplomacyOverhaul
         const float BandAlpha = 0.5f;
 
         static readonly Color KingColor = Hex("#f5d08a");
+        static readonly Color LostColor = Hex("#8a8578");
         static readonly Color TreasuryColor = Hex("#e8a634");
         static readonly Color In = Hex("#5fb8f0"), Out = Hex("#ff7a4a");
 
@@ -125,7 +126,7 @@ namespace DiplomacyOverhaul
         {
             float scale = FlowTotal / pAccount.InTotal;
             float nodeH = pAccount.InTotal * scale, ny = (FlowH - nodeH) / 2f;
-            float kingH = pAccount.King * scale;
+            float kingH = pAccount.King * scale, lostH = pAccount.Lost * scale;
 
             RectTransform canvas = Box(pParent, 0f, 0f, Inner, FlowH, "sankey");
             var graphic = canvas.gameObject.AddComponent<SankeyGraphic>();
@@ -133,16 +134,24 @@ namespace DiplomacyOverhaul
             var bands = new List<SankeyGraphic.Band>();
 
             Side(pParent, bands, pAccount.Incoming, scale, ny, false);
-            Side(pParent, bands, pAccount.Outgoing, scale, ny + kingH, true);
+            Side(pParent, bands, pAccount.Outgoing, scale, ny + lostH + kingH, true);
             graphic.SetBands(bands);
 
-            // 中间条：上段是领袖（国王、执政等）的份，下段国库，连成一根
+            // 中间条：从上到下是收不上来的税、领袖（国王、执政等）的份、国库，连成一根。前两段都是拿走就没了，
+            // 名字摞在条的上方，离条近的一行对应最上面一段
+            float labelY = ny - 10f;
+            if (lostH > 0.5f)
+            {
+                Rect(pParent, NL, ny, NR - NL, lostH, LostColor);
+                Text(pParent, LM.Get("vd_treasury_lost") + " −" + pAccount.Lost, NL - 40f, labelY, NR - NL + 80f, 9f, 6, Color.Lerp(LostColor, Color.white, 0.35f), TextAnchor.MiddleCenter);
+                labelY -= 9f;
+            }
             if (kingH > 0.5f)
             {
-                Rect(pParent, NL, ny, NR - NL, kingH, KingColor);
-                Text(pParent, Government.RulerTitle(_kingdom), NL - 30f, ny - 10f, NR - NL + 60f, 9f, 6, KingColor, TextAnchor.MiddleCenter);
+                Rect(pParent, NL, ny + lostH, NR - NL, kingH, KingColor);
+                Text(pParent, Government.RulerTitle(_kingdom), NL - 30f, labelY, NR - NL + 60f, 9f, 6, KingColor, TextAnchor.MiddleCenter);
             }
-            Rect(pParent, NL, ny + kingH, NR - NL, nodeH - kingH, TreasuryColor);
+            Rect(pParent, NL, ny + lostH + kingH, NR - NL, nodeH - lostH - kingH, TreasuryColor);
             Text(pParent, LM.Get("vd_treasury"), NL - 30f, ny + nodeH + 1f, NR - NL + 60f, 9f, 6, TreasuryColor, TextAnchor.MiddleCenter);
         }
 
@@ -202,7 +211,7 @@ namespace DiplomacyOverhaul
         {
             public readonly List<Stream> Incoming = new List<Stream>();
             public readonly List<Stream> Outgoing = new List<Stream>();
-            public int King, InTotal, Surplus;
+            public int King, Lost, InTotal, Surplus;
 
             static readonly Color CityMain = Hex("#e8a634"), CityRest = Hex("#c98a2a");
             static readonly Color Tribute = Hex("#3b8fd0"), Reparations = Hex("#4fa44a"), Drawdown = Hex("#8a8f7d");
@@ -231,7 +240,8 @@ namespace DiplomacyOverhaul
                 a.Add(a.Incoming, LM.Get("vd_treasury_tribute"), Ledger.LastYear(pKingdom, Ledger.Flow.Tribute), Tribute);
                 a.Add(a.Incoming, LM.Get("vd_treasury_reparations"), Ledger.LastYear(pKingdom, Ledger.Flow.Reparations), Reparations);
 
-                a.King = Mathf.Min(Ledger.LastYear(pKingdom, Ledger.Flow.King), tax);
+                a.Lost = Mathf.Min(Ledger.LastYear(pKingdom, Ledger.Flow.Lost), tax);
+                a.King = Mathf.Min(Ledger.LastYear(pKingdom, Ledger.Flow.King), tax - a.Lost);
                 a.Add(a.Outgoing, LM.Get("vd_treasury_guard"), Ledger.LastYear(pKingdom, Ledger.Flow.Guard), Guard);
                 a.Add(a.Outgoing, LM.Get("vd_treasury_arms"), Ledger.LastYear(pKingdom, Ledger.Flow.Arms), Arms);
                 a.Add(a.Outgoing, LM.Get("vd_treasury_works"), Ledger.LastYear(pKingdom, Ledger.Flow.Works), Works);
@@ -240,7 +250,7 @@ namespace DiplomacyOverhaul
                 a.Add(a.Outgoing, LM.Get("vd_treasury_reparations_paid"), Ledger.LastYear(pKingdom, Ledger.Flow.ReparationsPaid), ReparationsPaid);
 
                 int income = a.Incoming.Sum(s => s.amount), spent = a.Outgoing.Sum(s => s.amount);
-                a.Surplus = income - a.King - spent;
+                a.Surplus = income - a.Lost - a.King - spent;
                 if (a.Surplus > 0) a.Outgoing.Add(new Stream { name = LM.Get("vd_treasury_saved"), amount = a.Surplus, color = Saved, plus = true });
                 else if (a.Surplus < 0) a.Add(a.Incoming, LM.Get("vd_treasury_drawdown"), -a.Surplus, Drawdown);
                 a.InTotal = a.Incoming.Sum(s => s.amount);

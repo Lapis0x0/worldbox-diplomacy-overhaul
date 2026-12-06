@@ -99,7 +99,7 @@ namespace DiplomacyOverhaul
                     {
                         string type = Types[i];
                         if (!Open(city, type, orders[i])) continue;
-                        int cost = Cost(city, orders[i].getBuildingAsset(city));
+                        int cost = Efficiency.Price(pKingdom, Cost(city, orders[i].getBuildingAsset(city)));
                         float need = Need(ctx, city, type, cost);
                         cityNeed += need;
                         if (need < NeedMin || cost <= 0) continue;

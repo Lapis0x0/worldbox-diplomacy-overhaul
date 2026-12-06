@@ -18,7 +18,8 @@ namespace DiplomacyOverhaul
             Arms,             // 禁军军械（扣掉退回的）
             Plots,            // 国王发起密谋
             ReparationsPaid,  // 战败赔出去的
-            Works             // 营建
+            Works,            // 营建
+            Lost              // 行政效率低、上缴里收不上来的部分（城主上缴记的是全额）
         }
 
         static readonly int Count = System.Enum.GetValues(typeof(Flow)).Length;

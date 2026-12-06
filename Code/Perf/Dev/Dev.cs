@@ -39,6 +39,7 @@ namespace DiplomacyOverhaul.Perf
     //   uipress <窗口 id> <节点名>  在节点中心按真实射线点一下，打印打到了谁、输入框是否进入编辑
     //   uitype <窗口 id> <节点名> <文字>   往输入框里填字并结束输入（不走点击）
     //   uihover <窗口 id> <节点路径> 鼠标移到节点上，看悬停提示
+    //   uiscroll <窗口 id> <位置>   把窗口的滚动区拉到这个位置（1 顶端，0 底端）
     //   power <神力 id>          像玩家点一下神力栏里这个按钮，如 power vd_bloc_layer 打开集团地图视图
     //   mapclick <国家>          按当前地图视图在这个国家首都的地块上点一下
     //   tab <页签 id>            切到神力栏的这个页签，如 tab noosphere
@@ -77,7 +78,7 @@ namespace DiplomacyOverhaul.Perf
     //   sit [国家] | sit open <局势 id> <国家> | sit set <局势 id> <国家> <进度> | sit end <局势 id> <国家> left|right [结局 id]
     //                           | sit tick <国家> [年数] | sit collapse <国家> | sit mutiny <国家> [outsider] | sit regency <国家> | sit arrears <国家> <年数> | sit who <国家> | sit rebellion <国家> | sit crown <国家> | sit vacant <国家> | sit sim <局势 id> [次数] [each|unpaid] | sit decline <国家> | sit mandate <国家> <天命> | sit vassal <国家> <宗主> [整合度] | sit advance <国家> | sit window <国家>
     //                           局势：列出进行中的局势、推力明细和两头各结局的概率；立即开局（兵变走正式开局、不掷骰子，open vd_sit_mutiny <国家> unpaid 按欠饷开局）；拨进度；直接走到一头（可以指定这一头的结局）；只给这个国家推进几年；让它进入崩溃期；反复掷兵变直到发生（outsider 先让战功最高的非王室将领脱离家族）；把禁军积欠设成几年的饷；直接开王权旁落；兵变会由谁领头；列出各家对王室的好感后引发大叛乱、列出起事各方；开共和国称帝；让王室绝嗣并开王位空悬；按眼下的议会推演统计两头比例和年数（兵变另算各结局的概率，unpaid 按欠饷推演）；推进到衰落期；直接设天命（衰落期同步王朝衰落的进度）；把国家收为附庸（测附庸的局势）；王朝周期推进一个阶段；打开局势窗口
-    //   treasury [国家] | treasury open [国家] | treasury close | treasury tabs | treasury all   一个国家的国库账本（今年、去年）和账簿；open 打开国库窗口；close 立即结一次年账；tabs 列出王国窗口页签栏；all 列出两城以上各国的国库、禁军、积欠和账簿里的欠饷记录
+    //   treasury [国家] | treasury open [国家] | treasury close | treasury tabs | treasury all | treasury eff   一个国家的国库账本（今年、去年）和账簿；open 打开国库窗口；close 立即结一次年账；tabs 列出王国窗口页签栏；all 列出两城以上各国的国库、禁军、积欠和账簿里的欠饷记录；eff 列出两城以上各国的行政效率、城市上限和收缴损耗
     //   works [国家] | works stats   一个国家每座城的建筑数、营建名额和增幅；stats 是全世界各类建筑的城数和领地格子数分布
     //   arms [数量] | arms run | arms storage <国家>   城市最多的几个国家的军械制式、禁军装备分布；run 立即结算一次军械；storage 列出一个国家每座城的兵和仓库装备
     //   bench stress <附庸数>      城市最多的国家把最小的几个国家收为附庸、吞并其余所有国家，造一个大帝国（tools/perf-check.sh 用）
@@ -434,6 +435,12 @@ namespace DiplomacyOverhaul.Perf
                         Log($"  {a[2]} <- {a[3]}");
                     }
                     else Log("  ! no input " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
+                    break;
+                case "uiscroll":
+                    // uiscroll <窗口 id> <位置>：把窗口的滚动区拉到这个位置，1 是顶端、0 是底端
+                    if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow scrollWin) && scrollWin != null && scrollWin.GetComponentInChildren<UnityEngine.UI.ScrollRect>() is UnityEngine.UI.ScrollRect scrollRect)
+                        scrollRect.verticalNormalizedPosition = F(a[2]);
+                    else Log("  ! no scroll " + a[1]);
                     break;
                 case "uihover":
                     // uihover <窗口 id> <节点路径>：鼠标移到这个节点上，用来看悬停提示。路径可以带空格（Scroll View）

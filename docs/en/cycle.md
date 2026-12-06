@@ -21,6 +21,7 @@ Each year the Mandate moves toward the "deserved Mandate", which has two parts.
 | Vassals | High Integration among vassals |
 | Livelihood | Few homeless people |
 | Overextended | A penalty when an overlord has only a few cities of its own but many vassals |
+| Administration | High [administrative efficiency](treasury.md#administrative-efficiency) |
 
 The situations window shows the Decline with the Mandate's trend and all of these factors.
 

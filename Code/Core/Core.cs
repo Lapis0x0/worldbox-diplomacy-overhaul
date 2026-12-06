@@ -32,6 +32,7 @@ namespace DiplomacyOverhaul
             Feudal.Init();
             Government.Init();
             Policies.Init();
+            Efficiency.Init();
             Cycle.Init();
             Assimilation.Init();
             Treasury.Init();

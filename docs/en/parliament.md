@@ -47,7 +47,7 @@ Policies are on three pages: Domestic, Military, and Diplomacy. The options of e
 | Royal Kin First | A member of the royal house first (the vanilla behavior). In a republic this is called Seniority |
 | Meritocracy | The ablest person in the kingdom, regardless of birth |
 
-The lord's clan decides who holds the city's seats, so Appointments reshapes parliament. Hereditary Office lets local clans keep their cities, Royal Kin First grows the cadets, and Meritocracy keeps producing new clans.
+The lord's clan decides who holds the city's seats, so Appointments reshapes parliament. Hereditary Office lets local clans keep their cities, Royal Kin First grows the cadets, and Meritocracy keeps producing new clans. Hereditary Office lowers [administrative efficiency](treasury.md#administrative-efficiency) by 5; Meritocracy raises it by 5.
 
 **Land Grants**:
 
@@ -56,6 +56,8 @@ The lord's clan decides who holds the city's seats, so Appointments reshapes par
 | Feudalism | Rebel cities and conquered cities are more often granted as vassals, and royal kin are granted land more often |
 | Limited Grants | Land is granted only when it cannot be governed |
 | Direct Rule | Land is rarely granted, and provinces are more often taken back under direct rule |
+
+Feudalism lowers [administrative efficiency](treasury.md#administrative-efficiency) by 5; Direct Rule raises it by 5.
 
 **Taxation**: The share of income that city lords send up. See [Treasury, Pay and Public Works](treasury.md).
 

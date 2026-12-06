@@ -217,8 +217,8 @@ namespace DiplomacyOverhaul
         // 治理的各项，普通大国都记 0
         public struct Governance
         {
-            public float Cities, Ruler, Vassals, People, SmallLord;
-            public float Total => Cities + Ruler + Vassals + People + SmallLord;
+            public float Cities, Ruler, Vassals, People, SmallLord, Admin;
+            public float Total => Cities + Ruler + Vassals + People + SmallLord + Admin;
         }
 
         public static Governance Govern(Kingdom pKingdom)
@@ -252,6 +252,7 @@ namespace DiplomacyOverhaul
                 g.People = Mathf.Clamp(PeopleWeight * (PeopleMid - (float)pKingdom.countHomeless() / units), -PeopleCap, PeopleCap);
             // 小国带着一群附庸，镇不住
             g.SmallLord = -SmallLord * Shortfall(pKingdom);
+            g.Admin = Efficiency.Governance(pKingdom);
             return g;
         }
 
@@ -597,6 +598,7 @@ namespace DiplomacyOverhaul
             if (Vassals.HasVassals(k)) Line(pTooltip, "vd_mandate_vassals", g.Vassals);
             Line(pTooltip, "vd_mandate_people", g.People);
             if (g.SmallLord != 0f) Line(pTooltip, "vd_mandate_small_lord", g.SmallLord);
+            if (Mathf.RoundToInt(g.Admin) != 0) Line(pTooltip, "vd_mandate_admin", g.Admin);
             float scar = Cycle.ScarAging(k);
             Line(pTooltip, "vd_mandate_decay", scar - Cycle.Aging(k));
             if (Cycle.Scar(k) > 0f) Line(pTooltip, "vd_mandate_scar", -scar);

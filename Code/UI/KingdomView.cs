@@ -109,7 +109,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 王国窗口：「领袖财富」后面接一行国库，国家置办军械时接一行禁军的制式，禁军欠饷时再接一行。原版接着显示上缴比例，在它前面插进去。
+    // 王国窗口：「领袖财富」后面接一行行政效率（悬停看来源和影响）、一行国库，国家置办军械时接一行禁军的制式，禁军欠饷时再接一行。原版接着显示上缴比例，在它前面插进去。
     // 城市窗口：上缴比例前面，国家营建过的建筑一行，有地方兵时加一行地方军的制式，地方兵欠饷时再加一行
     [HarmonyPatch(typeof(StatsWindow), "showStatRow", typeof(string), typeof(object), typeof(string), typeof(MetaType), typeof(long), typeof(bool), typeof(string), typeof(string), typeof(TooltipDataGetter), typeof(bool))]
     static class Patch_KingdomTreasuryRow
@@ -124,6 +124,9 @@ namespace DiplomacyOverhaul
                 {
                     Kingdom k = SelectedMetas.selected_kingdom;
                     if (k == null) return;
+                    float eff = Efficiency.Value(k);
+                    __instance.showStatRow("vd_eff", Efficiency.Text(k), Efficiency.TierColor(eff), MetaType.None, -1L, false, "iconStewardship",
+                        Efficiency.TipId, () => new TooltipData { kingdom = k });
                     __instance.showStatRow("vd_treasury", Treasury.Get(k), "#FFD84A", MetaType.None, -1L, false, "iconMoney");
                     if (!Military.On) return;
                     if (Policies.Value(k, Policies.Arms) > 0) __instance.showStatRow("vd_arms_standard", LM.Get(Armory.TierKey(k)), null, MetaType.None, -1L, false, "iconReforge");
@@ -242,7 +245,7 @@ namespace DiplomacyOverhaul
     }
 
     // 王国、城市提示：「国王」一行按政体换成领袖的称呼（见 RulerTitles）。
-    // 王国提示：「领袖财富」后面接一行国库，插在原版的城市数一行前面
+    // 王国提示：「领袖财富」后面接一行行政效率、一行国库，插在原版的城市数一行前面
     [HarmonyPatch(typeof(Tooltip), nameof(Tooltip.addLineText))]
     static class Patch_KingdomTooltipTreasury
     {
@@ -258,6 +261,7 @@ namespace DiplomacyOverhaul
                     return;
                 }
                 if (k == null || pID != "villages") return;
+                __instance.addLineText("vd_eff", Efficiency.Text(k), Efficiency.TierColor(Efficiency.Value(k)));
                 __instance.addLineIntText("vd_treasury", Treasury.Get(k), "#FFD84A");
                 if (!Military.On) return;
                 if (Policies.Value(k, Policies.Arms) > 0) __instance.addLineText("vd_arms_standard", LM.Get(Armory.TierKey(k)));

@@ -28,6 +28,11 @@ namespace DiplomacyOverhaul.Perf
                 All();
                 return;
             }
+            if (mode == "eff")
+            {
+                Eff();
+                return;
+            }
             bool open = mode == "open";
             Kingdom k = Dev.FindKingdom(open ? (a.Length > 2 ? a[2] : null) : mode);
             if (k == null) { Dev.Log("  no kingdom"); return; }
@@ -45,6 +50,18 @@ namespace DiplomacyOverhaul.Perf
             }
             foreach (City c in k.getCities()) Dev.Log($"    city {c.name}: last={Ledger.LastYear(c)} leader={(c.leader != null ? c.leader.getName() + " loot=" + c.leader.loot : "-")}");
             foreach (Ledger.Entry e in Ledger.Entries(k)) Dev.Log($"    log {e.year} {e.key} {e.name} {e.amount}");
+        }
+
+        // 两城以上各国的行政效率：选官制度、领地制度、效率和档位、城数和上限（含加成）、损耗、花费倍数、治理一项、去年上缴和收不上来的
+        static void Eff()
+        {
+            var list = new System.Collections.Generic.List<Kingdom>();
+            foreach (Kingdom k in World.world.kingdoms) if (k.isAlive() && k.isCiv() && k.countCities() >= 2) list.Add(k);
+            list.Sort((x, y) => y.countCities().CompareTo(x.countCities()));
+            foreach (Kingdom k in list)
+                Dev.Log($"  [{k.id}] {k.data.name} office={Policies.Value(k, Policies.Office)} territory={Policies.Value(k, Policies.Territory)} eff={Efficiency.Value(k):0} {Efficiency.Text(k)}"
+                    + $" cities={k.countCities()}/{k.getMaxCities()} bonus={Efficiency.CityBonus(k)} loss={Efficiency.Loss(k):0.00} cost={Efficiency.CostFactor(k):0.00} gov={Efficiency.Governance(k):0.0}"
+                    + $" tax={Ledger.LastYear(k, Ledger.Flow.Tax)} lost={Ledger.LastYear(k, Ledger.Flow.Lost)}");
         }
 
         static int MaxWarriors(Kingdom k)

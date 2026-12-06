@@ -5,10 +5,33 @@ The treasury is a kingdom's reserve of gold. In vanilla, money given to a city l
 ## How Money Flows
 
 - **Residents to city lord**: As in vanilla, residents give part of their income to the city lord.
-- **City lord to kingdom**: City lords send up a share of their income according to parliament's [Taxation](parliament.md#domestic) policy: Tax Farming 25%, Shared Revenue 50%, Central Collection 75%. Of what is sent, 20% goes to the king personally and the rest goes into the treasury. Half of what the city lord keeps goes into the city stockpile. Every city lord hands in the taxes gathered over the year in the kingdom's yearly accounting month, before pay is issued.
+- **City lord to kingdom**: City lords send up a share of their income according to parliament's [Taxation](parliament.md#domestic) policy: Tax Farming 25%, Shared Revenue 50%, Central Collection 75%. When [administrative efficiency](#administrative-efficiency) is low, part of it never arrives. Of what arrives, 20% goes to the king personally and the rest goes into the treasury. Half of what the city lord keeps goes into the city stockpile. Every city lord hands in the taxes gathered over the year in the kingdom's yearly accounting month, before pay is issued.
 - **Vassal to overlord**: Part of the vassal treasury's income goes to the overlord according to the overlord's [Vassal Tribute](parliament.md#diplomacy).
 
 The treasury holds only gold; wood, stone, and food stay in the city stockpiles. With a kingdom selected, the gold slot in the bottom info bar shows the treasury balance. The line under the leader's wealth in the kingdom window and its tooltip also shows the treasury balance.
+
+## Administrative Efficiency
+
+Administrative efficiency measures how well the government's orders reach the provinces. It ranges from 0 to 100; 50 is the vanilla state with no modifiers. It is set by two parliament policies:
+
+| Policy | Lowers | Neutral | Raises |
+|---|---|---|---|
+| [Appointments](parliament.md#domestic) | Hereditary Office −5 | Royal Kin First | Meritocracy +5 |
+| [Land Grants](parliament.md#domestic) | Feudalism −5 | Limited Grants | Direct Rule +5 |
+
+| Efficiency | Level |
+|---|---|
+| 0–19 | Paralyzed |
+| 20–39 | Lax |
+| 40–59 | Steady |
+| 60–79 | Orderly |
+| 80–100 | Efficient |
+
+- **Below 50**: Part of the taxes city lords send up is lost, up to 30% at 0. Arms and public works paid for by the treasury cost more, up to ×1.2 at 0.
+- **Above 50**: The city limit rises by one for every 8 points, up to +6, so the kingdom can rule more cities directly, grants fewer appanages and conquered cities, and takes provinces back more often. Arms and public works paid for by the treasury cost less, down to ×0.8 at 100.
+- **Mandate**: Efficiency counts toward the dynastic cycle's governance, so efficient dynasties age more slowly.
+
+The kingdom window and kingdom tooltip show administrative efficiency and its level in the line above the treasury. Hovering over that line in the kingdom window shows what the level means, where the value comes from, and its current effects.
 
 ## Paying the Troops
 
@@ -61,7 +84,7 @@ When public works are built in a city held by a clan (the capital excepted), tha
 The treasury page is in the kingdom window's tab bar, above the Interesting People tab.
 
 - **Gold**: The treasury's current gold, and last year's surplus.
-- **Flow chart**: Where last year's gold came from and went. Sources are the top-paying cities, the other cities, vassal tribute, and reparations. Uses are the king's (or consul's) share, Guard pay, arms, public works, plots, tribute to an overlord, and reparations paid. The wider the band, the more gold.
+- **Flow chart**: Where last year's gold came from and went. Sources are the top-paying cities, the other cities, vassal tribute, and reparations. The top of the middle bar shows taxes lost to low administrative efficiency and the king's (or consul's) share; the rest goes into the treasury. Uses are Guard pay, arms, public works, plots, tribute to an overlord, and reparations paid. The wider the band, the more gold.
 - **Ledger**: The treasury's major events: reparations, plots, the Guard going unpaid and being paid again, tax policy changes, vassals joining or leaving, and public works.
 
 The books close once a year, so a new world or a newly installed mod shows last year's flows only after the first year ends.
