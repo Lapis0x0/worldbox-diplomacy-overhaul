@@ -37,7 +37,7 @@ namespace DiplomacyOverhaul
         public static void Init()
         {
             // 放在名人页签前面，占掉家族下面的那个空位
-            _shell = new KingdomTabWindow(WindowId, IconPath, 3, W, H, Open, Tick) { before = "Interesting People", spacer = "space (1)" };
+            _shell = new KingdomTabWindow(WindowId, IconPath, 3, W, H, Open, Tick) { before = "Interesting People", spacer = "space (1)", titlePlate = true };
             _shell.Init();
             _body = null;
         }

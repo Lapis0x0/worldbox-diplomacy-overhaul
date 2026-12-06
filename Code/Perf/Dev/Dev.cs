@@ -40,6 +40,7 @@ namespace DiplomacyOverhaul.Perf
     //   uitype <窗口 id> <节点名> <文字>   往输入框里填字并结束输入（不走点击）
     //   uihover <窗口 id> <节点路径> 鼠标移到节点上，看悬停提示
     //   uiscroll <窗口 id> <位置>   把窗口的滚动区拉到这个位置（1 顶端，0 底端）
+    //   uitabs <窗口 id>          列出窗口的每个原版页签和它切换显示的内容节点
     //   power <神力 id>          像玩家点一下神力栏里这个按钮，如 power vd_bloc_layer 打开集团地图视图
     //   mapclick <国家>          按当前地图视图在这个国家首都的地块上点一下
     //   tab <页签 id>            切到神力栏的这个页签，如 tab noosphere
@@ -435,6 +436,13 @@ namespace DiplomacyOverhaul.Perf
                         Log($"  {a[2]} <- {a[3]}");
                     }
                     else Log("  ! no input " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
+                    break;
+                case "uitabs":
+                    // uitabs <窗口 id>：列出窗口的每个原版页签和它切换显示的内容节点
+                    if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow tabsWin) && tabsWin != null)
+                        foreach (WindowMetaTab tab in tabsWin.GetComponentsInChildren<WindowMetaTab>(true))
+                            Log($"  {tab.name} active={tab.gameObject.activeSelf}: " + string.Join(" ", tab.tab_elements.Where(e => e != null).Select(e => e.name)));
+                    else Log("  ! no window " + a[1]);
                     break;
                 case "uiscroll":
                     // uiscroll <窗口 id> <位置>：把窗口的滚动区拉到这个位置，1 是顶端、0 是底端
