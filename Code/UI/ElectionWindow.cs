@@ -23,8 +23,8 @@ namespace DiplomacyOverhaul
 
         static KingdomTabWindow _shell;
         static Kingdom _kingdom;
-        static RectTransform _left, _map, _detail;
-        static string _leftKey, _mapKey, _detailKey;
+        static RectTransform _regime, _left, _map, _detail;
+        static string _regimeKey, _leftKey, _mapKey, _detailKey;
         // _city 点过的城，_clan 锁定的家族（点领地或表决明细里的一行），_hover 鼠标下的城
         static long _city = -1, _pick = -1, _clan = -1, _hover = -1;
         // 表决明细里点开的集团
@@ -34,7 +34,7 @@ namespace DiplomacyOverhaul
         {
             _shell = new KingdomTabWindow(WindowId, IconPath, 2, W, H, Open, Tick);
             _shell.Init();
-            _left = _map = _detail = null;
+            _regime = _left = _map = _detail = null;
         }
 
         public static void Open(Kingdom pKingdom)
@@ -45,12 +45,13 @@ namespace DiplomacyOverhaul
             KingdomTabWindow.Current = pKingdom;
             if (_shell.Create())
             {
+                _regime = Box(_shell.root, 0f, 0f, W, H, "vd_section_regime");
                 _left = Box(_shell.root, 0f, 0f, W, H, "vd_section_left");
                 _map = Box(_shell.root, 0f, 0f, W, H, "vd_section_map");
                 _detail = Box(_shell.root, 0f, 0f, W, H, "vd_section_detail");
                 Header(_shell.root, RightX, Top, RightW, LM.Get("vd_election_map"), "ui/Icons/iconLeaders");
             }
-            _leftKey = _mapKey = _detailKey = null;
+            _regimeKey = _leftKey = _mapKey = _detailKey = null;
             _shell.Show(pKingdom);
             Refresh();
         }
@@ -70,6 +71,10 @@ namespace DiplomacyOverhaul
         static void Refresh()
         {
             if (_shell.root == null || _kingdom == null) return;
+            // 和议会窗口一样，国名下面一行写政制名称
+            RegimeNames.Rule regime = RegimeNames.Of(_kingdom);
+            string regimeKey = regime == null ? "" : _kingdom.id + regime.id + Government.IsRepublic(_kingdom) + string.Join(",", RegimeNames.Reasons(_kingdom, regime));
+            Rebuild(_regime, ref _regimeKey, regimeKey, () => ParliamentWindow.RegimeLine(_regime, _kingdom, regime, W));
             if (Government.IsRepublic(_kingdom))
             {
                 Election e = Regime.Vote(_kingdom);
