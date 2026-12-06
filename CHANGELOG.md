@@ -2,6 +2,24 @@
 
 每个版本的中文、英文说明。GitHub Release 和创意工坊的更新说明都从这里取。
 
+## 0.15.1
+
+### 中文
+
+1. 优化「平滑边界」，国家内部零星的无主地并入四周的版图
+2. 优化局势的结局说明
+3. 修复「平滑边界」下鼠标悬停或选中的势力版图持续闪烁的问题
+4. 修复局势窗口中已落幕局势的起因说明显示未替换的占位符的问题
+5. 修复集团图层按钮下方多出三个无效模式图标的问题
+
+### English
+
+1. Improved Smooth Borders: small unclaimed pockets inside a realm now merge into the surrounding territory
+2. Improved situation outcome descriptions
+3. Fixed the territory of a hovered or selected faction flickering constantly under Smooth Borders
+4. Fixed unreplaced placeholders in the cause description of ended situations in the situations window
+5. Fixed three useless mode icons appearing under the bloc layer button
+
 ## 0.15.0
 
 ### 中文
