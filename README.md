@@ -17,51 +17,41 @@ You can watch these changes unfold on their own, or command armies and use power
 
 ## More Than Conquest and Collapse
 
-Great powers no longer have to rule everything directly. They grant newly won lands they can't govern, and cities taken back from rebels, to vassals, and send envoys to demand that weak neighbors submit. Overlords and vassals go to war together, expanding or holding off enemies side by side; when a rebellion breaks out inside a vassal, the overlord sends troops to help.
+Great powers no longer have to rule everything themselves. They grant hard-to-govern frontiers and cities retaken from rebels to vassals, and send envoys to demand that weak neighbors submit. Overlords and vassals fight side by side, expanding together or holding off enemies; when unrest breaks out in a vassal, the overlord sends troops to help.
 
-Vassal ties change over time. A vassal that has been loyal for long enough may grow into a Province of its overlord and finally be absorbed into direct rule; a fief held by a royal relative may become a Hereditary Province. A vassal that no longer wants to serve may plot for independence.
+Vassal ties don't stay fixed. A fief that has been loyal for long may grow into a province of its overlord and finally come under direct rule, while a vassal that drifts away will quietly plot for independence.
 
 ## Kingdoms Have Politics
 
-Every kingdom has a parliament. Families win seats from the cities they hold, vote by their own stance, and set the kingdom's domestic, military and diplomatic policies. Each mix of policies forms a different **regime**, the system the kingdom actually runs by, and the parliament takes a matching name. Families court one another and form **blocs**. When the two largest blocs turn hostile, parliament falls into **factional strife**: government stalls, and at worst it ends in a dissolved parliament, civil war or a military coup.
+Every kingdom has its own parliament. Families win seats from the cities they hold and vote by their stances on domestic, military and foreign policy, shaping the kingdom's actual **regime**. Families court one another and form **blocs**; when the two largest blocs become bitter enemies, parliament falls into **factional strife**, government stalls, and at worst it ends in a dissolved parliament, civil war or a coup.
 
 <img src="docs/images/parliament.png" alt="Parliament window" width="720">
 
-A kingdom can be a Kingdom or an Empire, or a Republic, Merchant Republic or Military Republic. A new nation's government follows the leanings of its culture, and an existing one does not stay fixed.
-
-Republics elect their leader at regular intervals. Changes of dynasty play out as **situations**: a throne left empty when the royal line dies out, a regent ruling in the name of a weak new monarch, a republic at its prime debating a crown, a general pressing the court in chaotic times or over unpaid pay. These upheavals play out in parliament over several years, as the families take sides according to their stances and interests and together decide how the situation turns out.
-
-You can follow the policy votes in parliament, see candidates, the line of succession and family lands in the Elections & Offices window, and set a family's political stance directly in the clan editor.
+Governments change with the times, too. Monarchies and republics each have their own ways of succession and election, and changes of dynasty often play out as **situations** fought over in parliament for years: an empty throne after the royal line dies out, a minister seizing power under a weak new monarch, talk of a crown in a republic at its prime, or generals pressing the court in chaotic times or over unpaid wages. The families take sides by stance and interest, and together decide how it ends.
 
 <img src="docs/images/election.png" alt="Elections & Offices window" width="720">
 
 ## The Rise and Fall of Dynasties
 
-Even mighty kingdoms go through cycles of rise and decline.
+Even mighty kingdoms can't escape the cycle of rise and decline.
 
-A great power holds the **Mandate of Heaven**, which reflects the mood of its cities, its ruler, its vassals and the course of its wars, and affects how well its armies fight. While its rule is secure, the kingdom climbs toward its prime; as problems pile up, cities grow restless, vassals drift away, and the dynasty slides into decline.
+A great power holds the **Mandate of Heaven**, which rises and falls with the mood of its cities, the deeds of its ruler, the loyalty of its vassals and the course of its wars, and directly affects how well its armies fight. While its rule is secure, the kingdom reaches its prime; as problems pile up, unrest spreads, vassals drift away, and the dynasty slides step by step into decline.
 
-When the capital falls or the Mandate runs out, a Great Rebellion may sweep the realm: families that resent the crown rise with their lands, cities that have lost all loyalty rise on their own, and vassals declare independence. Even after the rebellion is put down, the problems that built up over the years don't disappear overnight.
-
-Decline is not the end, though. A dynasty that weathers the rebellion lives on with old wounds, and a new dynasty begins its own cycle afresh.
+When the capital falls or the Mandate runs out, a Great Rebellion may sweep the realm: families with long-held grudges rise up, cities that have lost all loyalty revolt on their own, and vassals break away. Even if the rebellion is put down, years of accumulated ills don't vanish overnight.
 
 ## War, Treasury and Armies
 
-Wars end according to how they went. Once a war has gone far enough, both sides hold peace talks and settle with peace, reparations, ceded vassals or submission. Besieging armies hunt down defenders and can storm a city outright when they vastly outnumber them. On the map, borders are drawn as smooth curves, and front lines appear between warring kingdoms.
+Wars end according to how they went. Once a war has gone far enough, both sides sit down to talk peace, settling with peace, reparations, ceded vassals or submission. Besieging armies hunt down defenders and storm a city outright when they vastly outnumber them. We also redrew the borders on the map: smooth borders follow mountains and coastlines, and front lines shift as wars go back and forth.
 
-Military power now rests on finances. City governors send taxes to the national treasury, while each city pays for its local troops from its own funds. **Administrative efficiency** decides how well the government's orders reach the provinces: when it is low, taxes leak away on the way up, and arms and public works cost more. Soldiers from the capital and those sent up by other cities form the **central guard**, paid by the treasury and commanded by the kingdom; in peacetime part of it guards the capital while the rest takes turns patrolling the frontier. Local armies hold the borders.
+Military power rests on finances. Taxes from across the realm flow into the treasury to pay for the **central guard** under the kingdom's command, while local troops are kept by each city. **Administrative efficiency** decides how far orders and taxes actually reach; when the treasury has money to spare, parliament decides whether it goes to **public works** in the cities or to arming the Guard.
 
-Buildings matter now: markets make cities richer, temples keep them loyal, and barracks let them field more troops. With money to spare, the kingdom funds **public works** in its cities, and parliament decides whether spare funds lean toward public works or the Guard's arms.
-
-War costs money. Unpaid armies fight worse; the longer the pay is owed, the more the troops lose heart and desert, and the Guard may even mutiny. The kingdom's treasury ledger shows where the money comes from and where it goes.
+War costs money. Once the treasury runs dry and pay falls behind, armies fight worse; the longer it drags on, the more the troops lose heart, and the Guard may even mutiny.
 
 <img src="docs/images/treasury.png" alt="Treasury page" width="720">
 
 ## Step In Yourself
 
-Besides watching kingdoms develop on their own, you can box-select armies and right-click to order them to attack enemy cities, garrison your own or friendly cities, or camp in the field. Boats are arranged automatically for crossings by sea.
-
-The mod also adds a set of powers: make one kingdom a vassal of another, split a city off as a vassal, incite a vassal to independence, push a dynasty through its cycle, or start a Great Rebellion yourself. You can also send a kingdom's entire army against a city, transfer cities, or annex kingdoms.
+Besides watching the world run on its own, you can box-select armies and right-click to order them to attack, garrison or camp in the field, with boats arranged automatically for crossings by sea. The mod also adds a set of powers to reshape vassal ties, steer a dynasty's rise and fall, or command armies and redraw territory.
 
 ## Settings and Compatibility
 
