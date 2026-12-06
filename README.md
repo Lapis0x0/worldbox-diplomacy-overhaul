@@ -4,11 +4,11 @@ English | [中文](README.zh-CN.md)
 
 <img src="preview.png" alt="Diplomacy Overhaul" width="320">
 
-**Diplomacy Overhaul** adds politics, vassals and warfare to WorldBox that run on their own.
+The mandate of Heaven is not forever.
 
-An expanding kingdom may grant its frontier to royal relatives and press its neighbors into submission. Families inside the kingdom sit in parliament and decide its policies, and the dynasty rises or falls with its wars and the mood of its cities. A republic may turn into an empire, and a kingdom at the height of its power may break apart in rebellion.
+In Diplomacy Overhaul, great powers grant lands to royal relatives and press their neighbors into submission. Overlords and vassals fight side by side, and over time their ties may grow into provinces or end in independence. Every kingdom has its own form of government and its own parliament, where families form blocs, vie for power, and decide its policies and where the military budget goes. Finances sustain the central guard and public works across the realm, while endless wars and unpaid troops can bring an empire down from within. Dynasties rise and fall with the mood of their people and the course of their wars, growing from new foundations to their prime, then sliding toward collapse through decay, factional strife and coups. A dynasty that survives rebellion carries its wounds forward; after a change of dynasty, everything begins again.
 
-You can watch all of this unfold on its own, or step in yourself.
+You can watch these changes unfold on their own, or command armies and use powers to intervene.
 
 - Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294
 - Requires: [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader)
