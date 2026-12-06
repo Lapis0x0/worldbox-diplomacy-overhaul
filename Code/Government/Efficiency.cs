@@ -12,8 +12,9 @@ namespace DiplomacyOverhaul
     {
         public const float Neutral = 50f;
         const float PolicyStep = 5f;      // 选官制度、领地制度每偏一档
-        const float LossMax = 0.3f;       // 效率 0 时上缴收不上来的比例
-        const float CostSpan = 0.2f;      // 效率 0 时花费 ×1.2，100 时 ×0.8
+        const float LossMax = 0.9f;       // 效率 0 时上缴收不上来的比例
+        const float CostUp = 0.6f;        // 效率 0 时花费 ×1.6
+        const float CostDown = 0.2f;      // 效率 100 时花费 ×0.8
         const float CapStep = 8f;         // 高于 50 每这么多点城市上限 +1
         const int CapMax = 6;
         const float GovWeight = 0.15f;    // 治理里「行政」一项 = (效率 − 50) × 它
@@ -54,7 +55,11 @@ namespace DiplomacyOverhaul
         public static float Loss(Kingdom pKingdom) => LossMax * Mathf.Max(0f, Neutral - Value(pKingdom)) / Neutral;
 
         // 国库出钱置办军械、营建的价钱倍数
-        public static float CostFactor(Kingdom pKingdom) => 1f + CostSpan * (Neutral - Value(pKingdom)) / Neutral;
+        public static float CostFactor(Kingdom pKingdom)
+        {
+            float d = (Neutral - Value(pKingdom)) / Neutral;
+            return 1f + (d > 0f ? CostUp : CostDown) * d;
+        }
 
         public static int Price(Kingdom pKingdom, int pCost) => pCost <= 0 ? pCost : Mathf.Max(1, Mathf.RoundToInt(pCost * CostFactor(pKingdom)));
 

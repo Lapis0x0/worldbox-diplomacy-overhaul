@@ -27,7 +27,7 @@ Administrative efficiency measures how well the government's orders reach the pr
 | 60–79 | Orderly |
 | 80–100 | Efficient |
 
-- **Below 50**: Part of the taxes city lords send up is lost, up to 30% at 0. Arms and public works paid for by the treasury cost more, up to ×1.2 at 0.
+- **Below 50**: Part of the taxes city lords send up is lost, about a fifth at 40 and up to 90% at 0. Arms and public works paid for by the treasury cost more, up to ×1.6 at 0.
 - **Above 50**: The city limit rises by one for every 8 points, up to +6, so the kingdom can rule more cities directly, grants fewer appanages and conquered cities, and takes provinces back more often. Arms and public works paid for by the treasury cost less, down to ×0.8 at 100.
 - **Mandate**: Efficiency counts toward the dynastic cycle's governance, so efficient dynasties age more slowly.
 
