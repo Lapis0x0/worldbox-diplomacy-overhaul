@@ -232,7 +232,7 @@ namespace DiplomacyOverhaul
                 k.data.set(KeyB, bestB.id);
                 return true;
             }, (k, by) => WorldLogs.Add(WorldLogs.StrifeBegan, Regime.Location(k), null,
-                new[] { Blocs.Name(bestA), Blocs.Name(bestB), k.data.name }, new[] { k, k, k }, false))) DevStarted++;
+                new[] { Blocs.Name(bestA), Blocs.Name(bestB), k.data.name }, new[] { k, k, k }))) DevStarted++;
             return false;
         }
 
@@ -273,7 +273,7 @@ namespace DiplomacyOverhaul
             var (a, b) = PartiesNow(pKingdom);
             if (a == null || b == null) return;
             WorldLogs.Add(WorldLogs.StrifeSettled, Regime.Location(pKingdom), null,
-                new[] { pKingdom.data.name, Blocs.Name(a), Blocs.Name(b) }, new[] { pKingdom, pKingdom, pKingdom }, false);
+                new[] { pKingdom.data.name, Blocs.Name(a), Blocs.Name(b) }, new[] { pKingdom, pKingdom, pKingdom });
         }
 
         static void Dominance(Kingdom pKingdom, ParliamentClan pBy)
@@ -284,7 +284,7 @@ namespace DiplomacyOverhaul
             if (a == null || b == null) return;
             Bloc winner = a.seats >= b.seats ? a : b, loser = winner == a ? b : a;
             WorldLogs.Add(WorldLogs.StrifeDominant, Regime.Location(pKingdom), null,
-                new[] { Blocs.Name(winner), pKingdom.data.name, Blocs.Name(loser) }, new[] { pKingdom, pKingdom, pKingdom }, false);
+                new[] { Blocs.Name(winner), pKingdom.data.name, Blocs.Name(loser) }, new[] { pKingdom, pKingdom, pKingdom });
         }
 
         // ---------- 右头 ----------

@@ -135,7 +135,7 @@ namespace DiplomacyOverhaul
             Situations.SetActor(k, Def, RoleLeader, general);
             k.data.set(KeyUnpaid, pUnpaid);
             return true;
-        }, (k, by) => Log(pUnpaid ? WorldLogs.MutinyUnrest : WorldLogs.MutinyBegan, k, Leader(k), false));
+        }, (k, by) => Log(pUnpaid ? WorldLogs.MutinyUnrest : WorldLogs.MutinyBegan, k, Leader(k)));
 
         static bool IsUnpaid(Kingdom pKingdom)
         {
@@ -182,7 +182,7 @@ namespace DiplomacyOverhaul
         static void Calm(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor leader = Leader(pKingdom);
-            if (leader != null) Log(WorldLogs.MutinyCalmed, pKingdom, leader, false);
+            if (leader != null) Log(WorldLogs.MutinyCalmed, pKingdom, leader);
         }
 
         // 弹压：领头的人被处死，他的家族记恨王室
@@ -195,7 +195,7 @@ namespace DiplomacyOverhaul
                 if (royal != null) Relations.Resent(pBy, royal, 1f);
             }
             if (leader == null) return;
-            Log(WorldLogs.MutinyCrushed, pKingdom, leader, false);
+            Log(WorldLogs.MutinyCrushed, pKingdom, leader);
             leader.dieSimpleNone();
         }
 
@@ -204,7 +204,7 @@ namespace DiplomacyOverhaul
         {
             Actor leader = Leader(pKingdom);
             if (leader == null) return;
-            Log(WorldLogs.MutinyScattered, pKingdom, leader, false);
+            Log(WorldLogs.MutinyScattered, pKingdom, leader);
             var units = leader.army != null ? new List<Actor>(leader.army.units) : new List<Actor>();
             units.Remove(leader);
             // 队长最后解甲：他先走，军队就散了，剩下的人取不到
@@ -254,11 +254,11 @@ namespace DiplomacyOverhaul
                 taken += money;
             }
             Guard.Repay(pKingdom, taken);
-            if (leader != null) Log(WorldLogs.MutinyLooted, pKingdom, leader, true);
+            if (leader != null) Log(WorldLogs.MutinyLooted, pKingdom, leader);
         }
 
         // 局势的日志：开局和危机化解只记进世界历史，兵变爆发才在左上角弹出
-        static void Log(string pId, Kingdom pKingdom, Actor pGeneral, bool pPopup) =>
-            WorldLogs.Add(pId, Regime.Location(pKingdom), pGeneral, new[] { pGeneral.getName(), pKingdom.data.name }, new[] { pKingdom, pKingdom }, pPopup);
+        static void Log(string pId, Kingdom pKingdom, Actor pGeneral) =>
+            WorldLogs.Add(pId, Regime.Location(pKingdom), pGeneral, new[] { pGeneral.getName(), pKingdom.data.name }, new[] { pKingdom, pKingdom });
     }
 }

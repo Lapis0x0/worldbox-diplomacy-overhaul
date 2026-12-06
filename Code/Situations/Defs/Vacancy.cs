@@ -78,7 +78,7 @@ namespace DiplomacyOverhaul
             {
                 Actor voice = by?.voice;
                 if (voice != null) WorldLogs.Add(WorldLogs.VacancyBegan, Regime.Location(k), voice,
-                    new[] { k.data.name, voice.getName() }, new[] { k, k }, false);
+                    new[] { k.data.name, voice.getName() }, new[] { k, k });
             });
         }
 

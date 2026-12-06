@@ -121,7 +121,7 @@ namespace DiplomacyOverhaul
                 Situations.SetActor(k, Def, RoleKing, k.king);
                 k.data.set(KeyRoyal, clans.Exists(c => c.cadet && c.voice == regent));
                 return true;
-            }, (k, by) => Log(RegentIsRoyal(k) ? WorldLogs.RegencyRegent : WorldLogs.RegencyMinister, k, Regent(k), false));
+            }, (k, by) => Log(RegentIsRoyal(k) ? WorldLogs.RegencyRegent : WorldLogs.RegencyMinister, k, Regent(k)));
         }
 
         // 权臣：议席最多的宗室分支（摄政）和议席最多的外姓家族（重臣）里占主导的人，取威望高的；一个都没有时是空。
@@ -175,7 +175,7 @@ namespace DiplomacyOverhaul
         static void Return(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor regent = Regent(pKingdom);
-            if (regent != null) Log(WorldLogs.RegencyReturned, pKingdom, regent, false);
+            if (regent != null) Log(WorldLogs.RegencyReturned, pKingdom, regent);
         }
 
         // 罢黜：权臣这一支（外姓家族或宗室分支）记恨王室
@@ -187,7 +187,7 @@ namespace DiplomacyOverhaul
                 ParliamentClan royal = Parliament.Clans(pKingdom).Find(c => c.ruling);
                 if (royal != null) Relations.Resent(pBy, royal, 1f);
             }
-            if (regent != null) Log(WorldLogs.RegencyDismissed, pKingdom, regent, false);
+            if (regent != null) Log(WorldLogs.RegencyDismissed, pKingdom, regent);
         }
 
         // ---------- 右头：权柄易手 ----------
@@ -213,8 +213,8 @@ namespace DiplomacyOverhaul
         }
 
         // 开局和亲政只记进世界历史，权柄易手才在左上角弹出
-        static void Log(string pId, Kingdom pKingdom, Actor pRegent, bool pPopup) =>
-            WorldLogs.Add(pId, Regime.Location(pKingdom), pRegent, new[] { pRegent.getName(), pKingdom.data.name }, new[] { pKingdom, pKingdom }, pPopup);
+        static void Log(string pId, Kingdom pKingdom, Actor pRegent) =>
+            WorldLogs.Add(pId, Regime.Location(pKingdom), pRegent, new[] { pRegent.getName(), pKingdom.data.name }, new[] { pKingdom, pKingdom });
 
         static void LogDeposed(string pId, Kingdom pKingdom, Actor pRegent, Actor pRuler) =>
             WorldLogs.Add(pId, Regime.Location(pKingdom), pRegent,
