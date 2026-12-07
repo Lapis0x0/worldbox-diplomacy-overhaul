@@ -265,7 +265,7 @@ namespace DiplomacyOverhaul
             try
             {
                 Entry e = _tip;
-                if (e == null || e.clan != pData.clan) return;
+                if (e == null || e.clan != pData.clan || e.kingdom.isRekt()) return;
                 Bloc b = e.bloc;
                 string color = e.clan.getColor().color_text;
                 LM.AddToCurrentLocale(TipKingdom, e.kingdom.data.name);
@@ -279,7 +279,7 @@ namespace DiplomacyOverhaul
 
                 string Name(ParliamentClan pc) => pc.clan.name + (pc.cadet ? " " + LM.Get("vd_parliament_cadet") : "");
                 pTooltip.addLineText("vd_bloc_leader", Name(b.leader), color);
-                pTooltip.addLineText("vd_bloc_stance", LM.Get(ParliamentWindow.FactionKey(b.faction)), UiKit.Tag(ParliamentWindow.FactionColor(b.faction)));
+                pTooltip.addLineText("vd_bloc_stance", LM.Get(ParliamentWindow.FactionKey(b.faction, e.kingdom)), UiKit.Tag(ParliamentWindow.FactionColor(b.faction)));
                 pTooltip.addLineBreak();
                 var members = new List<ParliamentClan>(b.members);
                 members.Sort((x, y) => x == b.leader ? -1 : y == b.leader ? 1 : y.seats.CompareTo(x.seats));

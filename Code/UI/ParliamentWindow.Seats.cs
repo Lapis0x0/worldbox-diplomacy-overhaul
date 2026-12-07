@@ -35,7 +35,7 @@ namespace DiplomacyOverhaul
                 RectTransform row = Button(content, 0f, ry, ListW - 6f, RowH, Slot, () => Select(key));
                 Bar(row, 6f, (RowH - 9f) / 2f, color);
                 Text(row, UiKit.Fit(Blocs.Name(b), 7, 90f), 16f, 0f, 90f, RowH, 7, color, TextAnchor.MiddleLeft);
-                Text(row, LM.Get(FactionKey(b.faction)), 108f, 0f, 36f, RowH, 6, Muted, TextAnchor.MiddleLeft);
+                Text(row, LM.Get(FactionKey(b.faction, _kingdom)), 108f, 0f, 36f, RowH, 6, Muted, TextAnchor.MiddleLeft);
                 Text(row, b.seats.ToString(), ListW - 40f, 0f, 28f, RowH, 7, Gold, TextAnchor.MiddleRight);
                 _section.frames[key] = Frame(row, -1f).gameObject;
                 ry += RowH + 2f;
@@ -61,7 +61,7 @@ namespace DiplomacyOverhaul
             string name = UiKit.Fit(pc.clan.name, 7, nameW - tagW);
             Text(row, name, 16f, 0f, nameW, RowH, 7, Ink, TextAnchor.MiddleLeft);
             if (tag != null) Text(row, tag, 16f + Measure(name, 7) + 3f, 0f, 30f, RowH, 6, Gold, TextAnchor.MiddleLeft);
-            Text(row, LM.Get(FactionKey(pc.faction)), 108f - pIndent, 0f, 36f, RowH, 6, Muted, TextAnchor.MiddleLeft);
+            Text(row, LM.Get(FactionKey(pc.faction, _kingdom)), 108f - pIndent, 0f, 36f, RowH, 6, Muted, TextAnchor.MiddleLeft);
             Text(row, pc.seats.ToString(), ListW - 40f - pIndent, 0f, 28f, RowH, 7, Gold, TextAnchor.MiddleRight);
             _section.frames[id] = Frame(row, -1f).gameObject;
         }
@@ -169,10 +169,10 @@ namespace DiplomacyOverhaul
         }
 
         // 共和国里朝中的老家族叫元老派，地方新贵叫联邦派
-        internal static string FactionKey(Faction pFaction)
+        internal static string FactionKey(Faction pFaction, Kingdom pKingdom)
         {
             string key = "vd_faction_" + pFaction.ToString().ToLowerInvariant();
-            bool republic = _kingdom != null && Government.IsRepublic(_kingdom);
+            bool republic = pKingdom != null && Government.IsRepublic(pKingdom);
             if (republic && (pFaction == Faction.Royalist || pFaction == Faction.Republican)) key += "_republic";
             return key;
         }
@@ -265,7 +265,7 @@ namespace DiplomacyOverhaul
                     if (pair.Value > topSeats) { f = pair.Key; topSeats = pair.Value; }
                 }
                 label = LM.Get("vd_parliament_largest");
-                text = LM.Get(FactionKey(f)) + " " + topSeats;
+                text = LM.Get(FactionKey(f, _kingdom)) + " " + topSeats;
                 top = FactionColor(f);
             }
             Text(area, label, 0f, ah - 34f, aw, 10f, 6, Muted, TextAnchor.MiddleCenter);

@@ -254,7 +254,7 @@ namespace DiplomacyOverhaul
             string kingdomColor = _kingdom.getColor().color_text;
             Row(pView, pView.stats, LM.Get("vd_bloc_kingdom"), _kingdom.data.name, kingdomColor, "iconKingdom", null);
             Row(pView, pView.stats, LM.Get("vd_bloc_leader"), ClanName(b.leader), color, "iconClan", null);
-            Row(pView, pView.stats, LM.Get("vd_bloc_stance"), LM.Get(ParliamentWindow.FactionKey(b.faction)), UiKit.Tag(ParliamentWindow.FactionColor(b.faction)), "vd_parliament", null);
+            Row(pView, pView.stats, LM.Get("vd_bloc_stance"), LM.Get(ParliamentWindow.FactionKey(b.faction, _kingdom)), UiKit.Tag(ParliamentWindow.FactionColor(b.faction)), "vd_parliament", null);
 
             // 成员：魁首在前，其余按议席；占比是在集团里的议席占比，表情是对集团的态度
             var members = new List<ParliamentClan>(b.members);

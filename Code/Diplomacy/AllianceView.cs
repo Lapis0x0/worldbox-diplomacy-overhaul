@@ -26,7 +26,8 @@ namespace DiplomacyOverhaul
             Kingdom k = KingdomOn(pZone);
             if (k == null) return null;
             Kingdom root = Vassals.Root(k);
-            if (root.getAlliance() != null) return pZone.getAllianceOnZone(MetaTypeLibrary.alliance.getZoneOptionState());
+            Alliance alliance = root.getAlliance();
+            if (alliance != null) return alliance;
             if (root != k || Vassals.HasVassals(k)) return root;
             return pZone.city;
         }
@@ -48,7 +49,6 @@ namespace DiplomacyOverhaul
         static void Draw(MetaTypeAsset pAsset)
         {
             ZoneCalculator zones = World.world.zone_calculator;
-            int option = pAsset.getZoneOptionState();
             foreach (Kingdom k in World.world.kingdoms)
             {
                 Kingdom root = Vassals.Root(k);
@@ -59,7 +59,7 @@ namespace DiplomacyOverhaul
                     foreach (TileZone zone in city.zones)
                     {
                         zones.drawBegin();
-                        if (hasAlliance) zones.drawZoneAlliance(zone, option);
+                        if (hasAlliance) zones.drawZoneMeta(zone, MetaTypeLibrary.alliance, _campOnZone);
                         else if (inBloc) zones.drawZoneMeta(zone, MetaTypeLibrary.kingdom, RootOnZone);
                         else zones.drawZoneCity(zone);
                         zones.drawEnd(zone);
