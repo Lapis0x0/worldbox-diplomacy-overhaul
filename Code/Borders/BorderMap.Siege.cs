@@ -92,7 +92,7 @@ namespace DiplomacyOverhaul.Borders
             _siegeOf.Clear();
         }
 
-        // 交战关系每秒对一遍；变了的国家，它的城连同四周重判边
+        // 交战关系每秒对一遍；变了的国家，它挨着别国的块重判边
         static void UpdateWars()
         {
             float now = Time.unscaledTime;
@@ -120,11 +120,44 @@ namespace DiplomacyOverhaul.Borders
             for (int slot = 1; slot < _slots.Count; slot++)
             {
                 if (!(_slotKingdom[slot] is Kingdom kingdom) || !_warChanged.Contains(kingdom.id)) continue;
-                MarkSlot(slot);
+                MarkFrontier(slot);
             }
             // 攻城吃下的格子算进攻方的国家
             foreach (Siege siege in _sieges)
                 if (siege != null && _warChanged.Contains(siege.By.id)) MarkSlot(siege.Slot);
+        }
+
+        // 交战关系变了：战线只出现在两国相接处，只有挨着另一个交战关系也变了的国家的块要重判边（连同四周重涂浅带），不重画整座城
+        static void MarkFrontier(int pSlot)
+        {
+            object kingdom = _slotKingdom[pSlot];
+            foreach (int id in _slotZones[pSlot])
+            {
+                if (!TouchesChanged(id, kingdom)) continue;
+                _edgeDirty.Add(id);
+                MarkAround(id % _zonesX, id / _zonesX, 1, _paintDirty);
+            }
+        }
+
+        // 这块地连同周围一圈里，有没有格子归交战关系也变了的别国
+        static bool TouchesChanged(int pZone, object pKingdom)
+        {
+            int zx = pZone % _zonesX, zy = pZone / _zonesX;
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                int y = zy + dy;
+                if (y < 0 || y >= _zonesY) continue;
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int x = zx + dx;
+                    if (x < 0 || x >= _zonesX) continue;
+                    int[] owners = _zoneOwners[x + y * _zonesX];
+                    if (owners == null) continue;
+                    foreach (int o in owners)
+                        if (o != 0 && _slotKingdom[o] is Kingdom other && other != pKingdom && _warChanged.Contains(other.id)) return true;
+                }
+            }
+            return false;
         }
 
         static void MarkSlot(int pSlot)
@@ -404,12 +437,32 @@ namespace DiplomacyOverhaul.Borders
             foreach (Siege siege in _sieges)
             {
                 if (siege == null) continue;
-                yield return $"  siege {siege.City.name}（{siege.Defender.name}）← {siege.By.name} dir=({siege.Dir.x:F2},{siege.Dir.y:F2}) trust={siege.Trust:F2} progress={siege.Progress:F2} shown={siege.Shown}/{siege.Tiles?.Length ?? 0} fresh={siege.Fresh}";
+                yield return $"  siege {siege.City.name}（{Name(siege.Defender)}）← {Name(siege.By)} dir=({siege.Dir.x:F2},{siege.Dir.y:F2}) trust={siege.Trust:F2} progress={siege.Progress:F2} shown={siege.Shown}/{siege.Tiles?.Length ?? 0} fresh={siege.Fresh}";
             }
             foreach (City city in World.world.cities)
                 if (_fronts.TryGetValue(city.id, out FrontMemo m))
-                    yield return $"  front {city.name} dir=({m.Dir.x:F2},{m.Dir.y:F2}) trust={m.Trust:F2} atk={m.AtkRoot?.name} def={m.DefRoot?.name} years={Date.getYearsSince(m.At)}";
+                    yield return $"  front {city.name} dir=({m.Dir.x:F2},{m.Dir.y:F2}) trust={m.Trust:F2} atk={Name(m.AtkRoot)} def={Name(m.DefRoot)} years={Date.getYearsSince(m.At)}";
         }
+
+        // 开发命令 borders verify：全图重新判一遍边，和增量维护的结果逐格比（只在没有待重算、待判边的块时比）
+        public static string VerifyEdges()
+        {
+            if (!_owned || _calc == null) return "! not owned";
+            if (_reshape.Count > 0 || _edgeDirty.Count > 0) return "! pending";
+            byte[] kept = (byte[])_edge.Clone();
+            for (int id = 0; id < _zoneSlot.Length; id++) Edges(id);
+            int wrong = 0, front = 0;
+            for (int t = 0; t < kept.Length; t++)
+            {
+                if (kept[t] != _edge[t]) wrong++;
+                if (_edge[t] == EdgeFront) front++;
+            }
+            if (wrong > 0)
+                for (int id = 0; id < _zoneSlot.Length; id++) _paintDirty.Add(id);
+            return $"@verify edges mismatches={wrong} front={front} wars={_wars.Count}";
+        }
+
+        static string Name(Kingdom pKingdom) => pKingdom == null || !pKingdom.isAlive() ? "-" : pKingdom.name;
 
         // 过期的战线记忆每秒清一次
         static void PruneFronts()

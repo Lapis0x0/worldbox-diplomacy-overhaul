@@ -46,7 +46,7 @@ namespace DiplomacyOverhaul.Perf
     //   power <神力 id>          像玩家点一下神力栏里这个按钮，如 power vd_bloc_layer 打开集团地图视图
     //   mapclick <国家>          按当前地图视图在这个国家首都的地块上点一下
     //   tab <页签 id>            切到神力栏的这个页签，如 tab noosphere
-    //   zones <1|-1>             等于按一下 X / Z 轮换地图图层，打印换到的图层
+    //   zones <1|-1|图层 id>     等于按一下 X / Z 轮换地图图层，或一直轮换到这个图层（如 zones kingdom），打印换到的图层
     //   uifind <名字> [children]  找场景里叫这个名字的节点（含未激活的），打印完整路径；children 再列出子节点
     //   uiside [situation]        点右下角的议会按钮（或上面的局势按钮），打印点完之后开着的窗口
     //   uiopen <窗口 id>        打开窗口，内容是当前选中的对象（先 uiselect）
@@ -103,7 +103,7 @@ namespace DiplomacyOverhaul.Perf
     //   borders on|off|stats|palette   平滑边界开关；stats 打印上次清零以来每次上色的平均和最大耗时、最近一次整张重画的耗时、重算几何的块数、各方换色的次数，并清零；
     //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色；sieges 列出正在被攻的城、进攻方、进度和城中心坐标，各场推进线的方向、可信度和战线记忆；
     //                           siege <城名> <秒> [国名] 挑一个邻国（或给定的国家）宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）；
-    //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）；
+    //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）；wars <对数> 让若干对接壤、不属同一宗藩的国家开战（测打仗时的开销）；verify 全图重新判边，和增量维护的结果逐格比；
     //                           lift on|off 截图时关掉悬停、外交高亮；mouse <国家>|<x> <y>|off 把鼠标所在格钉在这个国家首都（或这一格）；holes 并入的空洞（块数、并给哪座城、位置）；probe <x> <y> <格数> 一行格子的显示归属、边、贴图颜色
     //   mark <文字>              原样写一行，脚本分段用
     //   执行规则（世界默认停着、出错整批中止、取消）见 Batch.cs
@@ -521,6 +521,8 @@ namespace DiplomacyOverhaul.Perf
                     else if (a[1] == "probe")
                         foreach (string line in Borders.BorderMap.Probe(int.Parse(a[2]), int.Parse(a[3]), int.Parse(a[4]))) Log(line);
                     else if (a[1] == "annex") Log(SiegeDev.Annex(a[2], a.Length > 3 ? a[3] : null));
+                    else if (a[1] == "wars") Log(SiegeDev.Wars(int.Parse(a[2])));
+                    else if (a[1] == "verify") Log(Borders.BorderMap.VerifyEdges());
                     else if (a[1] == "sieges")
                     {
                         // 正在被攻的城：城名、进攻方、进度、城中心坐标（可以拿去摆镜头）
@@ -537,8 +539,13 @@ namespace DiplomacyOverhaul.Perf
                     else Borders.BorderMap.Enabled = a[1] == "on";
                     break;
                 case "zones":
-                    // zones <1|-1>：等于按一下 X / Z 轮换地图图层，打印换到的图层
-                    AssetManager.hotkey_library.switchZones(int.Parse(a[1]));
+                    // zones <1|-1>：等于按一下 X / Z 轮换地图图层；zones <图层 id>：一直往后轮换到这个图层（如 zones kingdom）。打印换到的图层
+                    if (int.TryParse(a[1], out int step)) AssetManager.hotkey_library.switchZones(step);
+                    else
+                    {
+                        for (int i = 0; i < 64 && Zones.getMapMetaAsset()?.id != a[1]; i++) AssetManager.hotkey_library.switchZones(1);
+                        if (Zones.getMapMetaAsset()?.id != a[1]) { Log("! no layer " + a[1]); break; }
+                    }
                     Log("  now: " + (Zones.getMapMetaAsset()?.id ?? "none"));
                     break;
                 case "uifind":

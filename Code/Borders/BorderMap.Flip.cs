@@ -137,6 +137,7 @@ namespace DiplomacyOverhaul.Borders
                     Old = old, New = fresh, At = pNow + pair.Value * step,
                     Vertical = dy != 0, Lift = dy != 0 ? dy : dx == 0 ? 1f : dx
                 };
+                FlipOverlay.Reserve(id, old, fresh);
             }
             // 邻块：挨着的牌翻到一半时直接换
             foreach (KeyValuePair<int, Color32[]> pair in _oldFaces)
@@ -243,7 +244,11 @@ namespace DiplomacyOverhaul.Borders
                 }
                 if (phase == 3) _flipDone.Add(pair.Key);
             }
-            foreach (int id in _flipDone) _flips.Remove(id);
+            foreach (int id in _flipDone)
+            {
+                _flips.Remove(id);
+                FlipOverlay.Done(id);
+            }
             FlipOverlay.End();
             return changed;
         }

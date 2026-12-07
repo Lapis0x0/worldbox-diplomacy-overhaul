@@ -23,6 +23,8 @@ namespace DiplomacyOverhaul.Borders
         {
             public int Old, Fresh;
             public Color32[] OldPixels, NewPixels;
+            // 预先写好、还没开翻的牌：没画也不收回
+            public bool Reserved;
         }
 
         static readonly Dictionary<int, Entry> _entries = new Dictionary<int, Entry>();
@@ -73,17 +75,39 @@ namespace DiplomacyOverhaul.Borders
             _strips = pixels >= 24f ? Zone : pixels >= 8f ? 4 : 1;
         }
 
+        // 一批牌排好时预先写进图集：整批只上传一次图集，不在每圈开翻时各传一次。图集满了的留给开翻时再写
+        public static void Reserve(int pZone, Color32[] pOld, Color32[] pNew)
+        {
+            Entry entry = Slot(pZone);
+            if (entry == null) return;
+            entry.Reserved = true;
+            if (!ReferenceEquals(entry.OldPixels, pOld)) Write(entry.Old, entry.OldPixels = pOld);
+            if (!ReferenceEquals(entry.NewPixels, pNew)) Write(entry.Fresh, entry.NewPixels = pNew);
+        }
+
+        // 一张牌翻完（卡顿时可能一帧都没画过）：解除预留，没在画的下一帧收回
+        public static void Done(int pZone)
+        {
+            if (_entries.TryGetValue(pZone, out Entry entry)) entry.Reserved = false;
+        }
+
+        static Entry Slot(int pZone)
+        {
+            if (_entries.TryGetValue(pZone, out Entry entry)) return entry;
+            // 图集满了：这张不画（底下压暗的色块照样翻完）
+            if (_free.Count + MaxSlots - _next < 2) return null;
+            entry = new Entry { Old = Take(), Fresh = Take() };
+            _entries[pZone] = entry;
+            return entry;
+        }
+
         // 一张正在翻的牌：pProgress 0~1（过了一半是新样子）；pVertical 绕横轴上下翻；pLift 哪一边先翘起来（+1 坐标大的那边）
         // 牌面按地块里的行优先排（第 ly 行第 lx 格在 ly * 8 + lx）
         public static void Card(int pZone, int pX0, int pY0, Color32[] pOld, Color32[] pNew, float pProgress, bool pVertical, float pLift)
         {
-            if (!_entries.TryGetValue(pZone, out Entry entry))
-            {
-                // 图集满了：这张不画（底下压暗的色块照样翻完）
-                if (_free.Count + MaxSlots - _next < 2) return;
-                entry = new Entry { Old = Take(), Fresh = Take() };
-                _entries[pZone] = entry;
-            }
+            Entry entry = Slot(pZone);
+            if (entry == null) return;
+            entry.Reserved = false;
             if (!ReferenceEquals(entry.OldPixels, pOld)) Write(entry.Old, entry.OldPixels = pOld);
             if (!ReferenceEquals(entry.NewPixels, pNew)) Write(entry.Fresh, entry.NewPixels = pNew);
             _touched.Add(pZone);
@@ -146,7 +170,7 @@ namespace DiplomacyOverhaul.Borders
             {
                 _gone.Clear();
                 foreach (KeyValuePair<int, Entry> pair in _entries)
-                    if (!_touched.Contains(pair.Key)) _gone.Add(pair.Key);
+                    if (!pair.Value.Reserved && !_touched.Contains(pair.Key)) _gone.Add(pair.Key);
                 foreach (int id in _gone)
                 {
                     _free.Push(_entries[id].Old);

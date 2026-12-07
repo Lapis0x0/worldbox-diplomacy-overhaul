@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -34,6 +35,32 @@ namespace DiplomacyOverhaul.Perf
             _start = Time.unscaledTime;
             _seconds = Mathf.Max(1f, pSeconds);
             return $"  {by.name} → {city.name}（{city.kingdom.name}）{_seconds:0}s";
+        }
+
+        // borders wars <对数>：按城市数从多到少，让每个国家和一个接壤的、不属同一宗藩、还没交战的国家开战（盟友也算），凑够对数为止（测打仗时的边界开销）
+        public static string Wars(int pPairs)
+        {
+            var lines = new List<string>();
+            foreach (Kingdom k in World.world.kingdoms.Where(k => k.isAlive() && k.isCiv()).OrderByDescending(k => k.countCities()).ToList())
+            {
+                if (lines.Count >= pPairs) break;
+                Kingdom target = null;
+                foreach (City c in k.getCities())
+                {
+                    foreach (City n in c.neighbours_cities)
+                    {
+                        Kingdom o = n.kingdom;
+                        if (o == null || o == k || !o.isAlive() || !o.isCiv() || Vassals.Root(o) == Vassals.Root(k) || k.isEnemy(o)) continue;
+                        target = o;
+                        break;
+                    }
+                    if (target != null) break;
+                }
+                if (target == null) continue;
+                World.world.diplomacy.startWar(k, target, WarTypeLibrary.normal, false);
+                lines.Add($"  {k.name}（{k.countCities()}）→ {target.name}（{target.countCities()}）");
+            }
+            return lines.Count == 0 ? "  (no new pair)" : string.Join("\n", lines);
         }
 
         public static bool Running => _city != null;
