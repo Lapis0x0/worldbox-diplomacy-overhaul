@@ -101,8 +101,8 @@ namespace DiplomacyOverhaul.Perf
     //   sprites <资源目录> [关键词]  列出目录下的贴图名、所在纹理、尺寸和九宫格边距
     //   field <类型.字段> [值]     读或改任意已加载程序集里的静态字段（测其他模组用），如 field mountain_barrier.barrier_bench.mode 1
     //   borders on|off|stats|palette   平滑边界开关；stats 打印上次清零以来每次上色的平均和最大耗时、最近一次整张重画的耗时、重算几何的块数、各方换色的次数，并清零；
-    //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色；sieges 列出正在被攻的城、进攻方、进度和城中心坐标；
-    //                           siege <城名> <秒> 挑一个邻国宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）；
+    //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色；sieges 列出正在被攻的城、进攻方、进度和城中心坐标，各场推进线的方向、可信度和战线记忆；
+    //                           siege <城名> <秒> [国名] 挑一个邻国（或给定的国家）宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）；
     //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）；
     //                           lift on|off 截图时关掉悬停、外交高亮；mouse <国家>|<x> <y>|off 把鼠标所在格钉在这个国家首都（或这一格）；holes 并入的空洞（块数、并给哪座城、位置）；probe <x> <y> <格数> 一行格子的显示归属、边、贴图颜色
     //   mark <文字>              原样写一行，脚本分段用
@@ -504,7 +504,7 @@ namespace DiplomacyOverhaul.Perf
                     }
                     else if (a[1] == "siege")
                     {
-                        Log(SiegeDev.Start(a[2], F(a[3])));
+                        Log(SiegeDev.Start(a[2], F(a[3]), a.Length > 4 ? a[4] : null));
                         float siegeUntil = Time.realtimeSinceStartup + 0.5f;
                         Batch.Wait(() => Time.realtimeSinceStartup >= siegeUntil);
                     }
@@ -530,6 +530,7 @@ namespace DiplomacyOverhaul.Perf
                             WorldTile ct = c.getTile();
                             Log($"  {c.name}（{c.kingdom?.name}）← {c.being_captured_by.name} {c.last_visual_capture_ticks}% at {ct?.x} {ct?.y}");
                         }
+                        foreach (string line in Borders.BorderMap.DescribeSieges()) Log(line);
                     }
                     else if (a[1] == "palette")
                         foreach (string line in Borders.BorderMap.DescribePalette()) Log(line);

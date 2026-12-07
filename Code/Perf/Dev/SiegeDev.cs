@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 开发命令 borders siege <城名> <秒>：挑一个挨着这座城的别国，没开战就宣战，在给定秒数内把攻城进度从 0 推到 99，
+    // 开发命令 borders siege <城名> <秒> [国名]：挑一个挨着这座城的别国（或给定的国家），没开战就宣战，在给定秒数内把攻城进度从 0 推到 99，
     // 然后放手，进度照原版慢慢退回。看攻城推进线和战线的画法用，不让城真的易手
     static class SiegeDev
     {
@@ -11,11 +11,13 @@ namespace DiplomacyOverhaul.Perf
         static Kingdom _by;
         static float _start, _seconds;
 
-        public static string Start(string pCity, float pSeconds)
+        public static string Start(string pCity, float pSeconds, string pKingdom = null)
         {
             City city = World.world.cities.FirstOrDefault(c => c.name == pCity && !c.isRekt());
             if (city == null) return "! no city " + pCity;
-            Kingdom by = null;
+            Kingdom by = pKingdom == null ? null : World.world.kingdoms.FirstOrDefault(k => k.data.name == pKingdom && k.isAlive());
+            if (pKingdom != null && (by == null || by == city.kingdom)) return "! no kingdom " + pKingdom;
+            if (by == null)
             foreach (TileZone zone in city.zones)
             {
                 foreach (TileZone n in zone.neighbours)
