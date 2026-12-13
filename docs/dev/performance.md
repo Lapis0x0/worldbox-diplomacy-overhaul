@@ -16,7 +16,7 @@
 
 - `Code/Perf/` 顶层源码为双模组共享，仅允许依赖 `PerfHost` 与 `SafeBy`；外交大修的实现位于 `Code/Core/PerfHost.cs`，独立版外壳位于 `packages/performance-overhaul/`（NML 编译仓库目录时自动跳过 `packages`）。开发工具 `Code/Perf/Dev/` 仅随外交大修编译。
 - 独立版在 `mod.json` 中将外交大修声明为可选依赖，双装时外交大修优先加载，独立版于 `OnModLoad` 检测到外交大修后跳过挂载补丁（补丁须于 `OnModLoad` 挂载，延至 `Init` 会导致 arm64 原生版卡死）。
-- 编译检查：`dotnet build packages/performance-overhaul/PerformanceOverhaul.csproj`；打包脚本：`tools/package-perf.sh`（输出至 `bin/dist/PerformanceOverhaul-v<版本>.zip`）；独立发版：`tools/release-perf.sh`、`tools/workshop.sh perf`。
+- 编译检查：`dotnet build packages/performance-overhaul/PerformanceOverhaul.csproj`；打包脚本：`tools/package-perf.sh`（输出至 `bin/dist/PerformanceOverhaul-v<版本>.zip`）；独立发版：`tools/release-perf.sh`、`tools/workshop.sh perf`（tag `perf-v<版本>`），仅在 `Code/Perf/*.cs` 或外壳改动时发版，流程见 release skill 的「性能大修」一节。
 
 ## 优化清单
 
@@ -59,19 +59,21 @@ tools/dev.sh "load bin/bench/saves/tamriel_910" "opt verify on" "run 3 x5" "meas
 
 ## 开发命令与测量工具
 
-存在 `bin/` 目录时启用 `Code/Perf/Dev/` 命令通道（命令表见 `Dev.cs` 顶部）：
+存在 `bin/` 目录时启用 `Code/Perf/Dev/` 命令通道（命令表见[开发命令](commands.md)）：
 
 - `tools/game.sh start|stop|restart|status`：启停或重启游戏并等待世界就绪（自动切回启动前前台应用）。
 - `tools/dev.sh "命令" ...`：批处理发送开发命令。世界默认暂停，仅 `years`、`run`、`measure`、`watch` 推进时间并在结束或异常中止时恢复暂停与原速（支持心跳检测与 `DEV_TIMEOUT` 超时）。
 - `tools/ab.sh <字段名|all> [轮数] [秒数] [速度]`：加载基准档交替对比开关帧耗与分配量。
-- `tools/perf-check.sh [--save] [轮数]`：发版前性能回归校验，对比 `bin/bench/perf/baseline.txt` 标出退化 > 100% 或年结单国 > 4ms 的函数，并校验日志异常为 0。
+- `tools/perf-check.sh [--save] [轮数]`：发版前性能回归校验，对比 `bin/bench/perf/baseline.txt` 标出退化 > 100% 或年结单国 > 4ms 的函数，并校验日志异常为 0。每轮先预跑一次完成编译，再重新读档，在同一暂停世界上测量，两次结果差异在 15% 以内；`--save` 存为新基线。
 - `tools/soak.sh [游戏年数=30] [速度=x20]`：长跑稳定性测试，周期采样帧时间并运行 `check` 巡检对象引用一致性，汇总异常、熔断与 > 16ms 尖峰（`@spike`）。
-- 战斗行为回归：`bench battle <每边人数>` 生成标准地形与铁弓方阵，`watch <标签> <游戏秒>` 按游戏时间每秒采样统计；`field <类型.字段> [值]` 支持读写已加载程序集静态字段。
-- 基准档位于 `bin/bench/saves/tamriel_910`（读档前复制至 `bin/dev/run_save`，不污染玩家存档槽）。
+- 战斗行为回归：`bench battle <每边人数>` 生成标准地形与铁弓方阵，`watch <标签> <游戏秒>` 按游戏时间每秒采样统计，用法与波动范围见[开发命令](commands.md#基准与测试场景)。测试其他模组时，在其测试版中放置静态开关切换写法，用 `field <类型.字段> [值]` 在同一局中交替。
+- 基准档位于 `bin/bench/saves/tamriel_910`（不进仓库；读档前复制至 `bin/dev/run_save`，不占用玩家存档槽）。该档由 910 年带模组运行至 988 年存档，集团、家族恩怨与局势均已积累；更换基准档后须在新档上重存性能基线（`tools/perf-check.sh --save`）。
 
 **测量注意事项**：
 - 对比帧耗勿带 `detail`（额外计时有开销）；arm64 原生版 HarmonyX 补丁泛型或运行中方法会卡死，`detail` 与 `probe` 须避开这两类目标。
-- `measure` 自动关闭 VSync 与帧率上限；暂停态测量可分离纯渲染耗时（Mac HiDPI 下画布像素 4 倍于逻辑分辨率，显著抬高渲染耗时）。
+- `measure` 自动关闭垂直同步与帧率上限，否则帧耗时取整为 16.7ms 的倍数；结果中的 `game_vsync`、`game_fps_cap` 为游戏自身设置，玩家实际帧率须据此折算。
+- 结果中的 `world` 为每秒真实时间推进的世界时间：原版每帧推进固定步长，帧率下降时世界同比变慢。
+- Unity 渲染在独立线程上与模拟并行，模拟减轻后帧耗时可能受渲染限制；暂停时测量即为纯渲染耗时。Mac 开启 HiDPI 时按系统画布分辨率渲染（像素为屏幕的 4 倍），6500 人存档暂停时帧率约为关闭 HiDPI 时的一半；降低游戏分辨率会被系统反复缩放导致模糊，只能在系统中关闭 HiDPI。
 - 避免跨时段直接对比绝对帧耗（受世界演进、笔记本降频与原版 300s 同步自动存档影响），始终使用 `ab.sh` 交替采样；原版 x2–x20 每帧单次模拟，x40 每帧两次；Apple 芯片经 Rosetta 转译绝对耗时高于 Windows，但相对优化比例一致。
 - 原版实现约束：极短方法（`CityManager.setDirtyBuildings`、`TileZone.setDirty`）会被 Mono 内联；泛型类方法计时拿不到 `__originalMethod`；读取 `Building.name` 会抛异常。
 

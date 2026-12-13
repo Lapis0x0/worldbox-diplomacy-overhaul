@@ -127,4 +127,4 @@
 - 三项密谋均基于原版密谋框架，动机注册于 `Motives`（归属议会系统），回调异常接入议会熔断。条件、动机与中止判定均查询按国按年缓存的议会与好感快照（`vd_blocs` 变更时仅重建集团）；正式执行时实时重算。
 - 集团地图视图不注册进 `MetaTypeLibrary`，通过 `Zones.getMapMetaAsset` 挂点接管，复用氏族 `map_mode` 与名牌管线（`NameplateLibrary.actionClan`、`NameplateManager.findObjectForTooltip`、`MetaTypeAsset.selectAndInspect`）；开关 `vd_map_bloc_layer` 注入 `PlayerConfig.dict` 但不落盘。地图城市归属按国缓存，单帧至多重建一个国家。
 - 集团列表复制 `windows/list_clans`（在 `ScrollWindow.checkWindowExist` 预建并移除原版 `ListWindow` / `ClanListElement` 组件），复用地图视图缓存并池化条目。
-- 开发命令：`parl blocs`、`parl found`、`parl court`、`parl leave`、`power vd_bloc_layer`、`mapclick`、`zones`（详见 `Code/Perf/Dev/Dev.cs`）。
+- 开发命令：`parl blocs`、`parl found`、`parl court`、`parl leave`、`power vd_bloc_layer`、`mapclick`、`zones`（详见[开发命令](commands.md#议会parl)）。

@@ -302,4 +302,4 @@
 | `vd_sit_loyalty`、`vd_sit_damage`、`vd_sit_efficiency`、`vd_sit_threshold` | 全部进行中局势的聚合修正值 |
 | `vd_sit_strife_a`、`vd_sit_strife_b`、`vd_sit_strife_a_name`、`vd_sit_strife_b_name` | 派系之争对立双方集团编号与开局名称快照 |
 
-开发命令 `sit` 支持查看进行中局势与推力明细、手动开局、调整进度与立即结算，详见 `Code/Perf/Dev/Dev.cs`。
+开发命令 `sit` 支持查看进行中局势与推力明细、手动开局、调整进度与立即结算，详见[开发命令](commands.md#局势sit)。
