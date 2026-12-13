@@ -1115,7 +1115,7 @@
   "vd_clan_pol_locked": "Bloc membership is frozen during factional strife",
   "vd_clan_pol_full": "Bloc limit reached",
   "vd_clan_pol_none": "None",
-  "vd_clan_pol_reset": "Revert",
+  "vd_clan_pol_reset": "Reset",
   "vd_clan_pol_save": "Save",
   "vd_stance_lineage": "Lineage",
   "vd_stance_voice": "Chief",

@@ -22,7 +22,7 @@ When leadership passes to a new head, the clan's stance shifts only partially to
 
 Clans may carry stance traits (*Conservative*, *Reformist*, *Centralist*, *Decentralist*), locking them to that side of the axis while lineage and leadership determine intensity. These traits can be assigned in the Clan Trait Editor.
 
-The **Politics** tab of the clan window charts the clan's position in parliament along with every bloc's area. Drag the clan and click **Save** to rewrite its stance (recorded as *Divine Will*; leadership changes and other factors still shift it afterward); **Revert** discards an unsaved drag. Placing it inside a bloc's area joins that bloc, moving it out leaves, and placing it beside an unaligned clan forms a new bloc with them. Clans placed in a bloc this way will not leave over low opinion for 10 years.
+The **Politics** tab of the clan window charts the clan's position in parliament along with every bloc's area. Drag the clan and click **Save** to rewrite its stance (recorded as *Divine Will*; leadership changes and other factors still shift it afterward); **Reset** clears Divine Will and returns the clan to its natural stance, keeping its bloc. Placing it inside a bloc's area joins that bloc, moving it out leaves, and placing it beside an unaligned clan forms a new bloc with them. Clans placed in a bloc this way will not leave over low opinion for 10 years.
 
 The two axes divide parliament into four color-coded factions:
 

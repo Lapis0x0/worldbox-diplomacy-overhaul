@@ -487,7 +487,7 @@ namespace DiplomacyOverhaul
             Hint(o, pDragging);
             bool dirty = _pending != null;
             if (_saveText != null) _saveText.color = dirty ? Color.white : Idle;
-            if (_revertText != null) _revertText.color = dirty ? Color.white : Idle;
+            if (_revertText != null) _revertText.color = dirty || _parts.godX != 0f || _parts.godY != 0f ? Color.white : Idle;
         }
 
         static void Hint(Outcome pOutcome, bool pDragging)
@@ -572,11 +572,15 @@ namespace DiplomacyOverhaul
             return pY + RowH;
         }
 
+        // 复原立即清零神意并放弃未保存的落点，集团归属不变
         static void Revert()
         {
-            if (Dragging || _pending == null) return;
+            if (Dragging || _self?.branch == null) return;
             _pending = null;
-            Live(new Vector2(_self.x, _self.y), false);
+            _self.branch.gx = _self.branch.gy = 0f;
+            Branches.SaveVoice(_self.branch);
+            _key = null;
+            Refresh();
         }
 
         static void Save()
