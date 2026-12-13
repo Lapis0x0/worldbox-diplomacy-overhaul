@@ -68,13 +68,11 @@ namespace DiplomacyOverhaul.Borders
         public static int Builds, Calls, Recolored;
         public static double TotalMs, MaxMs, WholeMs;
 
-        // 设置面板：弯曲幅度变了要整张重算几何；战线、省界、攻城线的开关变了整张重画；版图连片的开关变了重找空洞
+        // 设置面板：弯曲幅度变了要整张重算几何；国名拆分点变了重写国名的浓淡
         public static void Init()
         {
             Tune.Warp.changed = Reset;
-            Tune.FrontLine.changed = Tune.ProvinceLine.changed = Tune.SiegeLine.changed = () => _whole = true;
-            Tune.FillHoles.changed = () => _holesDirty = true;
-            Tune.LabelTiers.changed = Tune.LabelSplit.changed = () => _labelsChanged = true;
+            Tune.LabelSplit.changed = () => _labelsChanged = true;
         }
 
         // 读档、新建世界前
@@ -438,7 +436,7 @@ namespace DiplomacyOverhaul.Borders
                 }
                 if (meta == _slotMeta[slot] && ReferenceEquals(kingdom, _slotKingdom[slot])) continue;
                 // 城换了国家、显示的一方也变了：翻牌
-                if (Tune.Flip.On && meta != _slotMeta[slot] && _slotMeta[slot] != 0 && meta != 0 && _slotKingdom[slot] != null && !ReferenceEquals(kingdom, _slotKingdom[slot]))
+                if (meta != _slotMeta[slot] && _slotMeta[slot] != 0 && meta != 0 && _slotKingdom[slot] != null && !ReferenceEquals(kingdom, _slotKingdom[slot]))
                     NoteFlip(slot, city, kingdom as Kingdom);
                 _slotMeta[slot] = meta;
                 _slotKingdom[slot] = kingdom;
@@ -739,10 +737,10 @@ namespace DiplomacyOverhaul.Borders
             if (nm == m) return EdgeNone;
             Kingdom a = KingdomAt(t), b = KingdomAt(pNeighbor);
             // 交战双方相接（城市、王国、联盟图层）：战线
-            if (a != null && b != null && a != b && EnemyLayer && Tune.FrontLine.On && AtWar(a, b)) return EdgeFront;
+            if (a != null && b != null && a != b && EnemyLayer && AtWar(a, b)) return EdgeFront;
             // 同国的两座城（各方就是城本身时）、颜色相同的两方（附庸配色把行省涂成宗主色）：同一片版图里的分界
             bool within = nm != 0 && (_key[nm] == _key[m] || _isCity[m] && _isCity[nm] && a == b);
-            if (within) return m < nm && Tune.ProvinceLine.On ? EdgeInner : EdgeNone;
+            if (within) return m < nm ? EdgeInner : EdgeNone;
             return EdgeOuter;
         }
 

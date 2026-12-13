@@ -10,7 +10,7 @@ namespace DiplomacyOverhaul.Borders
         public const int FontSize = 96;
         // 字在屏幕上多高时淡入、淡出：小于 FadeIn 像素看不清；占屏幕高度的 Thin 起越大越淡（大字像水印，不压地图），到 FadeOut 淡没
         const float FadeInFrom = 9f, FadeInTo = 14f, ThinFrom = 0.08f, ThinTo = 0.16f, ThinAlpha = 0.8f, FadeOutFrom = 0.13f, FadeOutTo = 0.2f;
-        // 宗藩、联盟的名字占屏幕高度到拆分点（设置项）上下 SplitBand 时淡出，同时各国的名字淡入；范围窄（镜头远近差约 1.2 倍），两层只短暂重叠
+        // 宗藩、联盟的名字占屏幕高度到拆分点（设置项，0 为不分级）上下 SplitBand 时淡出，同时各国的名字淡入；范围窄（镜头远近差约 1.2 倍），两层只短暂重叠
         const float SplitBand = 0.1f;
         // 晕边：往八个方向各挪字号的 HaloWidth 叠一层反差色
         const float HaloWidth = 0.035f;
@@ -190,12 +190,13 @@ namespace DiplomacyOverhaul.Borders
             _colors.Clear();
             for (int i = 0; i < _vertices.Count; i++) _colors.Add(default);
             float height = Screen.height;
-            bool tiers = Tune.LabelTiers.On;
+            // 拆分点为 0：不分级，各国的名字一直按自己的大小显示
+            bool tiers = Tune.LabelSplit.Value > 0f;
             float split = Tune.LabelSplit.Share, splitFrom = split * (1f - SplitBand), splitTo = split * (1f + SplitBand);
             _visible = 0;
             foreach (Label label in pLabels)
             {
-                // 分级关掉时：不画合用的名字，各国的名字一直在
+                // 不分级时：不画合用的名字
                 if (label.Split && !tiers) continue;
                 float px = label.Em * scale, share = px / height;
                 float fade = Step(FadeInFrom, FadeInTo, px) * Mathf.Lerp(1f, ThinAlpha, Mathf.InverseLerp(ThinFrom, ThinTo, share))

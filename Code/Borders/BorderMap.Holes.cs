@@ -63,7 +63,6 @@ namespace DiplomacyOverhaul.Borders
         static void FindHolesInner()
         {
             _holeList.Clear();
-            bool on = Tune.FillHoles.On;
             if (++_holeStamp == int.MaxValue)
             {
                 Array.Clear(_holeMark, 0, _holeMark.Length);
@@ -116,7 +115,7 @@ namespace DiplomacyOverhaul.Borders
                     }
                 }
                 int fill = 0;
-                if (on && !edge && !mixed && key != int.MinValue && land > 0 && land <= HoleCap)
+                if (!edge && !mixed && key != int.MinValue && land > 0 && land <= HoleCap)
                 {
                     int top = 0;
                     foreach (KeyValuePair<int, int> pair in _holeTouch)
@@ -142,7 +141,7 @@ namespace DiplomacyOverhaul.Borders
         {
             int zones = 0;
             foreach (var hole in _holeList) zones += hole.size;
-            yield return $"@holes 并入={_holeList.Count} 片 {zones} 块 开关={Tune.FillHoles.On} 判定={HolePasses} 次 {HoleMs:F1}ms";
+            yield return $"@holes 并入={_holeList.Count} 片 {zones} 块 判定={HolePasses} 次 {HoleMs:F1}ms";
             HolePasses = 0;
             HoleMs = 0;
             foreach (var hole in _holeList)

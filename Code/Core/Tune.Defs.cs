@@ -118,19 +118,11 @@ namespace DiplomacyOverhaul
 
         // ---------- 显示 ----------
         public static readonly Toggle GovName = Legacy(Settings.GroupGovernment, "vd_gov_name_enabled");
-        public static readonly Toggle RulerTitles = T("vd_tg_ruler_titles");
         public static readonly Toggle PolicyLog = Legacy(Settings.GroupParliament, "vd_policy_log_enabled");
         public static readonly Toggle Borders = Legacy(Settings.GroupDisplay, "vd_borders_enabled");
         public static readonly Toggle MapLabels = T("vd_tg_map_labels");
-        public static readonly Toggle LabelTiers = T("vd_tg_label_tiers");
-        public static readonly Toggle Flip = T("vd_tg_flip");
-        public static readonly Toggle SiegeLine = T("vd_tg_siege_line");
-        public static readonly Toggle ProvinceLine = T("vd_tg_province_line");
-        public static readonly Toggle FrontLine = T("vd_tg_front_line");
-        public static readonly Toggle FillHoles = T("vd_tg_fill_holes");
         public static readonly Knob Warp = K("vd_t_warp", 3, 0, 3.3f, 0.1f, Tiles);
-        public static readonly Knob FlipSeconds = K("vd_t_flip_seconds", 0.32f, 0.1f, 1.5f, 0.02f, Seconds);
-        public static readonly Knob LabelSplit = K("vd_t_label_split", 8, 3, 20, 0.5f, Pct);
+        public static readonly Knob LabelSplit = K("vd_t_label_split", 8, 0, 20, 0.5f, Pct);
 
         // ---------- 性能 ----------
         public static readonly Toggle Perf = Legacy(Settings.GroupPerf, "vd_perf_enabled");
@@ -249,8 +241,8 @@ namespace DiplomacyOverhaul
             new Section { name = "vd_settings_display_perf", icon = IconKingdom, pages = new[]
             {
                 new Page { id = "vd_page_display", icon = IconKingdom,
-                    switches = new[] { Tune.GovName, Tune.RulerTitles, Tune.PolicyLog, Tune.Borders, Tune.MapLabels, Tune.LabelTiers, Tune.Flip, Tune.SiegeLine, Tune.ProvinceLine, Tune.FrontLine, Tune.FillHoles },
-                    groups = new[] { G("vd_group_borders", R(Tune.Warp, true), R(Tune.FlipSeconds), R(Tune.LabelSplit, true)) } },
+                    switches = new[] { Tune.GovName, Tune.PolicyLog, Tune.Borders, Tune.MapLabels },
+                    groups = new[] { G("vd_group_map", R(Tune.Warp, true), R(Tune.LabelSplit, true)) } },
                 new Page { id = "vd_page_perf", icon = IconClock, master = Tune.Perf,
                     switches = new[] { Tune.Throttle, Tune.HistoryCap },
                     groups = new Group[0] }

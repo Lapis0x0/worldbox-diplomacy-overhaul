@@ -13,7 +13,7 @@ namespace DiplomacyOverhaul.Borders
     internal static partial class BorderMap
     {
         const float SweepStep = 0.18f, MaxSweep = 4f, SlotShade = 0.55f;
-        static float FlipSeconds => Tune.FlipSeconds.Value;   // 单张牌翻转的时长（设置项）
+        const float FlipSeconds = 0.32f;   // 单张牌翻转的时长
         const int ZoneTiles = BorderGeometry.ZoneSize * BorderGeometry.ZoneSize;
 
         sealed class Flip
