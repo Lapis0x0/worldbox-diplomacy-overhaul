@@ -84,11 +84,15 @@ namespace DiplomacyOverhaul
                     PowerButton.toggle_buttons.Remove(old);
                 }
                 child.SetActive(false);
+                // Destroy 延至帧末执行，先移出父节点，避免旧按钮占位影响下方的插入位置
+                child.transform.SetParent(null, false);
                 UnityEngine.Object.Destroy(child);
             }
             if (!Settings.ParliamentEnabled) return;
 
-            int at = clan.transform.GetSiblingIndex() + 1;
+            // 插在氏族列表与氏族图层这一列之前
+            int at = clan.transform.GetSiblingIndex();
+            if (at > 0 && tab.GetChild(at - 1).GetComponent<PowerButton>() is PowerButton list && list.open_window_id == "list_clans") at--;
             BlocListWindow.BuildButton(tab, at);
 
             // 先在未激活容器下实例化并重命名再挂入父节点：PowerButton 启用时按节点名检索 GodPower。
@@ -312,7 +316,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 原版 Z/X 轮换依赖固定数组 _meta_zones，将集团图层动态插入氏族图层之后。
+    // 原版 Z/X 轮换依赖固定数组 _meta_zones，将集团图层动态插入氏族图层之前。
     [HarmonyPatch(typeof(HotkeyLibrary), "switchZones")]
     static class Patch_BlocMapHotkey
     {
@@ -322,8 +326,9 @@ namespace DiplomacyOverhaul
             try
             {
                 MetaType[] vanilla = __instance._meta_zones;
-                int ours = Array.IndexOf(vanilla, MetaType.Clan) + 1;
-                if (ours <= 0) return true;
+                // 集团图层排在氏族图层之前
+                int ours = Array.IndexOf(vanilla, MetaType.Clan);
+                if (ours < 0) return true;
                 int count = vanilla.Length + 1;
                 int at;
                 if (BlocMapView.Active) at = ours;
