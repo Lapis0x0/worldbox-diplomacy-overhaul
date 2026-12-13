@@ -7,40 +7,29 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 军械：国家给禁军、各城给本城的地方兵置办制式装备（一种近战武器或弓，加同一材质的头盔、胸甲、靴子）。
-    // 每年发完军饷后结算，先国家后城市。国家留出两年禁军军饷，余下的按「军械拨款」的比例置办；
-    // 城市留出两年地方兵军饷和一栋建筑的钱，余下的拿一半置办。
-    // 材料：国家先按官价收购各城仓库的存货，钱进卖方城市的仓库；城市只用自己仓库的。普通金属不够的向商队买，
-    // 秘银、精金只能靠本国（本城）。
-    // 装备最差的士兵先换：先从仓库里挑比身上好的（不比制式差的直接用，差的先凑合），再花钱买。
-    // 换下的自家造的装备回炉，按材料官价退一半；士兵自己的旧装备还给户籍城的仓库。
-    // 九成士兵达到现行制式后，第二年才升一档（新兵年年有，不等全军）；士兵自己有更好的装备就留着。
-    // 自家造的装备由出钱的一方修：每年按损耗收修理费，原版的免费修理不管它们
     public static class Armory
     {
-        const string KeyTier = "vd_arms_tier";            // kingdom.data / city.data：现行制式的档次
-        const string KeyCommon = "vd_arms_common";        // kingdom.data / city.data：一半以上的兵够得着的最高一档，-1 是简陋
-        internal const string KeyRole = "vd_arms_role";   // actor.data：兵种，第一次领制式时定下
-        const string FlagOfficial = "vd_arms_official";   // item.data：国家造的装备
-        const string FlagLocal = "vd_arms_local";         // item.data：城市造的装备
+        const string KeyTier = "vd_arms_tier";
+        const string KeyCommon = "vd_arms_common";
+        internal const string KeyRole = "vd_arms_role";
+        const string FlagOfficial = "vd_arms_official";
+        const string FlagLocal = "vd_arms_local";
         const int RoleMelee = 1, RoleArcher = 2;
 
-        const int CityBuildReserve = 100;    // 城市再留一栋最贵的建筑的钱（原版要 100 金子）
-        const float CityBudgetRate = 0.5f;   // 城市拿储备以外的几成置办
-        const int OfficialTries = 3;         // 国家造的装备抽几次词条（原版民间打造是 1 次）
-        const int LocalTries = 2;            // 城市造的
-        const int CityReserve = 10;          // 每座城留底的材料，原版打造装备要仓库里有 10 份以上
-        const float RepairShare = 0.5f;      // 修满一件全坏的装备花它价钱的几成，同原版修理费的系数
-        const float MeltShare = 0.5f;        // 回炉退回材料官价的几成
-        const float ArcherShare = 0.25f;     // 弓手的比例
+        const int CityBuildReserve = 100;
+        const float CityBudgetRate = 0.5f;
+        const int OfficialTries = 3;
+        const int LocalTries = 2;
+        const int CityReserve = 10; // 原版打造装备要求仓库存量超过 10
+        const float RepairShare = 0.5f;
+        const float MeltShare = 0.5f;
+        const float ArcherShare = 0.25f;
         const float ArcherShareBowLovers = 0.5f;
-        const float UpgradeShare = 0.9f;     // 多少士兵达到现行制式才升档
+        const float UpgradeShare = 0.9f;
 
         static readonly float[] BudgetRates = { 0f, 0.25f, 0.5f, 1f };
-        const int Replacements = 1;          // 补缺换损：只补发，不升级制式
+        const int Replacements = 1;
 
-        // 制式的档次：材质、要的材料和份数、每份的官价和商队的价钱（0 是商队不卖）。
-        // 各档武器的伤害加成是设置项（Tune.WeaponDamage，按档次顺序）
         struct Tier
         {
             public string material, resource;
@@ -60,17 +49,16 @@ namespace DiplomacyOverhaul
         };
 
         static readonly EquipmentType[] Slots = { EquipmentType.Weapon, EquipmentType.Helmet, EquipmentType.Armor, EquipmentType.Boots };
-        // 修理按原版遍历装备栏的顺序（头盔、护甲、武器、靴子），只看自家会发的这四类
+        // 沿用原版装备栏遍历顺序，仅处理制式四类部位
         static readonly EquipmentType[] RepairSlots = { EquipmentType.Helmet, EquipmentType.Armor, EquipmentType.Weapon, EquipmentType.Boots };
 
-        // 出钱置办军械的一方：国家（city 为空）给禁军，城市给本城的地方兵
         class Arsenal
         {
             public Kingdom kingdom;
             public City city;
             public List<Actor> members;
             public int reserve;
-            public int capacity;   // 编制人数：升档看达标的人数占编制的比例，打空了不算达标
+            public int capacity;
             public float rate;
             public bool upgrades;
 
@@ -80,10 +68,8 @@ namespace DiplomacyOverhaul
             public Culture Culture => city != null ? city.getCulture() : kingdom.getCulture();
             public int Gold => city != null ? city.getResourcesAmount("gold") : Treasury.Get(kingdom);
 
-            // 材料和回收的来源：国家是本国各城，城市只有自己
             public IEnumerable<City> Stores => city != null ? new[] { city } : kingdom.getCities();
 
-            // 本国（本城）的存货每份多少钱：城市用自己的不花钱
             public int DomesticPrice(Tier pTier) => city != null ? 0 : pTier.price;
 
             public void Spend(int pAmount)
@@ -117,7 +103,6 @@ namespace DiplomacyOverhaul
 
         public static int TierOf(City pCity) => TierOf(pCity.data);
 
-        // 界面显示的档次：大部分兵实际穿到哪一档，每年结算时统计；还没统计过的显示制式
         static string CommonKey(BaseSystemData pData)
         {
             pData.get(KeyCommon, out int v, -2);
@@ -129,7 +114,6 @@ namespace DiplomacyOverhaul
 
         public static string TierKey(City pCity) => CommonKey(pCity.data);
 
-        // 一件装备的价钱：本国（本城）存货按官价，不够的按商队的价钱，加上工钱（按档次）。材料凑不齐返回 -1
         static int Cost(Arsenal pArsenal, Tier pTier)
         {
             int domestic = Mathf.Min(pTier.amount, Stock(pArsenal.Stores, pTier.resource));
@@ -139,7 +123,6 @@ namespace DiplomacyOverhaul
             return pArsenal.city != null ? cost : Efficiency.Price(pArsenal.kingdom, cost);
         }
 
-        // 一件装备按商队价算的价钱（秘银、精金按官价），修理费照这个算
         static int ListPrice(Tier pTier) =>
             pTier.amount * (pTier.import > 0 ? pTier.import : pTier.price) + Mathf.CeilToInt(pTier.value / 10f);
 
@@ -147,8 +130,7 @@ namespace DiplomacyOverhaul
 
         public static bool IsLocal(Item pItem) => pItem?.data != null && pItem.data.hasFlag(FlagLocal);
 
-        // 拿着国家、城市造的武器，单位伤害乘的倍数。原版武器只加几点固定伤害，比不过按比例减伤的护甲；
-        // 按档次再乘一个比例，铜到钢之间就能拉开差距。坏了的减半，同原版
+        // 原版武器固定伤害难以对抗比例减伤护甲，按材质档次叠加伤害倍率（破损减半）
         public static float WeaponFactor(Actor pActor)
         {
             if (!Military.On || !Tune.Armory.On || !pActor.canUseItems()) return 1f;
@@ -161,7 +143,6 @@ namespace DiplomacyOverhaul
             return 1f;
         }
 
-        // 升到这一档要材料够全军换装：商队卖的总买得到，秘银、精金看本国（本城）的存货
         static bool Available(Arsenal pArsenal, Tier pTier) =>
             pTier.import > 0 || Stock(pArsenal.Stores, pTier.resource) >= pArsenal.members.Count * Slots.Length * pTier.amount;
 
@@ -185,9 +166,8 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 地方兵按城错开结算：每座城按编号固定一个月，一年结一次，免得大国的所有城挤在国家结算的那一帧。
-        // 没有记录的城（新城、旧存档）当作今年结过，明年到自己的月份再结；卡顿跳过了那个月就在下一年补上
-        const string KeyCitySettled = "vd_arms_settled";   // city.data：地方兵军械结算过的年份
+        // 按城市 ID 分月错峰结算，避免大国所有城市集中于单帧；未记录的城市视为本年已结算
+        const string KeyCitySettled = "vd_arms_settled";
 
         static int CityMonth(City pCity) => (int)(pCity.id % 12) + 1;
 
@@ -231,7 +211,6 @@ namespace DiplomacyOverhaul
             Census(pArsenal);
         }
 
-        // 统计大部分兵实际穿到哪一档：一个兵按他最差的那件算，取一半以上的兵够得着的最高一档。没有兵时不显示统计，照制式
         static void Census(Arsenal pArsenal)
         {
             List<Actor> members = pArsenal.members;
@@ -286,7 +265,6 @@ namespace DiplomacyOverhaul
                 assigned++;
                 if (role == RoleArcher) archerCount++;
             }
-            // 装备分先算好再排：比较的结果和每次现算一样，排出的顺序也一样
             var scores = new Dictionary<Actor, int>(members.Count);
             foreach (Actor a in members) scores[a] = Score(a);
             members.Sort((x, y) => scores[x].CompareTo(scores[y]));
@@ -315,7 +293,6 @@ namespace DiplomacyOverhaul
             pArsenal.Spend(spent);
         }
 
-        // 达到制式的兵够不够 pNeed 个：数够就停
         static bool Reaches(List<Actor> pMembers, string pMelee, int pTier, float pNeed)
         {
             int count = 0;
@@ -327,8 +304,6 @@ namespace DiplomacyOverhaul
             return count >= pNeed;
         }
 
-        // 空着的部位按哪一档发：今年的钱够把空位都配齐的最高一档，最低是铜。
-        // 平时只补几个新兵，照制式发；打光后缺口大，先发便宜的凑合，以后按装备最差的先换慢慢换成制式
         static int FillTier(Arsenal pArsenal, int pTier, int pBudget)
         {
             int empty = 0;
@@ -344,7 +319,6 @@ namespace DiplomacyOverhaul
             return 0;
         }
 
-        // 修自家造的装备：先于置办新装备，用储备以外的钱，不按比例。修理费按损耗的比例算，钱不够就停
         static void Repair(Arsenal pArsenal, int pBudget)
         {
             float spent = 0f;
@@ -372,9 +346,6 @@ namespace DiplomacyOverhaul
             pArsenal.Spend(Mathf.CeilToInt(spent));
         }
 
-        // 回收：仓库里的装备，挑比身上好的发给不到制式的士兵，每次拿最好的一件（同档的取仓库顺序里的第一件）。
-        // 武器要合兵种：弓手只拿弓，近战兵只拿近战武器。
-        // 开始时把各城仓库按部位建一次索引（档次从高到低，同档按城、仓库里的顺序），不再每个兵每个部位扫一遍全部仓库
         static void Reclaim(Arsenal pArsenal, string pMelee, int pTier)
         {
             var cities = new List<City>(pArsenal.Stores);
@@ -412,7 +383,7 @@ namespace DiplomacyOverhaul
                     index[s].Remove(best);
                     Retire(pArsenal, a, slot);
                     slot.setItem(best.item, a);
-                    // 换下的旧装备可能放回户籍城的仓库（满了会挤掉一件更差的）：按那座城仓库的现状重建这一类
+                    // 退役旧装备可能回存户籍城仓库并顶替较差装备，须重建该城该部位索引
                     if (a.city != null && cityIndex.TryGetValue(a.city, out int ci))
                     {
                         index[s].RemoveAll(x => x.cityIdx == ci);
@@ -449,7 +420,6 @@ namespace DiplomacyOverhaul
         static List<Actor> Warriors(City pCity) =>
             pCity._professions_dict.TryGetValue(UnitProfession.Warrior, out List<Actor> list) ? list : null;
 
-        // 禁军
         internal static List<Actor> Members(Kingdom pKingdom)
         {
             var list = new List<Actor>();
@@ -463,7 +433,6 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        // 本城的地方兵
         internal static List<Actor> LocalMembers(City pCity)
         {
             var list = new List<Actor>();
@@ -474,7 +443,6 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        // 文化偏好的近战武器，没有就用剑
         static string MeleeWeapon(Culture pCulture)
         {
             if (pCulture != null)
@@ -486,7 +454,6 @@ namespace DiplomacyOverhaul
         static float ArcherShareOf(Culture pCulture) =>
             pCulture != null && pCulture.hasTrait("bow_lovers") ? ArcherShareBowLovers : ArcherShare;
 
-        // 兵种第一次领制式时定下：手里拿着弓的当弓手，其余按比例补足弓手
         static int Role(Actor pActor, float pShare, ref int pArchers, ref int pAssigned)
         {
             pActor.data.get(KeyRole, out int role, 0);
@@ -510,7 +477,6 @@ namespace DiplomacyOverhaul
             return sum;
         }
 
-        // 这个兵的这件装备不到制式：空着、档次不到，或同一档次但材质、武器种类和制式不一样（比制式好的不算）
         static bool Needs(Actor pActor, EquipmentType pSlot, string pSubtype, int pTier)
         {
             Item item = pActor.equipment.getSlot(pSlot).getItem();
@@ -524,7 +490,6 @@ namespace DiplomacyOverhaul
             return asset.material != Tiers[pTier].material || asset.group_id != pSubtype;
         }
 
-        // 这个兵还有装备不到这一档的制式
         static bool Short(Actor pActor, string pMelee, int pTier)
         {
             pActor.data.get(KeyRole, out int role, RoleMelee);
@@ -536,9 +501,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 发一件：从 pTop 往下挑材料买得到的一档。钱不够返回 false，今年不再置办。
-        // 普通金属商队总有，凑不齐材料的只会是秘银、精金，这时退到钢。
-        // 只换比手上好的；同一档次的只在发制式时换（换成制式的材质和武器种类）
         static bool Issue(Arsenal pArsenal, Actor pActor, EquipmentType pSlot, string pSubtype, int pTop, int pStandard, int pBudget, ref int pSpent)
         {
             ActorEquipmentSlot slot = pActor.equipment.getSlot(pSlot);
@@ -564,8 +526,7 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 换下这件旧装备：自家造的回炉，退钱（玩家收藏的、永恒的不能销毁，照私物处理）；
-        // 别处来的、士兵自己的还给户籍城的仓库
+        // 不可销毁装备（如收藏/永恒）不回炉，按私物退回户籍城仓库
         static void Retire(Arsenal pArsenal, Actor pActor, ActorEquipmentSlot pSlot)
         {
             Item old = pSlot.getItem();
@@ -580,7 +541,6 @@ namespace DiplomacyOverhaul
             pActor.city?.tryToPutItem(old);
         }
 
-        // 仓库里能拿来打装备的材料：每座城留底，多出的才用
         static int Stock(IEnumerable<City> pCities, string pResource)
         {
             int sum = 0;
@@ -591,7 +551,6 @@ namespace DiplomacyOverhaul
 
         internal static int Stock(Kingdom pKingdom, string pResource) => Stock(pKingdom.getCities(), pResource);
 
-        // 用仓库里的存货：存货多的城先出，按官价付钱给它（城市用自己的不付钱）。不够的部分是向商队买的，钱流出本国
         static void Buy(Arsenal pArsenal, string pResource, int pAmount, int pPrice)
         {
             while (pAmount > 0)
@@ -614,8 +573,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 原版士兵在有兵营的城里免费修装备。禁军身上的国家造装备、地方兵身上的城市造装备由出钱的一方修
-    // （见 Armory.Repair），这里跳过；其余照抄原版
+    // 拦截原版装备修理检查，跳过由 Armory.Repair 统一维护的制式装备
     [HarmonyPatch(typeof(BehCheckCanRepairEquipment), nameof(BehCheckCanRepairEquipment.execute))]
     static class Patch_CheckRepair
     {
@@ -675,7 +633,7 @@ namespace DiplomacyOverhaul
             catch (Exception e)
             {
                 Safety.Fail(Sys.Military, "修装备", e);
-                // 已经修了一部分就不再交给原版，免得再扣一遍钱
+                // 已完成部分修理时不再回退原版，避免重复扣费
                 if (!repaired) return true;
                 pActor.setStatsDirty();
                 __result = BehResult.Continue;

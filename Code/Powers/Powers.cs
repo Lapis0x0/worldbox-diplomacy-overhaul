@@ -223,7 +223,6 @@ namespace DiplomacyOverhaul
             });
         }
 
-        // 交还指挥：点一个国家，它所有听玩家命令的军队交还 AI
         static bool ClickRelease(WorldTile pTile)
         {
             Kingdom k = KingdomAt(pTile);
@@ -239,7 +238,7 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 先在军队视图里点军队，选中后切到城市视图点目标；原版每帧按神力的 force_map_mode 决定视图
+        // 原版每帧按 force_map_mode 切换视图：未选军队时显示军队视图，选中后切为城市视图
         static void SetArmy(Army pArmy)
         {
             _army = pArmy;
@@ -248,7 +247,6 @@ namespace DiplomacyOverhaul
 
         internal static bool AliveArmy(Army pArmy) => pArmy != null && !pArmy.isRekt() && pArmy.countUnits() > 0;
 
-        // 鼠标下的军队：优先看军队视图里的旗帜，其次看光标附近的士兵
         internal static Army ArmyUnderCursor()
         {
             if (World.world.nameplate_manager.cursor_over_text?.nano_object is Army army && AliveArmy(army)) return army;
@@ -256,7 +254,6 @@ namespace DiplomacyOverhaul
             return AliveArmy(near) ? near : null;
         }
 
-        // 第一下点军队（旗帜或士兵），第二下点目标城市或空地；再点同一支军队取消
         static bool ClickCommandArmy(WorldTile pTile)
         {
             Army hovered = ArmyUnderCursor();
@@ -307,7 +304,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 第一下点出兵王国，第二下点目标城市
         static bool ClickKingdomOrder(WorldTile pTile)
         {
             City city = pTile?.zone?.city;
@@ -323,7 +319,6 @@ namespace DiplomacyOverhaul
             string error;
             if (Orders.Friendly(city.kingdom, source.kingdom))
             {
-                // 点的是本国或友方的城市：全军前往驻扎
                 int moved = Orders.RecallKingdom(source.kingdom, city);
                 error = moved == 0 ? "vd_tip_no_army" : null;
                 if (error == null)
@@ -419,7 +414,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 手动触发不看冷却，成功提示由 GreatRebellion 统一发
         static bool ClickGreatRebellion(WorldTile pTile)
         {
             Kingdom k = KingdomAt(pTile);
@@ -442,7 +436,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 附庸立刻向宗主发动独立战争，结局交给 Patch_EndWar
         static bool ClickIncite(WorldTile pTile)
         {
             Kingdom k = KingdomAt(pTile);

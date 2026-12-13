@@ -5,14 +5,10 @@ using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 宗主的王国窗口「外交」下面一行：列它的附庸，按整合度从高到低。附庸的宗主写在副标题里，概览里有「宗主」一栏可以点过去。
-    // 行从原版「外交」那一行复制（见 ClanRelationsView.Template），去掉左边的战争格，右边的格子拉满整行。
-    // 悬停附庸的旗帜用自己的提示：原版王国提示的样子，只留标题、人口和兵力，下面是统治者、村镇，再是整合度、对宗主的好感和去年交的贡赋
     public static class VassalsView
     {
         const string RowName = "vd_vassals_row";
         const string TipId = "vd_vassal";
-        // 整合度到这么多算归心（归附、一体），提示里的档次显示成绿色
         const float LoyalAt = 50f;
         const string Good = "#43FF43", Bad = "#FB2C21";
 
@@ -38,12 +34,11 @@ namespace DiplomacyOverhaul
             row.name = RowName;
             row.transform.SetSiblingIndex(anchor.GetSiblingIndex() + 1);
             row.transform.Find("Title Diplomacy")?.GetComponent<LocalizedText>()?.setKeyAndUpdate("vd_row_vassals");
-            // 归到概览页签，切到别的页签时跟着藏起来；不在概览时先藏着
             WindowMetaTabButtonsContainer tabs = pWindow.tabs;
             WindowMetaTab info = tabs != null ? pWindow.transform.Find("Background/Tabs/Info")?.GetComponent<WindowMetaTab>() : null;
             if (info != null)
             {
-                // 换一份新列表：这里常在原版切页签、正遍历概览的内容列表时被调用
+                // 替换新列表：此方法常在原版切换页签并遍历 tab_elements 期间被调用。
                 var elements = new List<Transform>(info.tab_elements);
                 elements.RemoveAll(t => t == null);
                 elements.Add(row.transform);
@@ -54,7 +49,6 @@ namespace DiplomacyOverhaul
             Transform box = row.transform.FindRecursive("Relations");
             if (box == null) return;
             if (war != null) Object.DestroyImmediate(war.gameObject);
-            // 格子横向拉满整行，里面的旗帜栏跟着拉宽
             var boxRect = (RectTransform)box;
             boxRect.anchorMin = new Vector2(0f, boxRect.anchorMin.y);
             boxRect.anchorMax = new Vector2(1f, boxRect.anchorMax.y);
@@ -116,7 +110,7 @@ namespace DiplomacyOverhaul
                 pTooltip.setSpeciesIcon(v.getSpeciesIcon());
                 pTooltip.setTitle(Government.DisplayName(v), Government.TitleKey(v), color);
                 foreach (KingdomBanner b in pTooltip.transform.FindAllRecursive<KingdomBanner>()) b.load(v);
-                // 原版按提示 id 各建一个实例，藏起这个实例里的年龄和特质不影响原版的王国提示
+                // 原版按提示 ID 独立实例化预制件，隐藏本实例的年龄与特质节点不影响原版王国提示。
                 pTooltip.transform.FindRecursive("Stats")?.gameObject.SetActive(true);
                 pTooltip.transform.FindRecursive("i_age")?.gameObject.SetActive(false);
                 pTooltip.GetComponentInChildren<TooltipKingdomTraitsRow>(true)?.gameObject.SetActive(false);

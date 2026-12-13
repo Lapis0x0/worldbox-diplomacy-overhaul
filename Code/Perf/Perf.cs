@@ -6,9 +6,7 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 性能优化的总入口。每项优化都只减少原版的重复计算，不改变游戏结果，规则和验证方法见 docs/dev/performance.md。
-    // 玩家在设置里只有一个总开关；某项优化运行时出错，就只关掉这一项，之后走原版逻辑。
-    // Code/Perf/ 顶层的文件原样打进独立的性能优化模组（packages/performance-overhaul/），这里只能依赖 PerfHost，两边各有一份
+    // Code/Perf/ 顶层文件会独立打包至 packages/performance-overhaul/，此处仅可依赖 PerfHost
     public static class Perf
     {
         static bool _enabled;
@@ -19,10 +17,8 @@ namespace DiplomacyOverhaul.Perf
             Apply(PerfHost.Enabled);
         }
 
-        // 单项开关变了，按现在的总开关重新套一遍
         public static void Refresh() => Apply(PerfHost.Enabled);
 
-        // 每帧读一次设置，总开关变了就整体切换
         internal static void Tick()
         {
             bool on = PerfHost.Enabled;
@@ -31,7 +27,7 @@ namespace DiplomacyOverhaul.Perf
 
         static void Apply(bool pOn)
         {
-            // 关闭期间原版自己维护名单，增量记录会漏；重新打开时先整体重建一次
+            // 关闭期间增量索引未同步，重新启用时需全量重建
             if (pOn && !_enabled)
             {
                 CityBuildings.ForceAll();
@@ -48,7 +44,7 @@ namespace DiplomacyOverhaul.Perf
             }
         }
 
-        // 可能在并行任务的线程上调用
+        // 可能在并行工作线程调用，需加锁保护 _failed
         public static void Fail(string pOpt, Exception pError)
         {
             lock (_failed)

@@ -7,7 +7,6 @@ using static DiplomacyOverhaul.UiKit;
 
 namespace DiplomacyOverhaul
 {
-    // 选举与任命窗口右边：各城的封疆图
     public static partial class ElectionWindow
     {
         static City FindCity(long pId)
@@ -20,7 +19,6 @@ namespace DiplomacyOverhaul
             return null;
         }
 
-        // 下方显示的城：鼠标下的，其次点过的，都没有时是首都
         static City ShownCity()
         {
             City c = FindCity(_hover) ?? FindCity(_city);
@@ -33,7 +31,6 @@ namespace DiplomacyOverhaul
             return null;
         }
 
-        // 城的议席归谁：首都归国王或执政，其余归城主
         static Actor Owner(City pCity)
         {
             if (pCity.isCapitalCity() && _kingdom.hasKing() && _kingdom.king.isAlive()) return _kingdom.king;
@@ -54,7 +51,6 @@ namespace DiplomacyOverhaul
             return sb.ToString();
         }
 
-        // 封疆图的格子：每格是哪座城（国外是 null）、原本的颜色
         static Texture2D _texture;
         static City[] _cells;
         static Color[] _cellColors;
@@ -64,7 +60,6 @@ namespace DiplomacyOverhaul
         static readonly Dictionary<long, GameObject> _marks = new Dictionary<long, GameObject>();
         static long _appliedHighlight = -2, _appliedCity = -2;
 
-        // 抽象的封疆图：每个区块一格，国内按城的议席归属家族上色、城与城之间描边，国外陆地一种淡色，水面一种蓝色
         static void BuildMap()
         {
             _marks.Clear();
@@ -86,7 +81,6 @@ namespace DiplomacyOverhaul
                 x0 = Mathf.Min(x0, z.x); x1 = Mathf.Max(x1, z.x);
                 y0 = Mathf.Min(y0, z.y); y1 = Mathf.Max(y1, z.y);
             }
-            // 四周留一点国外的地方，按显示区域的长宽比补齐
             float aspect = (RightW - 10f) / (h - 10f);
             int zw = x1 - x0 + 5, zh = y1 - y0 + 5;
             if (zw < zh * aspect) zw = Mathf.CeilToInt(zh * aspect);
@@ -139,7 +133,6 @@ namespace DiplomacyOverhaul
             image.raycastTarget = true;
             img.gameObject.AddComponent<MapPointer>();
 
-            // 城的标记：首都是王冠，其余是小方块；悬停、点击都落在下面的地图上
             foreach (City c in _kingdom.getCities())
             {
                 WorldTile t = c.getTile();
@@ -155,7 +148,6 @@ namespace DiplomacyOverhaul
 
         static float MapH => H - 12f - DetailH - 4f - (Top + 23f);
 
-        // 亮着的家族照原色，其余领地压暗；下方显示的那座城的标记加框
         static void ApplyMap()
         {
             if (_cells == null) return;
@@ -199,7 +191,7 @@ namespace DiplomacyOverhaul
 
         static City Cell(int pX, int pY) => pX < 0 || pY < 0 || pX >= _zw || pY >= _zh ? null : _cells[pY * _zw + pX];
 
-        // 地图上的一点（从图的左上角算，y 向下）是哪座城
+        // 将左上角原点、y 向下坐标转换为区块网格索引（纹理 y 轴向上）。
         internal static City CityAt(Vector2 pPoint)
         {
             if (_cells == null) return null;
@@ -216,7 +208,6 @@ namespace DiplomacyOverhaul
             Refresh();
         }
 
-        // 点领地：锁定这个家族、看这座城；再点同一个家族的领地取消锁定；点国外取消
         internal static void Click(City pCity)
         {
             long clan = OwnerClan(pCity);
@@ -241,7 +232,6 @@ namespace DiplomacyOverhaul
             return sb.ToString();
         }
 
-        // 下方两层：上面是这座城和它的城主，下面是城主的家族占了几座城、共多少席
         static void BuildDetail(City pCity)
         {
             if (pCity == null) return;
@@ -276,7 +266,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 封疆图上的鼠标：移动时找鼠标下的城，点击时锁定家族
     public class MapPointer : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IPointerClickHandler
     {
         bool _inside;

@@ -3,8 +3,6 @@ using System.Linq;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 开发命令 arms：城市最多的几个国家的军械拨款、制式、国库、可收购的金属，禁军每个部位的材质分布和弓手人数。
-    // arms run 立即结算一次军械（不等年度），前后各打印一次
     static class ArmsDev
     {
         static readonly EquipmentType[] Slots = { EquipmentType.Weapon, EquipmentType.Helmet, EquipmentType.Armor, EquipmentType.Boots };
@@ -13,7 +11,6 @@ namespace DiplomacyOverhaul.Perf
         {
             if (a.Length > 1 && a[1] == "storage")
             {
-                // arms storage <国家>：这个国家每座城的禁军、地方兵人数和仓库里各类装备的件数
                 Kingdom target = World.world.kingdoms.FirstOrDefault(k => k.isAlive() && k.name == a[2]);
                 if (target == null) { Dev.Log("  ! kingdom not found"); return; }
                 foreach (City c in target.getCities())

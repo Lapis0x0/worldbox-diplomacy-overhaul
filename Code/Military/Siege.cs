@@ -4,15 +4,11 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 攻城：原版只要城里还站着一个守方单位，进度就封顶在 5%，而攻方队长进城后只在相邻区块乱转，
-    // 大城里几百人可能永远碰不到那一个人。这里两处修正，对所有军队生效：
-    // 1. 队长进城后直奔最近的守方单位，城里没人了就去城中心
-    // 2. 攻方人数达到守方的 5 倍时，守方挡不住进度
+    // 修正原版攻城卡死：原版只要存在守方单位进度即封顶 5%，且队长进城后随机游荡
     public static class Siege
     {
-        static int OverwhelmRatio => Tune.Overwhelm.Int;   // 设置项
+        static int OverwhelmRatio => Tune.Overwhelm.Int;
 
-        // 城里离队长最近、能占城的守方单位（战士、城主、国王）所在地块
         public static WorldTile NearestDefender(Actor pActor, City pCity)
         {
             Kingdom defender = pCity.kingdom;
@@ -23,15 +19,13 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        // 反过来，打进城里、离 pFrom 最近的敌方单位所在地块，驻扎的军队据此守城。
-        // 帮友方守城时只算守军自己国家也在交战的敌人，没开战的打不起来
         public static WorldTile NearestIntruder(WorldTile pFrom, City pCity, Kingdom pGuard)
         {
             Kingdom owner = pCity.kingdom;
             if (owner.isRekt() || pGuard.isRekt()) return null;
             WorldTile best = null;
             float bestDist = float.MaxValue;
-            // 已灭亡的王国可能还留在列表里，原版清空了它的 asset，判断敌友会空引用
+            // 已灭亡王国可能滞留列表中且 asset 已清空，须先过滤 isRekt 防止判敌友空引用
             foreach (Kingdom k in World.world.kingdoms)
             {
                 if (k != owner && !k.isRekt() && owner.isEnemy(k) && pGuard.isEnemy(k)) Nearest(k, pCity, pFrom, ref best, ref bestDist);
@@ -55,7 +49,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 原版这一轮因为守方阻挡没涨进度，而攻方已经压倒守方：补上这一轮的进度
         public static void Overwhelm(City pCity, float pTicksBefore, float pElapsed)
         {
             Kingdom owner = pCity.kingdom;
@@ -71,7 +64,7 @@ namespace DiplomacyOverhaul
                 attackers = kv.Value;
             }
             if (attacker == null || attackers < defenders * OverwhelmRatio) return;
-            if (pCity._capture_ticks > pTicksBefore) return; // 原版已经涨过了
+            if (pCity._capture_ticks > pTicksBefore) return;
             if (pCity.being_captured_by != null && pCity.being_captured_by.isAlive() && pCity.being_captured_by != attacker) return;
 
             pCity.being_captured_by = attacker;
@@ -106,7 +99,7 @@ namespace DiplomacyOverhaul
     [HarmonyPatch(typeof(City), "updateCapture")]
     static class Patch_SiegeOverwhelm
     {
-        // 原版每 0.1 秒结算一次：入口处计时器已到点说明这一帧会结算
+        // 原版每 0.1s 结算一次；入口处计时器 <= 0 表明本帧将执行结算
         static void Prefix(City __instance, out float __state)
         {
             __state = -1f;

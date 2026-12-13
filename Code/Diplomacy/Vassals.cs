@@ -2,20 +2,15 @@ using System.Collections.Generic;
 
 namespace DiplomacyOverhaul
 {
-    // 附庸关系只存在附庸国的 KingdomData.custom_data_long 里，随原版存档保存。
     public static class Vassals
     {
         public const string KeyOverlord = "vd_overlord_id";
-        // 附庸对宗主的好感固定加这么多
         const int OverlordOpinion = 30;
-        // 独立战争：记在 WarData 上，结束时据此判断是否重新成为附庸
         public const string KeyWarLord = "vd_indep_lord";
         public const string KeyWarRebel = "vd_indep_rebel";
 
         public static void Init()
         {
-            // 原版「共同敌人」：同一场战争里站在同一边 +50。附庸是被拖进宗主的仗，不算；
-            // 只有附庸自己挨打（它是主守方）、宗主来救的那场才算
             OpinionAsset sameWars = AssetManager.opinion_library.get("opinion_same_wars");
             if (sameWars != null) sameWars.calc = Safety.Opinion(Sys.Vassal, "共同敌人", SameWarsOpinion, sameWars.calc);
             Core.Upsert(AssetManager.opinion_library, new OpinionAsset
@@ -56,8 +51,7 @@ namespace DiplomacyOverhaul
 
         public static bool IsVassal(Kingdom pKingdom) => GetOverlord(pKingdom) != null;
 
-        // 附庸不能结盟：联盟密谋不放进附庸国王的密谋池。原版 AI 发起密谋都按强制算，
-        // 加入联盟时跳过 canJoin 先把密谋建出来，下一次检查才作废
+        // 原版 AI 发起结盟密谋按强制处理，会绕过 canJoin 先创建密谋再于下次检查作废，需从候选池提前移除
         public static void RemoveAlliancePlots(Actor pActor, ListPool<PlotAsset> pPool)
         {
             if (!IsVassal(pActor.kingdom)) return;
@@ -84,7 +78,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 宗主和它的所有附庸同属一个宗藩
         public static Kingdom Root(Kingdom pKingdom) => GetOverlord(pKingdom) ?? pKingdom;
 
         public static bool SameBloc(Kingdom a, Kingdom b)
@@ -93,7 +86,6 @@ namespace DiplomacyOverhaul
             return Root(a) == Root(b);
         }
 
-        // 宗主和它所有附庸的城市数之和
         public static int BlocCities(Kingdom pLord)
         {
             int n = pLord.countCities();
@@ -101,10 +93,9 @@ namespace DiplomacyOverhaul
             return n;
         }
 
-        // 与原版 DiplomacyManager 计算 kingdom.power 的公式一致
+        // 与原版 DiplomacyManager 计算 kingdom.power 的公式保持一致
         public static int Power(Kingdom k) => k.countTotalWarriors() * 2 + k.countCities() * 5 + 1;
 
-        // 宗主和它所有附庸的实力之和
         public static int BlocPower(Kingdom pLord)
         {
             int n = Power(pLord);
@@ -112,7 +103,6 @@ namespace DiplomacyOverhaul
             return n;
         }
 
-        // 王国灭亡时释放它的附庸
         public static void OnKingdomRemoved(Kingdom pKingdom)
         {
             List<Kingdom> vassals = GetVassals(pKingdom);
@@ -121,14 +111,12 @@ namespace DiplomacyOverhaul
             World.world.zone_calculator.dirtyAndClear();
         }
 
-        // 只清数据，不刷新战争和地图
         public static void Clear(Kingdom pKingdom)
         {
             pKingdom.data.removeLong(KeyOverlord);
             Integration.Clear(pKingdom);
         }
 
-        // pIntegration 是整合度的起点，见 Integration。返回 null 表示成功，否则返回失败原因的本地化 key
         public static string MakeVassal(Kingdom pLord, Kingdom pVassal, float pIntegration = Integration.Tribute)
         {
             if (pLord == null || pVassal == null || pLord == pVassal) return "vd_tip_invalid";
@@ -136,7 +124,6 @@ namespace DiplomacyOverhaul
             if (HasVassals(pVassal)) return "vd_tip_vassal_has_vassals";
             if (GetOverlord(pVassal) == pLord) return "vd_tip_already";
 
-            // 结束两国之间的战争
             foreach (War war in new List<War>(pVassal.getWars()))
             {
                 if (!war.isInWarWith(pVassal, pLord)) continue;
@@ -161,8 +148,6 @@ namespace DiplomacyOverhaul
             return null;
         }
 
-        // 把一座非首都城市分出去，成为原王国的附庸；城市属于附庸时，分出去的成为宗主的附庸（不允许附庸链）。
-        // 返回 null 表示成功，否则返回失败原因的本地化 key
         public static string ReleaseCity(City pCity, out Kingdom pNew)
         {
             pNew = null;
@@ -179,8 +164,6 @@ namespace DiplomacyOverhaul
             return MakeVassal(lord, pNew, Integration.Granted);
         }
 
-        // 附庸的战争状态与宗主保持一致：只参加宗主参加的战争，并且站在同一边；宗主在攻方的仗按整合度决定参不参加。
-        // 附庸平定自己境内的叛乱除外
         public static void SyncWars(Kingdom pVassal, Kingdom pLord)
         {
             foreach (War war in new List<War>(pVassal.getWars()))
@@ -203,11 +186,10 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 附庸境内的叛乱：原版叛乱战争里，失去城市的国家是主攻方
+        // 原版叛乱战争中，失去城市的原属国作为主攻方
         public static bool IsOwnRebellion(War pWar, Kingdom pVassal) =>
             pWar.getAsset() == WarTypeLibrary.rebellion && pWar.isMainAttacker(pVassal);
 
-        // 宗主出兵帮附庸平叛：同附庸跟随宗主进攻，按整合度的概率，每场战争只掷一次，行省一定出兵
         public static void SupportSuppression(War pWar, Kingdom pVassal, Kingdom pLord)
         {
             if (pWar.hasKingdom(pLord) || !Integration.JoinsOffensive(pWar, pVassal)) return;

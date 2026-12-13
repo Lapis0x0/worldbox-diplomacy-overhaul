@@ -7,14 +7,12 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 设置面板里能调的数值。默认值、范围、步长都写在这里；玩家改过的值单独存进 vd_tuning.json，
-    // 只存和默认不同的。读取直接取 Value 字段，热路径上也只是一次字段访问
     public sealed class Knob
     {
         public readonly string id;
         public readonly float def, min, max, step;
-        public readonly string unit;   // 单位的语言 key，空为无单位
-        public readonly bool sign;     // 显示时带正负号（增减量）
+        public readonly string unit;
+        public readonly bool sign;
         public float Value;
         public Action changed;
 
@@ -25,12 +23,10 @@ namespace DiplomacyOverhaul
         }
 
         public int Int => Mathf.RoundToInt(Value);
-        // 百分比数值按 0–1 的比例用
         public float Share => Value / 100f;
         public bool Dirty => !Mathf.Approximately(Value, def);
     }
 
-    // 开关。旧的系统开关还存在 NML 的配置里（legacyGroup 不为空），新加的和数值一起存
     public sealed class Toggle
     {
         public readonly string id, legacyGroup;
@@ -61,7 +57,7 @@ namespace DiplomacyOverhaul
     {
         const string FileName = "vd_tuning.json";
 
-        // 不写初始化器：各项定义在另一个分部文件里，分部类之间静态字段的初始化顺序不定，登记时再建
+        // 不使用字段初始化器：分部类静态字段初始化顺序不确定，于注册时延迟构造
         static Dictionary<string, Knob> _knobs;
         static Dictionary<string, Toggle> _toggles;
 
@@ -88,7 +84,6 @@ namespace DiplomacyOverhaul
 
         static string Path => System.IO.Path.Combine(Paths.ModsConfigPath, FileName);
 
-        // Core.Start 里调用：读回玩家改过的值，热重载后同样从文件恢复
         public static void Load()
         {
             Throttle.changed = DiplomacyOverhaul.Perf.Perf.Refresh;
@@ -111,7 +106,7 @@ namespace DiplomacyOverhaul
             MigrateGovEvents();
         }
 
-        // 旧版「历史事件改制」关着的玩家：把拆出来的几个开关一起关掉，旧开关恢复成开，之后不再迁移
+        // 迁移旧版「历史事件改制」关闭状态至拆分后的子开关
         static void MigrateGovEvents()
         {
             if (Settings.Get(Settings.GroupGovernment, Settings.KeyGovEvents)) return;

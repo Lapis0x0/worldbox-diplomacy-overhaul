@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 分封宗室：君主国城市超出原版治理上限时，国王把边远的几座城封给王室成员，建立同族附庸。
-    // 超出几座分几座，最多 3 座；首都和与首都相邻的城不分
     public static class Appanage
     {
         const int MinLevel = 4;
@@ -41,7 +39,6 @@ namespace DiplomacyOverhaul
             Motives.Register(plot_appanage, Sys.Vassal, Motive);
         }
 
-        // 超出原版治理上限的城市数；共和国没有王室，不分封宗室
         static int Excess(Kingdom pKingdom)
         {
             if (!Feudal.CanGrant(pKingdom) || Government.Form(pKingdom) != GovForm.Monarchy) return 0;
@@ -51,7 +48,6 @@ namespace DiplomacyOverhaul
         static bool CanStart(Actor pActor) =>
             pActor.isKing() && Excess(pActor.kingdom) > 0 && FindHeir(pActor) != null && PickCities(pActor.kingdom, 1).Count > 0;
 
-        // 国王家族里成年、不是国王、在本国的成员，王子优先
         static Actor FindHeir(Actor pKing)
         {
             if (!pKing.hasClan()) return null;
@@ -66,7 +62,6 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        // 离首都最远的城，加上与它相连的城，由远及近
         static List<City> PickCities(Kingdom pKingdom, int pCount)
         {
             var result = new List<City>();
@@ -113,7 +108,7 @@ namespace DiplomacyOverhaul
             Kingdom vassal = Feudal.Grant(cities[0], heir, lord, Integration.Granted);
             if (vassal == null) return false;
             for (int i = 1; i < cities.Count; i++) cities[i].joinAnotherKingdom(vassal);
-            // 宗室立的是王朝，不掷政体
+            // 宗室分封固定建立君主制，不走随机政体
             Government.SetForm(vassal, GovForm.Monarchy);
             vassal.trySetRoyalClan();
             if (Settings.GovernmentAutoEnabled) Government.Update(vassal);
@@ -122,7 +117,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 动机：超出治理上限的程度 × 领地制度 × 性格。超出 1 座是 0.5，每多一座 +0.5，最多 2
         static float Motive(Actor pActor)
         {
             float situation = Mathf.Min(Excess(pActor.kingdom) * 0.5f, 2f);

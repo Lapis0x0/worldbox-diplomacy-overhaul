@@ -3,9 +3,7 @@ using HarmonyLib;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 地图边缘图层（WorldLayerEdges）：一个像素的边缘颜色只取决于该地块和它正上、正下两个邻居的类型。
-    // 原版在地块变化时把所在区块连同周围 8 个区块整片重画；这里只重画变化的地块和上下邻居。
-    // 变化的地块就是 MapBox.tiles_dirty，原版在 setTileDirty 里同时登记它和它的区块，在 redrawMiniMap 里一起清空
+    // 单格边缘色仅依赖本格及上下邻居；增量重画 tiles_dirty 及其上下邻格，与原版 9 区块重画等价
     [HarmonyPatch(typeof(WorldLayerEdges), nameof(WorldLayerEdges.redraw))]
     static class Edges_Redraw
     {
@@ -40,7 +38,6 @@ namespace DiplomacyOverhaul.Perf
             pLayer.redrawTile(pTile);
         }
 
-        // 用原版的整片重画算一遍，和增量结果逐像素比较；比较完保留原版结果
         static void Verify(WorldLayerEdges pLayer)
         {
             var chunks = new HashSet<MapChunk>(pLayer._dirty_chunks);

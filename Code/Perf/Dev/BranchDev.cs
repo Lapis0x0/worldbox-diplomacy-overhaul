@@ -4,7 +4,6 @@ using System.Linq;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 开发命令 branch：查看支系、自查、造分裂和合并的局面
     static class BranchDev
     {
         public static void Run(string[] a)
@@ -18,12 +17,10 @@ namespace DiplomacyOverhaul.Perf
                     foreach (Branch b in Branches.All().Where(b => k == null || b.kingdom == k.id).OrderBy(b => b.clan.id).ThenBy(b => b.id)) Print(b);
                     break;
                 case "clan":
-                    // branch clan <氏族名的一部分>
                     foreach (Branch b in Branches.All().Where(b => b.clan.name.Contains(a[2])).OrderBy(b => b.id)) Print(b);
                     break;
                 case "split":
                 {
-                    // branch split <国家> <氏族名的一部分> [城数]：这一家带着城自立，不写城数是全部带走（首都不算）
                     var pc = Parliament.Clans(k).Where(c => !c.ruling && c.clan.name.Contains(a[3])).OrderByDescending(c => c.cities.Count).FirstOrDefault();
                     if (pc == null) { Dev.Log("! 没有这一家"); break; }
                     int n = a.Length > 4 ? int.Parse(a[4]) : pc.cities.Count;
@@ -37,7 +34,6 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 }
                 case "annex":
-                    // branch annex <国家> <被并国家>
                     Dev.Log("  " + (CityActions.Annex(k, Dev.FindKingdom(a[3])) ?? "并入"));
                     break;
                 default: Dev.Log("! 没有 branch " + op); break;
@@ -59,7 +55,6 @@ namespace DiplomacyOverhaul.Perf
                     Branches.Settle(false);
                     List<string> bad = Branches.Check(a.Length > 2 ? int.Parse(a[2]) : 20, new System.Random(1));
                     if (Dump() != before) bad.Add("连着认两次，结果不一样");
-                    // 重新从存档数据读一遍，应当和内存里一样
                     Branches.ResetSession();
                     string[] x = before.Split('\n'), y = Dump().Split('\n');
                     foreach (string s in x.Except(y).Concat(y.Except(x))) bad.Add("重新读取后不一样：" + s);

@@ -8,8 +8,6 @@ using System.Text;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 开发用：从 World.world 和游戏程序集的所有静态字段出发，用反射走遍能到达的托管对象，
-    // 按类型统计个数和估算的浅层大小（对象头 + 字段，不含引用的对象）。很慢，只在暂停时用于诊断
     public static class HeapWalk
     {
         class RefEq : IEqualityComparer<object>
@@ -20,9 +18,9 @@ namespace DiplomacyOverhaul.Perf
 
         class TypeInfo
         {
-            public FieldInfo[] refs;      // 需要继续走的字段（引用类型或含引用的结构体）
-            public long shallow;          // 实例的浅层大小
-            public bool array_walk;       // 数组元素需要继续走
+            public FieldInfo[] refs;
+            public long shallow;
+            public bool array_walk;
             public int elem_size;
         }
 
@@ -49,7 +47,6 @@ namespace DiplomacyOverhaul.Perf
                 if (visited.Add(o)) stack.Push(o);
             }
 
-            // 根分组：按顺序走，每组只统计前面各组没走到的新对象
             var groups = new List<(string name, List<object> roots)>();
             groups.Add(("world", new List<object> { World.world }));
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
@@ -106,7 +103,6 @@ namespace DiplomacyOverhaul.Perf
                         }
                         else
                         {
-                            // 含引用的结构体数组（如 Dictionary 的 Entry[]）
                             TypeInfo ei = Info(t.GetElementType());
                             foreach (object e in arr)
                                 if (e != null) WalkStruct(e, ei, Push);

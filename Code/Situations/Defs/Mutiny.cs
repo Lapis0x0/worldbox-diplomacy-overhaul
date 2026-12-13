@@ -3,25 +3,15 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 兵变危机：领兵的队长拥兵逼宫，走到右头兵变才真正爆发，走到左头是危机化解。两条起因：
-    // 禁军发完饷还欠着时禁军里战功最高的队长聚众鼓噪（TryUnpaid），崩溃期全国战功最高的队长拥兵自重（Regime.TryMutiny）。他的家族是发起方，没有议席时作为议会外的势力；
-    // 王室是被冲着的一方，不按议席出推力。两头各有三种结局，走到一头时按局面算分数抽一个
     public static class Mutiny
     {
-        // 处境：尚武的家族支持，离中央越远越警惕，宗室反对
         const float MartialLean = 0.3f, FarLean = 0.3f, CrownLean = 1f;
-        // 大势：拥兵自重 = 他带的兵占全国兵力的比例 × 动机。乱世里将领有野心，动机是 1；
-        // 欠饷闹事本意是讨饷，动机看欠了几年的饷，欠满一年和乱世一样
         internal const float ArmyWeight = 1f;
-        // 基准时长：合力为 1 时几个月走完全程
         const float Months = 4f;
-        // 朝纲崩坏：崩溃期往兵变推；夺位的分数也加这个数，乱世里兵权更容易变成王权
         internal const float ChaosPressure = 0.2f;
-        // 迁延日久：兵变久拖不决，人心就散了，每个月往回拉这么多，不封顶
         const float DragPerMonth = -0.05f;
-        // 领头的队长，开局前定下
         internal const string RoleLeader = "leader";
-        // 这一场是不是欠饷引起的：起因说明按它挑，落幕后留着，下次开局时覆盖
+        // 落幕后保留供起因说明读取，下次开局覆盖
         const string KeyUnpaid = "vd_sit_mutiny_unpaid";
 
         public static readonly SituationDef Def = new SituationDef
@@ -41,7 +31,6 @@ namespace DiplomacyOverhaul
             years = Months,
             desc = k => IsUnpaid(k) ? "vd_sit_mutiny_desc_unpaid" : "vd_sit_mutiny_desc",
             format = (k, text) => text.Replace("$leader$", LeaderName(k)),
-            // 兵变靠的是他本人的威望：他死了或去了别国，就散了；乱世过去、饷也补清了，起事的由头没了，也就散了
             fail = (k, by) => Leader(k) == null || Motive(k) <= 0f,
             moot = (k, by) => by.ruling || by.cadet,
             leftOutcomes = new[]
@@ -96,7 +85,6 @@ namespace DiplomacyOverhaul
 
         static float Chaos(Kingdom pKingdom) => Cycle.Get(pKingdom) == CyclePhase.Collapse ? ChaosPressure : 0f;
 
-        // 想不想反：崩溃期是 1；否则看禁军欠了几年的饷（涣散 ÷ (1 − 涣散)），欠满一年就到 1
         internal static float Motive(Kingdom pKingdom)
         {
             if (Cycle.Get(pKingdom) == CyclePhase.Collapse) return 1f;
@@ -104,7 +92,6 @@ namespace DiplomacyOverhaul
             return d >= 0.5f ? 1f : d / (1f - d);
         }
 
-        // 领头的人的家族，在议会里就用议会里的那一股，没有议席就作为议会外的势力
         static ParliamentClan FindInitiator(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
             Actor leader = Leader(pKingdom);
@@ -112,8 +99,6 @@ namespace DiplomacyOverhaul
             return pClans.Find(c => c.clan == leader.clan) ?? Parliament.Outsider(pKingdom, leader.clan, pClans);
         }
 
-        // 战功最高、也确实会起事的队长；王室（宗室和王室是同一个家族）和现任统治者的家族是朝廷自己人，不算。
-        // pGuard：只看禁军编队的队长。议会关着时乱世直接夺位也由他出面
         internal static Actor Strongman(Kingdom pKingdom, bool pGuard = false)
         {
             long royal = pKingdom.data.royal_clan_id;
@@ -122,12 +107,10 @@ namespace DiplomacyOverhaul
                 && (a.clan == null || (a.clan.id != royal && a.clan != ruler)) && Regime.WillRise(pKingdom, a));
         }
 
-        // 欠饷：禁军发完饷（Guard.Pay）还欠着时，留下的兵按涣散程度的一半掷一次（和每年逃散的比例相同）
         internal static bool TryUnpaid(Kingdom pKingdom) =>
             Guard.Unpaid(pKingdom) && Situations.Available(Def) && !Situations.IsActive(pKingdom, Def)
             && Randy.randomChance(Guard.Disarray(pKingdom) * Treasury.DesertShare) && TryOpen(pKingdom, true);
 
-        // 开局：pUnpaid 是欠饷引起的，只看禁军的队长。没有家族的人先自立门户；没有人能出面时返回 false
         public static bool TryOpen(Kingdom pKingdom, bool pUnpaid) => Situations.Start(pKingdom, Def, (k, clans) =>
         {
             Actor general = Strongman(k, pUnpaid);
@@ -144,13 +127,10 @@ namespace DiplomacyOverhaul
             return unpaid;
         }
 
-        // 领头的人；他死了或去了别国时是空
         internal static Actor Leader(Kingdom pKingdom) => Situations.ActorOf(pKingdom, Def, RoleLeader);
 
-        // 领头的人的名字：他不在了取开局时存下的
         static string LeaderName(Kingdom pKingdom) => Situations.ActorName(pKingdom, Def, RoleLeader);
 
-        // 落幕记录里的结局：领头的人已经不在（兵变因此散了）时，三种平息都写成无疾而终
         static void Result(Kingdom pKingdom, string pKey, params string[] pPairs)
         {
             var pairs = new List<string> { "$leader$", LeaderName(pKingdom) };
@@ -160,7 +140,6 @@ namespace DiplomacyOverhaul
 
         static void Gone(Kingdom pKingdom) => Result(pKingdom, "vd_sit_mutiny_gone_result");
 
-        // 他带的兵占全国兵力的比例；兵被打散、不再是队长时是 0
         internal static float ArmyShare(Actor pLeader, Kingdom pKingdom)
         {
             if (pLeader == null || !Regime.IsGeneral(pLeader)) return 0f;
@@ -168,7 +147,6 @@ namespace DiplomacyOverhaul
             return total > 0 ? Mathf.Clamp01((float)pLeader.army.countUnits() / total) : 0f;
         }
 
-        // 废立的分数：支持兵变的各家（不算发起方）对王室的恶感，按议席平均；没有人支持时是 0
         internal static float Grievance(SituationTally pTally, ParliamentClan pBy)
         {
             if (pTally == null) return 0f;
@@ -183,16 +161,12 @@ namespace DiplomacyOverhaul
             return seats > 0 ? sum / seats : 0f;
         }
 
-        // 废得了：共和国有执政；君主国有执政之外还能继位的王室成员
         internal static bool CanDepose(Kingdom pKingdom)
         {
             if (!pKingdom.hasKing() || !pKingdom.king.isAlive()) return false;
             return Government.IsRepublic(pKingdom) || SuccessionTool.findNextHeir(pKingdom, pKingdom.king) != null;
         }
 
-        // ---------- 左头：兵变平息 ----------
-
-        // 平息：不了了之
         static void Calm(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor leader = Leader(pKingdom);
@@ -205,7 +179,6 @@ namespace DiplomacyOverhaul
             Result(pKingdom, "vd_sit_mutiny_calm_result");
         }
 
-        // 弹压：领头的人被处死，他的家族记恨王室
         static void Crush(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor leader = Leader(pKingdom);
@@ -224,7 +197,6 @@ namespace DiplomacyOverhaul
             leader.dieSimpleNone();
         }
 
-        // 哗散：他带的那支军队解散回乡，他自己也解甲；散掉的人那份积欠一笔勾销
         static void Scatter(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor leader = Leader(pKingdom);
@@ -237,14 +209,11 @@ namespace DiplomacyOverhaul
             Result(pKingdom, "vd_sit_mutiny_scatter_result");
             var units = leader.army != null ? new List<Actor>(leader.army.units) : new List<Actor>();
             units.Remove(leader);
-            // 队长最后解甲：他先走，军队就散了，剩下的人取不到
+            // 队长须最后解甲：提前离队会导致原版军队立即解散，剩余士兵无法取出
             units.Add(leader);
             Guard.Discharge(pKingdom, units);
         }
 
-        // ---------- 右头：兵变成功 ----------
-
-        // 夺位：有野心的自立为王，没有的成立军事共和国（已经是军事共和国时由他执政）
         static void Seize(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor general = Leader(pKingdom);
@@ -254,7 +223,6 @@ namespace DiplomacyOverhaul
             Result(pKingdom, crowned ? "vd_sit_mutiny_seize_result" : "vd_sit_mutiny_seize_junta_result", "$leader$", name);
         }
 
-        // 废立：君主被废黜处死，君主国由王室照原版另立新君，共和国重新选举
         static void Depose(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor leader = Leader(pKingdom);
@@ -266,7 +234,6 @@ namespace DiplomacyOverhaul
             ruler.dieSimpleNone();
         }
 
-        // 索饷：拿首都仓库和君主自己的钱补发禁军的积欠，先拿仓库
         static void Loot(Kingdom pKingdom, ParliamentClan pBy)
         {
             Actor leader = Leader(pKingdom);
@@ -292,7 +259,6 @@ namespace DiplomacyOverhaul
             Result(pKingdom, "vd_sit_mutiny_loot_result");
         }
 
-        // 局势的日志：开局和危机化解只记进世界历史，兵变爆发才在左上角弹出
         static void Log(string pId, Kingdom pKingdom, Actor pGeneral) =>
             WorldLogs.Add(pId, Regime.Location(pKingdom), pGeneral, new[] { pGeneral.getName(), pKingdom.data.name }, new[] { pKingdom, pKingdom });
     }

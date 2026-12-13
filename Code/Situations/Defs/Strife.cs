@@ -3,39 +3,25 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 党争：议会里两个大集团互相敌视。两党各家按对另一党的恶感往失控推，国家越大、王朝越弱推得越凶；
-    // 不在两党里的王室、王朝鼎盛、旷日持久的内斗往平息拉，其余家族观望。
-    // 两党是开局时的两个集团（按集团编号记），发起方是第一个集团眼下的领袖；任一个集团瓦解或两党合流，局势作废。
-    // 党争期间对方党提的议案一律多一分反对（Oppose），议案越容易被否决，输的一方越记仇，两党越敌视
     public static class Strife
     {
-        // 两个集团都要过这么多议席、互相恶感过这么多才开局（分属两个集团的门户之见就有 15）
         const float SeatShare = 0.3f;
         const float StartHostility = 15f;
-        // 恶感到这么多时两党各家出全力
         const float FullHostility = 40f;
-        // 小的一方议席不到大的一方的这么多，就是一党独大
         const float Lopsided = 0.25f;
-        // 臃肿的巨人：多于这么多座城后每座城往失控推这么多，封顶
         const int GiantFrom = 5;
         const float GiantPerCity = 0.02f, GiantMax = 0.3f;
         const float DeclinePush = 0.1f, CollapsePush = 0.2f, PrimePull = -0.2f;
-        // 疲于内斗：每年往平息拉这么多，不封顶。只在派系对立时全额，相互倾轧时剩三分之一，彻底决裂时没有
         static readonly float[] FatiguePerYear = { -0.03f, -0.01f, 0f };
-        // 彻底决裂时每年至少往失控走这么多：到了这一步再也拉不回来
         const float RuptureFloor = 0.3f;
-        // 对立投票：对方党提的议案，本党各家表决时得失多扣这么多（惯性是 0.1）
         internal const float OpposePenalty = 0.15f;
-        // 军事政变的分数：将领的兵占全国兵力的比例 × 它
         const float CoupWeight = 2f;
-        // 解散议会：反对党各家对掌权家族记满积怨，其余各家记一笔
         const float OppositionGrudge = -60f, BystanderGrudge = -20f;
 
-        // 党争收场后这么多年里，两党照样锁着（不能脱离、挖角、合流），免得一散了之
         const int GraceYears = 10;
 
         const string KeyA = "vd_sit_strife_a", KeyB = "vd_sit_strife_b";
-        // 开局时两党的名字：某一党中途瓦解后，起因说明和落幕记录照样写得出是谁和谁
+        // 名称快照：集团中途瓦解后仍供起因与落幕文案使用
         const string KeyNameA = "vd_sit_strife_a_name", KeyNameB = "vd_sit_strife_b_name";
 
         public static readonly SituationDef Def = new SituationDef
@@ -59,7 +45,6 @@ namespace DiplomacyOverhaul
                 new SituationOutcome { id = "vd_sit_strife_compromise", score = (k, by, t) => Lost(k) ? 0f : 1f, apply = Compromise },
                 new SituationOutcome { id = "vd_sit_strife_dominance", score = (k, by, t) => Lost(k) ? 1f : 0f, apply = Dominance }
             },
-            // 解散议会和内战按政体只有一种有分，军事政变和它按分数比例抽
             rightOutcomes = new[]
             {
                 new SituationOutcome { id = "vd_sit_strife_civil_war", score = (k, by, t) => !CanDissolve(k) && GreatRebellion.LawOn && CanRise(k) ? 1f : 0f, apply = CivilWar },
@@ -97,10 +82,7 @@ namespace DiplomacyOverhaul
             }
         };
 
-        // ---------- 两党 ----------
-
-        // 开局时记下的两个集团，按存档里的名单认：成员一时不在场（休眠、暂时没议席），集团照样算数，只是议席少了。
-        // 某一个已经从名单上消失时它是空。同一帧里算过就直接用
+        // 按同帧缓存；基于存档名单识别，成员暂时休眠或无议席时集团仍有效
         internal static (Bloc a, Bloc b) Parties(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
             pKingdom.data.get(KeyA, out int a, -1);
@@ -111,7 +93,6 @@ namespace DiplomacyOverhaul
             return _cache;
         }
 
-        // 不在每年推进的那一轮里时用：同一帧里没算过才重建议会
         static (Bloc a, Bloc b) PartiesNow(Kingdom pKingdom)
         {
             pKingdom.data.get(KeyA, out int a, -1);
@@ -124,8 +105,7 @@ namespace DiplomacyOverhaul
 
         static bool Cached(Kingdom pKingdom, int pA, int pB) => _cacheKey == (pKingdom.id, Time.frameCount, pA, pB);
 
-        // 发起方：第一个集团眼下议席最多的成员。两个集团都已经不在时是空（局势作废）；
-        // 一党的成员一个都不在场时随便认一个在场的势力，这一年照常判定
+        // 仅当两党均彻底消失时返回 null（局势作废）；单方全员缺席时任选在场势力以保证本轮正常判定
         static ParliamentClan Leader(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
             var (a, b) = Parties(pKingdom, pClans);
@@ -133,15 +113,12 @@ namespace DiplomacyOverhaul
             return a?.leader ?? b?.leader ?? pClans.Find(c => c.ruling) ?? (pClans.Count > 0 ? pClans[0] : null);
         }
 
-        // 一党输了：一个集团已经从名单上消失（党争期间不能脱离，只剩成员灭绝、丢光议席这一种），
-        // 或者在场的议席不到另一党的四分之一
         static bool Lost(Kingdom pKingdom)
         {
             var (a, b) = PartiesNow(pKingdom);
             return a == null || b == null || Mathf.Min(a.seats, b.seats) < Lopsided * Mathf.Max(a.seats, b.seats);
         }
 
-        // 两党的集团眼下锁不锁：党争期间和收场后 GraceYears 年里，成员不能脱离、不能被挖走，两党都不能合流
         internal static bool Locked(Kingdom pKingdom, Bloc pBloc)
         {
             if (pKingdom == null || pBloc == null) return false;
@@ -157,7 +134,6 @@ namespace DiplomacyOverhaul
             return pBloc.id == a || pBloc.id == b;
         }
 
-        // pFrom 对另一个集团的恶感：对它各成员的负好感按议席加权平均
         static float Hostility(ParliamentClan pFrom, Bloc pTo)
         {
             float sum = 0f;
@@ -170,7 +146,6 @@ namespace DiplomacyOverhaul
             return seats > 0 ? sum / seats : 0f;
         }
 
-        // 两个集团之间的恶感：双方各家的恶感按议席加权平均
         static float Mutual(Bloc pA, Bloc pB)
         {
             float sum = 0f;
@@ -188,7 +163,6 @@ namespace DiplomacyOverhaul
             return seats > 0 ? sum / seats : 0f;
         }
 
-        // 两党各家按对另一党的恶感推；不在两党里的王室往平息拉；其余观望
         static float Attitude(Kingdom pKingdom, ParliamentClan pClan, List<ParliamentClan> pClans)
         {
             var (a, b) = Parties(pKingdom, pClans);
@@ -206,13 +180,9 @@ namespace DiplomacyOverhaul
             return pText.Replace("$a$", a != null ? Blocs.Name(a) : nameA).Replace("$b$", b != null ? Blocs.Name(b) : nameB);
         }
 
-        // ---------- 开局 ----------
-
-        // 每年：议会里两个集团各过三成议席、互相恶感够深，取最敌视的一对开局。解散期间不开局。
-        // 自己开局并记世界日志，返回 false 让每年的检查不再重复开
+        // 内部直接调用 Situations.Start，固定返回 false 防止外层 Tick 重复开局
         static bool TryOpen(Kingdom pKingdom)
         {
-            // 先看存档里有没有两个集团，没有就不重建议会
             if (Parliament.Dissolved(pKingdom) || Blocs.Count(pKingdom) < 2) return false;
             List<ParliamentClan> clans = Parliament.Clans(pKingdom);
             List<Bloc> blocs = Blocs.Of(pKingdom, clans);
@@ -242,16 +212,11 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 开发统计：开局的场数、各结局的场数（sit strife 读）
         internal static int DevStarted;
         internal static readonly Dictionary<string, int> DevEnded = new Dictionary<string, int>();
 
         static void Count(string pOutcome) => DevEnded[pOutcome] = DevEnded.TryGetValue(pOutcome, out int n) ? n + 1 : 1;
 
-        // ---------- 对立投票 ----------
-
-        // 党争期间，一党提出的议案，另一党各家表决时得失多扣一点，更倾向反对。
-        // 返回哪几家要扣（按 pClans 的下标）；不在党争里、提案人不在两党里时是空。起草时一个提案人算一次，各选项共用
         internal static bool[] Opposed(Kingdom pKingdom, List<Bloc> pBlocs, List<ParliamentClan> pClans, ParliamentClan pProposer)
         {
             if (pProposer == null || !Situations.IsActive(pKingdom, Def)) return null;
@@ -271,8 +236,6 @@ namespace DiplomacyOverhaul
                 if (pMask[i]) pScores[i] -= OpposePenalty;
         }
 
-        // ---------- 左头 ----------
-
         static void Compromise(Kingdom pKingdom, ParliamentClan pBy)
         {
             Count("compromise");
@@ -288,7 +251,7 @@ namespace DiplomacyOverhaul
             Count("dominance");
             var (a, b) = PartiesNow(pKingdom);
             if (a == null && b == null) return;
-            // 一党已经散了：它散的时候记过集团瓦解的日志，这里不再记；落幕记录里败方用开局时存下的名字
+            // 已瓦解的一方在瓦解时已记录日志，此处不再重复记录
             if (a == null || b == null)
             {
                 pKingdom.data.get(a == null ? KeyNameA : KeyNameB, out string gone, "");
@@ -301,9 +264,6 @@ namespace DiplomacyOverhaul
             Situations.SetResult(pKingdom, Def, "vd_sit_strife_dominance_result", "$winner$", Blocs.Name(winner), "$loser$", Blocs.Name(loser));
         }
 
-        // ---------- 右头 ----------
-
-        // 解散得了：君主国、军事共和国，掌权家族在其中一党里
         static bool CanDissolve(Kingdom pKingdom)
         {
             if (Government.IsRepublic(pKingdom) && !Government.IsMilitary(pKingdom)) return false;
@@ -313,7 +273,6 @@ namespace DiplomacyOverhaul
             return a != null && b != null && crown != null && (a.Has(crown) || b.Has(crown));
         }
 
-        // 起兵的一党：共和国由在野党起兵；掌权家族不在两党里时，对它更不满的一党起兵。两党不全时是空
         static Bloc Rebels(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
             var (a, b) = Parties(pKingdom, pClans);
@@ -325,7 +284,6 @@ namespace DiplomacyOverhaul
             return Favor(a, crown) <= Favor(b, crown) ? a : b;
         }
 
-        // 起得了兵：起兵的一党有领袖，手里有本国首都以外、有人的城（同 GreatRebellion.RiseParty 挑城的条件）
         static bool CanRise(Kingdom pKingdom)
         {
             Bloc rebels = Rebels(pKingdom, Parliament.Clans(pKingdom));
@@ -335,7 +293,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 内战：起兵的一党带着它的城自立。原版「叛乱」世界法则关掉时不起兵
         static void CivilWar(Kingdom pKingdom, ParliamentClan pBy)
         {
             Count("civil_war");
@@ -350,7 +307,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 一个集团对掌权家族的好感，按议席加权平均
         static float Favor(Bloc pBloc, ParliamentClan pTo)
         {
             float sum = 0f;
@@ -358,7 +314,6 @@ namespace DiplomacyOverhaul
             return pBloc.seats > 0 ? sum / pBloc.seats : 0f;
         }
 
-        // 解散议会：反对党各家对掌权家族记满积怨，其余各家（同党的盟友、散户）记一笔
         static void DissolveParliament(Kingdom pKingdom, ParliamentClan pBy)
         {
             Count("dissolve");
@@ -377,7 +332,6 @@ namespace DiplomacyOverhaul
             Situations.SetResult(pKingdom, Def, "vd_sit_strife_dissolve_result", "$ruler$", ruler != null ? ruler.getName() : "", "$opposition$", oppositionName);
         }
 
-        // 军事政变：全国战功最高、手里有军队的队长夺取政权，同乱世夺权
         static void Coup(Kingdom pKingdom, ParliamentClan pBy)
         {
             Count("coup");

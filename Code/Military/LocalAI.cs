@@ -2,15 +2,10 @@ using System.Collections.Generic;
 
 namespace DiplomacyOverhaul
 {
-    // 地方军：城主自己的兵。兵制是贵族私兵时没有禁军，地方军照原版主动出击；其他兵制下地方军以守为主：
-    // 打仗时去离自己最近的边境城市（和交战国的城接壤）驻扎，本城被敌军压着就回家守；
-    // 同一座边境城里的地方军合起来，不比接壤敌城的守军少就一起去打，打下来那座城就是新的驻地。
-    // 和平时回本城，照原版。每月一次，任务执行到结束
     public static class LocalAI
     {
         const int TaskAttack = 1, TaskStation = 2;
 
-        // 这个国家的地方军走保守规则
         public static bool Conservative(Kingdom pKingdom) =>
             pKingdom != null && Policies.Value(pKingdom, Policies.Army) > 0;
 
@@ -22,7 +17,7 @@ namespace DiplomacyOverhaul
 
         static void SetTask(Army a, int pTask) => a.data.set(Guard.KeyTask, pTask);
 
-        // 保守的地方军出不出兵：只在 LocalAI 派了出征、目标还在时出兵，原版不再自己挑目标
+        // 保守地方军仅在 LocalAI 指派进攻且目标有效时出兵，阻止原版自动选目标
         public static bool Sends(City pCity) => Task(pCity.army) == TaskAttack && pCity.target_attack_city != null;
 
         public static void UpdateAll(List<Army> pAll)
@@ -34,7 +29,6 @@ namespace DiplomacyOverhaul
                 Kingdom k = Orders.KingdomOf(a);
                 if (!Conservative(k))
                 {
-                    // 兵制改回贵族私兵：交还原版
                     int task = Task(a);
                     if (task == TaskStation || task == TaskAttack)
                     {
@@ -53,7 +47,6 @@ namespace DiplomacyOverhaul
         {
             bool war = World.world.wars.hasWars(pKingdom);
             var frontier = war ? Frontier(pKingdom) : null;
-            // 驻地 → 这个月听候安排的地方军
             var bases = new Dictionary<City, List<Army>>();
 
             foreach (Army a in pArmies)
@@ -69,21 +62,18 @@ namespace DiplomacyOverhaul
 
                 if (!war)
                 {
-                    // 停战：解除驻扎，回本城照原版
                     if (task != Guard.TaskNone) Orders.ClearStation(a);
                     SetTask(a, Guard.TaskNone);
                     continue;
                 }
 
                 City home = a.getCity();
-                // 本城被敌军压着：回家守
                 if (GuardAI.Pressure(home) > 0)
                 {
                     if (Orders.GetGarrison(a) != home) Orders.MoveArmy(a, home);
                     SetTask(a, TaskStation);
                     continue;
                 }
-                // 出征中：打到目标没了为止
                 if (task == TaskAttack && Orders.AttackTarget(a) != null) continue;
 
                 City station = frontier.Count > 0
@@ -94,7 +84,6 @@ namespace DiplomacyOverhaul
                 list.Add(a);
             }
 
-            // 每座边境城：合起来的兵力不比接壤的某座敌城的守军少，就一起去打分最高的那座；否则驻扎
             foreach (var kv in bases)
             {
                 City station = kv.Key;
@@ -127,7 +116,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 边境城市：和交战国的城接壤的本国城市
         static List<City> Frontier(Kingdom pKingdom)
         {
             var list = new List<City>();

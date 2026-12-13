@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 收归直辖：宗主的城市还没到原版治理上限时，国王把行省的城市收回来直接统治，和分封宗室相反。
-    // 空几座收几座，最多 3 座；先收行省的飞地，再收挨着自己、收了不会切断行省的城，行省的首都最后收，收完行省就没了
     public static class DirectRule
     {
         const int MinLevel = 4;
@@ -41,7 +39,6 @@ namespace DiplomacyOverhaul
             Motives.Register(plot_direct_rule, Sys.Vassal, Motive);
         }
 
-        // 离原版治理上限还空几座；附庸、衰落和崩溃中的国家不收
         static int Free(Kingdom pKingdom)
         {
             if (Vassals.IsVassal(pKingdom)) return 0;
@@ -53,7 +50,6 @@ namespace DiplomacyOverhaul
         static bool CanStart(Actor pActor) =>
             pActor.isKing() && Free(pActor.kingdom) > 0 && PickProvince(pActor.kingdom) != null;
 
-        // 接壤的行省优先，其次整合度高的
         static Kingdom PickProvince(Kingdom pLord)
         {
             Kingdom best = null;
@@ -90,8 +86,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 下一座要收的城，收完行省和宗主的版图都尽量连成片：
-        // 先收和行省首都不相连的飞地，再收挨着宗主、收了不会把行省切断的城，同档里离宗主首都近的优先；行省首都不收
         static City Next(Kingdom pProvince, Kingdom pLord)
         {
             Vector2 center = pLord.hasCapital() ? pLord.capital.last_city_center : Vector2.zero;
@@ -149,7 +143,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 动机：离治理上限的余量 × 领地制度 × 性格。空 1 座是 0.5，每多一座 +0.5，最多 2
         static float Motive(Actor pActor)
         {
             float situation = Mathf.Min(Free(pActor.kingdom) * 0.5f, 2f);

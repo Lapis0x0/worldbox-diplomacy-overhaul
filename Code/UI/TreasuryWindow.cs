@@ -9,22 +9,17 @@ using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 国库：王国窗口里的一个页签，和原版的村镇、名人等页签一样在窗口里直接切换内容，不另开窗口。
-    // 页签按钮照村镇页签复制，切到它时显示原版的顶部信息、照村镇复制的标题条和这里的内容：
-    // 存金和去年的结余，去年钱的流向图（左边来源汇进国库，国王的份和收不上来的税停在中间柱的上下两头，
-    // 国库的份流向右边各项开支和结余），账簿。内容放在原版的滚动区里，账簿长了跟着整页滚动
     public static class TreasuryWindow
     {
         const string KingdomWindowId = "kingdom";
         const string TabName = "vd_treasury_window", TitleName = "vd_treasury_title", BodyName = "vd_treasury_body";
         public const string IconPath = "ui/Icons/iconMoney";
-        // 放在名人页签前面，占掉家族下面的那个空位，页签栏保持原来的长度
         const string Before = "Interesting People", Spacer = "space (1)";
         const float Inner = 210f;
         const float SumY = 0f, SumH = 24f;
         const float FlowY = SumY + SumH + 4f, FlowH = 150f;
         const float LogY = FlowY + FlowH + 6f, RowH = 13f;
-        // 流向图里：左边短条的右边、中间柱的左右（柱宽 16，「国库」写在柱子里）、右边短条的左边（相对流向图）
+        // 桑基图水平锚点（相对图区）：左条右缘 LX、中柱左右缘 NL/NR、右条左缘 RX。
         const float LX = 52f, NL = Inner / 2f - 8f, NR = Inner / 2f + 8f, RX = Inner - 52f, BarW = 3f;
         const float FlowTotal = 64f, FlowPad = 6f;
         const float BandAlpha = 0.5f;
@@ -39,14 +34,12 @@ namespace DiplomacyOverhaul
         static RectTransform _body;
         static string _key;
 
-        // 热重载：旧版本加进王国窗口的页签、标题条和内容引用着旧代码，拆掉，王国窗口下次刷新时重建
         public static void Init()
         {
             _body = null;
             _key = null;
             KingdomWindow window = Window();
             if (window == null) return;
-            // 国库原来是单独的窗口，热重载时把旧版本的窗口和页签栏按钮也拆掉
             foreach (UnityEngine.UI.Button b in window.GetComponentsInChildren<UnityEngine.UI.Button>(true))
                 if (b != null && b.name == TabName + "_button") Object.DestroyImmediate(b.gameObject);
             if (ScrollWindow._all_windows.TryGetValue(TabName, out ScrollWindow legacy) && legacy != null)
@@ -87,7 +80,7 @@ namespace DiplomacyOverhaul
         static List<WindowMetaTab> TabsOf(WindowMetaTabButtonsContainer pContainer) =>
             AccessTools.Field(typeof(WindowMetaTabButtonsContainer), "_tabs").GetValue(pContainer) as List<WindowMetaTab>;
 
-        // 换一份新列表再加减：原版切页签时可能正在遍历旧列表（切页签会刷新王国窗口、走到 Ensure）
+        // 替换新列表：原版切页签刷新王国窗口时可能正遍历 _tabs，直接修改会触发集合修改异常。
         static void EditTabs(WindowMetaTabButtonsContainer pContainer, System.Action<List<WindowMetaTab>> pEdit)
         {
             List<WindowMetaTab> old = TabsOf(pContainer);
@@ -97,7 +90,6 @@ namespace DiplomacyOverhaul
             AccessTools.Field(typeof(WindowMetaTabButtonsContainer), "_tabs").SetValue(pContainer, copy);
         }
 
-        // 王国窗口每次刷新概览时调用：缺什么补什么
         public static void Ensure(KingdomWindow pWindow)
         {
             Transform tabs = pWindow.transform.Find("Background/Tabs");
@@ -109,7 +101,6 @@ namespace DiplomacyOverhaul
             Transform header = pWindow.transform.Find("Background/Scroll View/Viewport/Header/header_top");
             if (template == null || titleTemplate == null) return;
 
-            // 标题条：照村镇的复制，换字和两端的图标
             GameObject title = Object.Instantiate(titleTemplate.gameObject, content);
             title.name = TitleName;
             title.SetActive(false);
@@ -120,7 +111,6 @@ namespace DiplomacyOverhaul
                 if (icon != null) icon.sprite = SpriteTextureLoader.getSprite(IconPath);
             }
 
-            // 内容：自己按坐标画，高度随账簿条数变，交给滚动区的竖排布局
             var go = new GameObject(BodyName, typeof(RectTransform));
             _body = go.GetComponent<RectTransform>();
             _body.SetParent(content, false);
@@ -130,7 +120,6 @@ namespace DiplomacyOverhaul
             go.SetActive(false);
             _key = null;
 
-            // 页签按钮：照村镇的复制，保留原版页签组件，切换内容换成上面两块
             GameObject button = Object.Instantiate(template.gameObject, tabs);
             button.name = TabName;
             foreach (Component c in button.GetComponents<Component>())
@@ -165,7 +154,6 @@ namespace DiplomacyOverhaul
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)tabs);
         }
 
-        // 开发命令用：打开王国窗口并切到国库页签
         public static void Open(Kingdom pKingdom)
         {
             if (pKingdom == null || !pKingdom.isAlive()) return;
@@ -177,7 +165,6 @@ namespace DiplomacyOverhaul
             window.tabs.showTab(TabName);
         }
 
-        // 存金、去年的账、账簿变了才重建（切到这个页签时和之后每半秒查一次）
         internal static void Refresh()
         {
             Kingdom k = SelectedMetas.selected_kingdom;
@@ -202,13 +189,12 @@ namespace DiplomacyOverhaul
             LayoutRebuilder.MarkLayoutForRebuild((RectTransform)_body.parent);
         }
 
-        // 流向图的一股
         struct Stream
         {
             public string name;
             public int amount;
             public Color color;
-            public bool plus;   // 右边的结余记成进账
+            public bool plus;
         }
 
         static void Build()
@@ -249,8 +235,6 @@ namespace DiplomacyOverhaul
             Side(pParent, bands, pAccount.Outgoing, scale, ny + kingH, true);
             graphic.SetBands(bands);
 
-            // 中间柱：从上到下是领袖（国王、执政等）的份、国库、收不上来的税。领袖的称呼写在柱子上方，「损耗」写在下方，
-            // 都不写金额；「国库」写在国库那一段的正中，写不下时转 90° 竖着写。段与段之间一道暗线
             float colW = NR - NL, treH = nodeH - kingH - lostH, treY = ny + kingH;
             if (kingH > 0.5f)
             {
@@ -278,7 +262,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 一侧的各股：两头的短条在整个高度上均匀排开，带子从各处弯到中间条上，在中间条上紧挨着
         static void Side(RectTransform pParent, List<SankeyGraphic.Band> pBands, List<Stream> pList, float pScale, float pNodeY, bool pOut)
         {
             float slot = (FlowH - 2f * FlowPad) / Mathf.Max(1, pList.Count);
@@ -332,7 +315,6 @@ namespace DiplomacyOverhaul
 
         static string Signed(int pValue) => pValue >= 0 ? "+" + pValue : "−" + (-pValue);
 
-        // 去年的账整理成流向图的两侧：左边进国库的各股，右边国库花出去的各股；收支不平时补一股结余或动用存金
         class Account
         {
             public readonly List<Stream> Incoming = new List<Stream>();
@@ -350,7 +332,6 @@ namespace DiplomacyOverhaul
                 if (!Ledger.HasLastYear(pKingdom)) return null;
                 var a = new Account();
                 int tax = Ledger.LastYear(pKingdom, Ledger.Flow.Tax);
-                // 上缴最多的几座城单独列，其余合成一股；只差一座时也单独列
                 var cities = pKingdom.getCities().Where(c => Ledger.LastYear(c) > 0).OrderByDescending(Ledger.LastYear).ToList();
                 int shown = cities.Count <= CitiesShown + 1 ? cities.Count : CitiesShown;
                 int listed = 0;
@@ -390,12 +371,10 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 国库页签显示着时每半秒查一次内容有没有变化
     public class TreasuryTicker : MonoBehaviour
     {
         float _timer;
 
-        // 切进来时马上查一次
         void OnEnable() => _timer = 0f;
 
         void Update()

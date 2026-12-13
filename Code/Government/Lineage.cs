@@ -3,11 +3,9 @@ using HarmonyLib;
 
 namespace DiplomacyOverhaul
 {
-    // 氏族传承：原版只有父母一方在任（国王、城主）时孩子才进氏族，一代没人当官就断。
-    // 现在沿承嗣的一方往下传，离最近一位在任过的祖先不超过 Generations 代都算族人
+    // 原版仅在父母在任时赋予氏族；此处改为沿承嗣线向下延续最多 Generations 代
     public static class Lineage
     {
-        // 离最近一位在任过的祖先隔了几代：在任过的人是 0
         const string KeyGen = "vd_clan_gen";
         const int Generations = 3;
 
@@ -17,7 +15,7 @@ namespace DiplomacyOverhaul
             pActor.data.set(KeyGen, 0);
         }
 
-        // 没有记录的族人多半是原版里在任者的子女
+        // 未记录代数的族人多为原版在任者的子女，默认按 1 代处理
         static int Gen(Actor pActor)
         {
             if (pActor.isKing() || pActor.isCityLeader()) return 0;
@@ -27,7 +25,6 @@ namespace DiplomacyOverhaul
 
         public static void OnBirth(Actor pParent1, Actor pParent2, Actor pBaby)
         {
-            // 原版已经按在任的父母给了氏族
             if (pBaby.hasClan())
             {
                 pBaby.data.set(KeyGen, 1);
@@ -41,7 +38,6 @@ namespace DiplomacyOverhaul
             pBaby.data.set(KeyGen, gen);
         }
 
-        // 承嗣的一方：母系文化看母亲，其他看父亲；父母同性别时取离在任祖先近的
         static Actor LineParent(Actor pParent1, Actor pParent2, Actor pBaby)
         {
             if (pParent2 == null) return pParent1;

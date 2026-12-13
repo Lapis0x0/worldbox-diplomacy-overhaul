@@ -5,8 +5,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 集团的两个密谋：拉拢（结党、招揽、挖角、维系都是它）和脱离集团。
-    // 发起人是一股势力占主导的人；拉拢只由魁首或还不在集团里的人发起，脱离集团只由魁首以外的成员发起
     public static partial class Blocs
     {
         public static PlotAsset plot_court, plot_leave, plot_merge;
@@ -59,7 +57,6 @@ namespace DiplomacyOverhaul
                     World.world.plots.newPlot(pActor, pAsset, pForced);
                     return true;
                 },
-                // 有人回头拉拢、好感回到退出线附近，就不走了
                 check_should_continue = Guarded("脱离集团是否继续", pActor => Discontent(pActor, KeepMargin) > 0f && !InLockedBloc(pActor)),
                 action = new PlotAction(Guarded("脱离集团", LeaveBloc))
             });
@@ -99,7 +96,7 @@ namespace DiplomacyOverhaul
                 if (!AssetManager.plots_library.basic_plots.Contains(p)) AssetManager.plots_library.basic_plots.Add(p);
         }
 
-        // 密谋的回调在原版的单位 AI 里跑：出错交给熔断，这一次当作不行
+        // 密谋回调在原版单位 AI 中执行，异常时交由熔断机制处理并返回 false
         static PlotCheckerDelegate Guarded(string pWhere, Func<Actor, bool> pCheck) => pActor =>
         {
             if (!Safety.On(Sys.Parliament)) return false;
@@ -111,10 +108,7 @@ namespace DiplomacyOverhaul
             }
         };
 
-        // ---------- 发起人 ----------
-
-        // 密谋的检查很频繁（每个城主、族长隔一阵就想一次）：每个国家每年拍一张快照，存议会和两两之间的好感；
-        // 集团的成员变了只重建集团。快照只用来挑人、算动机，真正执行密谋时按眼下的议会现算
+        // 单位 AI 高频轮询密谋条件，按国按年缓存快照以分摊开销；实际执行时重新拉取实时议会数据
         class Snapshot
         {
             public int year;
@@ -124,7 +118,6 @@ namespace DiplomacyOverhaul
             public int[,] opinions;
             public int total;
 
-            // 第 pIndex 股势力对集团的好感，和 Blocs.Affinity 同一个算法
             public float Affinity(int pIndex, Bloc pBloc)
             {
                 float sum = 0f;
@@ -144,7 +137,6 @@ namespace DiplomacyOverhaul
 
         public static void ResetSession() => _snapshots.Clear();
 
-        // 年中有氏族灭了，快照就得重拍
         static bool Stale(List<ParliamentClan> pClans)
         {
             for (int i = 0; i < pClans.Count; i++)
@@ -170,25 +162,17 @@ namespace DiplomacyOverhaul
             return s;
         }
 
-        // 只有一股势力里占主导的人能代表它（王室是君主，其他是族长或议席最多的城主）
         static bool MayVoice(Actor pActor) =>
             Settings.ParliamentEnabled && pActor != null && pActor.isAlive() && pActor.hasClan() && pActor.kingdom != null && pActor.kingdom.isCiv()
             && (pActor.isKing() || pActor.isCityLeader() || pActor.clan.getChief() == pActor);
 
         static ParliamentClan VoiceOf(List<ParliamentClan> pClans, Actor pActor) => pActor == null ? null : pClans.Find(c => c.voice == pActor);
 
-        // ---------- 拉拢 ----------
-
         const int CourtCost = 5;
-        // 维系：自家成员的好感掉到退出线上面这么多以内就要拉一把
         const float KeepMargin = 10f;
-        // 好感离入伙线差这么多以上，拉不动，不考虑
         const float Reach = 40f;
-        // 自己看不上的家族不去拉
         const int Courtable = 5;
-        // 刚换了占主导的人：这么多年以内
         const int NewVoiceYears = 5;
-        // 记着这么深的积怨，算刚吃了亏
         const float SoreGrudge = -20f;
 
         class Plan
@@ -200,9 +184,6 @@ namespace DiplomacyOverhaul
 
         static Plan PlanOf(Actor pActor) => MayVoice(pActor) ? MakePlan(pActor) : null;
 
-        // 挑最值得拉的一家：差的好感越少越好拉，刚吃了亏、刚换了族长、城里欠饷的趁虚而入，议席越多越值得。
-        // 自己还没有集团时是结党：自家议席越少越想找人抱团。对面的集团越大（威胁），入伙线越低、越急着拉人；
-        // 议会里已经有三个集团时不再结新集团
         static Plan MakePlan(Actor pActor)
         {
             Snapshot snap = SnapshotOf(pActor.kingdom);
@@ -222,12 +203,10 @@ namespace DiplomacyOverhaul
                 ParliamentClan t = clans[j];
                 if (j == i || t.voice == null || !t.voice.isAlive()) continue;
                 Bloc theirs = Find(snap.blocs, t);
-                // 党争的两党锁着，挖不走人
                 if (theirs != null && theirs != own && Strife.Locked(pActor.kingdom, theirs)) continue;
                 float closeness;
                 if (own != null && theirs == own)
                 {
-                    // 维系：好感越接近退出线越急
                     closeness = Mathf.Clamp01((LeaveLine + KeepMargin - snap.Affinity(j, own)) / KeepMargin);
                 }
                 else
@@ -250,7 +229,6 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        // 动机 = 机会 × 性格：看外交；野心勃勃的更积极，知足的懒得经营，狡诈的爱挖别人的墙角
         static float CourtMotive(Actor pActor)
         {
             Plan plan = PlanOf(pActor);
@@ -270,10 +248,7 @@ namespace DiplomacyOverhaul
             return own == null || own.leader == from;
         }
 
-        // 送礼：拿出家底的这么多
         const float GiftShare = 0.2f;
-        // 恩情：占主导的人每点外交这么多（最多 MaxCharm），送的钱按对方的家底折算最多 GoldFavor。
-        // 光靠外交越不过入伙线，钱才是拉拢的主要筹码
         const float CharmPerDiplomacy = 1f, MaxCharm = 10f, GoldFavor = 40f;
 
         static bool Court(Actor pActor) => CourtTo(pActor, pActor.plot?.target_actor);
@@ -321,7 +296,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 家底：族人当城主的私财，加上这些城的仓库里留够一年地方兵军饷之后的金子；占主导的人不当城主时加上他自己的钱
         static int Wealth(ParliamentClan pClan)
         {
             int sum = 0;
@@ -346,7 +320,6 @@ namespace DiplomacyOverhaul
             return Mathf.Max(0, pCity.getResourcesAmount("gold") - reserve);
         }
 
-        // 先花占主导的人自己的钱，再花各城城主的，最后动城市仓库的余钱；返回实际拿出的
         static int Take(ParliamentClan pClan, int pAmount)
         {
             int left = pAmount;
@@ -371,7 +344,6 @@ namespace DiplomacyOverhaul
             return pAmount - left;
         }
 
-        // 开发统计：每个国家的拉拢发起了几次、完成后各是什么结果（热重载清空）
         internal class CourtStat
         {
             public int started, done, keep, capped, belowLine, switchFail, poached, joined, founded, mergeStarted, merged;
@@ -386,15 +358,12 @@ namespace DiplomacyOverhaul
             return s;
         }
 
-        // ---------- 合流 ----------
-
         class MergePlan
         {
             public Bloc own, other;
             public float score;
         }
 
-        // 一个集团对另一个集团的好感：成员对它的好感按成员议席加权
         static float BlocFavor(Bloc pFrom, Bloc pTo, Func<int, ParliamentClan, Bloc, float> pAffinity)
         {
             float sum = 0f;
@@ -407,8 +376,6 @@ namespace DiplomacyOverhaul
             return seats > 0 ? sum / seats : 0f;
         }
 
-        // 两个集团合流的机会：议会里有一个比两家都大的集团，两家彼此的好感比各自对它的都高。
-        // 门户之见对三方一样，比较时抵消。机会 = 大集团的议席占比 × 2 × (1 + 好感高出的部分 ÷ 20)，最多 2；不成立是 0
         static float MergeScore(List<Bloc> pBlocs, int pTotal, Bloc pA, Bloc pB, Func<int, ParliamentClan, Bloc, float> pAffinity)
         {
             Bloc rival = null;
@@ -422,7 +389,6 @@ namespace DiplomacyOverhaul
             return Mathf.Min(2f, 2f * rival.seats / pTotal * (1f + margin / 20f));
         }
 
-        // 魁首挑最想合流的另一个集团
         static MergePlan MergePlanOf(Actor pActor)
         {
             if (!MayVoice(pActor)) return null;
@@ -441,14 +407,12 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        // 动机 = 机会 × 性格：看外交，按争权类算
         static float MergeMotive(Actor pActor)
         {
             MergePlan plan = MergePlanOf(pActor);
             return plan == null ? 0f : plan.score * Motives.Personality(pActor, Motives.Stat(pActor, Motives.Diplomacy), true);
         }
 
-        // 对方还是集团的魁首，两家还想合流
         static bool MergeGoing(Actor pActor)
         {
             if (!MayVoice(pActor)) return false;
@@ -459,7 +423,6 @@ namespace DiplomacyOverhaul
             return MergeScore(snap.blocs, snap.total, own, other, (i, _, b) => snap.Affinity(i, b)) > 0f;
         }
 
-        // 完成时按眼下的议会再判一次，成立就把议席少的集团整个并进议席多的，沿用议席多的一方的名字
         static bool Merge(Actor pActor)
         {
             Kingdom k = pActor.kingdom;
@@ -479,16 +442,12 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // ---------- 脱离集团 ----------
-
-        // 发起人是党争两党的成员（集团锁着）
         static bool InLockedBloc(Actor pActor)
         {
             var (i, b, _) = Member(pActor);
             return i >= 0 && Strife.Locked(pActor.kingdom, b);
         }
 
-        // 发起人在快照里的下标和所在的集团（自己是魁首时不算）
         static (int index, Bloc bloc, Snapshot snap) Member(Actor pActor)
         {
             if (!MayVoice(pActor)) return (-1, null, null);
@@ -498,14 +457,12 @@ namespace DiplomacyOverhaul
             return b != null && b.leader != snap.clans[i] ? (i, b, snap) : (-1, null, null);
         }
 
-        // 好感比退出线（加上 pMargin）低多少；不在集团里或是魁首时是 0
         static float Discontent(Actor pActor, float pMargin)
         {
             var (i, b, snap) = Member(pActor);
             return i < 0 ? 0f : Mathf.Max(0f, LeaveLine + pMargin - snap.Affinity(i, b));
         }
 
-        // 动机：好感每比退出线低 20 点 +1，最多 2；暴躁的、野心勃勃的更沉不住气，知足的能忍
         static float LeaveMotive(Actor pActor)
         {
             float m = Mathf.Min(2f, Discontent(pActor, 0f) / 20f) * Motives.Personality(pActor, Motives.Stat(pActor, Motives.Aggression), true);
@@ -513,7 +470,6 @@ namespace DiplomacyOverhaul
             return m;
         }
 
-        // 开发命令：这个人眼下想拉拢谁、动机多大
         internal static string DevPlan(Actor pActor)
         {
             _snapshots.Remove(pActor.kingdom.id);
@@ -541,7 +497,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // pClan 离开后集团只剩一家，就此解散：世界历史里记一笔
         static void Dissolving(Kingdom pKingdom, Bloc pBloc, ParliamentClan pClan)
         {
             if (pBloc.members.Count > 2) return;

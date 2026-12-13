@@ -2,11 +2,6 @@ using System.Linq;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 开发命令 works：建筑增幅和营建
-    //   works stats        全世界各类建筑有几座城有、每城的领地格子数分布
-    //   works [国家]        一个国家每座城的各类建筑数、营建名额、增幅、需要程度，定下的项目
-    //   works run          立即跑一次营建
-    //   works why <城名>    这座城每类建筑在原版建造判定里卡在哪：上限、前置、材料、找不找得到地方
     static class WorksDev
     {
         static readonly string[] Types =
@@ -82,7 +77,6 @@ namespace DiplomacyOverhaul.Perf
             }
         }
 
-        // 照原版 tryToBuild 找开工的地块，不真的盖
         static bool Site(City c, BuildingAsset b)
         {
             if (b.type == "type_training_dummies") return ai.behaviours.CityBehBuild.getTileTrainingDummy(b, c) != null;

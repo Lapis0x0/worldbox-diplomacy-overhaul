@@ -4,9 +4,7 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 收藏名单。原版有三处每次都遍历全部物品或单位来找收藏：
-    // 收藏物品按钮、收藏单位按钮（每次有单位或建筑增减都检查），以及地图上的收藏物品图标（每帧）。
-    // 这里每 0.5 秒重建一次名单，玩家切换收藏时立即重建；读档、掉落效果等直接改数据的情况由定时重建兜底
+    // 定时重建用于覆盖读档、掉落等绕过 switchFavorite 的直接数据变更
     public static class Favorites
     {
         const float Interval = 0.5f;
@@ -92,7 +90,6 @@ namespace DiplomacyOverhaul.Perf
         }
     }
 
-    // 与原版 drawFavoriteItemsMap 相同，只是遍历收藏名单而不是全部物品
     [HarmonyPatch(typeof(QuantumSpriteLibrary), "drawFavoriteItemsMap")]
     static class Favorites_ItemIcons
     {

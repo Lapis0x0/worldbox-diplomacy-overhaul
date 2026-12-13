@@ -1,14 +1,12 @@
 namespace DiplomacyOverhaul
 {
-    // 设置面板的全部开关和数值。名字的语言 key 就是 id，说明是 id + " Description"；单位是 vd_unit_* 的 key。
-    // 百分比按显示的数存（75 表示 75%），代码里用 Share 取 0–1 的比例
+    // 百分比按 0–100 整数存储，通过 Knob.Share 获取 0–1 比例
     public static partial class Tune
     {
         const string Pct = "vd_unit_pct", Cities = "vd_unit_cities", Times = "vd_unit_times", Years = "vd_unit_years",
             Months = "vd_unit_months", Men = "vd_unit_men", Pay = "vd_unit_pay", Tiles = "vd_unit_tiles", Seconds = "vd_unit_seconds",
             Buildings = "vd_unit_buildings";
 
-        // ---------- 附庸 ----------
         public static readonly Toggle Feudal = Legacy(Settings.GroupVassal, "vd_feudal_enabled");
         public static readonly Toggle RebelGrant = T("vd_tg_rebel_grant");
         public static readonly Toggle ConquestGrant = T("vd_tg_conquest_grant");
@@ -22,7 +20,6 @@ namespace DiplomacyOverhaul
         public static readonly Knob TributeRatio = K("vd_t_tribute_ratio", 3, 1, 10, 0.5f, Times);
         public static readonly Knob MinJoinChance = K("vd_t_min_join", 30, 0, 100, 5, Pct);
 
-        // ---------- 和谈 ----------
         public static readonly Toggle Peace = Legacy(Settings.GroupPeace, "vd_peace_enabled");
         public static readonly Toggle Cession = T("vd_tg_cession");
         public static readonly Toggle Submission = T("vd_tg_submission");
@@ -32,7 +29,6 @@ namespace DiplomacyOverhaul
         public static readonly Knob TierSubmission = K("vd_t_tier_submission", 80, 0, 100, 5);
         public static readonly Knob ReparationRate = K("vd_t_reparation_rate", 20, 0, 80, 5, Pct);
 
-        // ---------- 议会与政策 ----------
         public static readonly Toggle Parliament = Legacy(Settings.GroupParliament, Settings.KeyParliament);
         public static readonly Toggle AiDraft = T("vd_tg_ai_draft");
         public static readonly Toggle Dissent = T("vd_tg_dissent");
@@ -53,7 +49,6 @@ namespace DiplomacyOverhaul
             K("vd_t_army_2", 50, 0, 100, 5, Pct), K("vd_t_army_3", 75, 0, 100, 5, Pct)
         };
 
-        // ---------- 王朝周期 ----------
         public static readonly Toggle Cycle = Legacy(Settings.GroupCycle, "vd_cycle_enabled");
         public static readonly Toggle CycleDamage = T("vd_tg_cycle_damage");
         public static readonly Toggle RiseClans = T("vd_tg_rise_clans");
@@ -67,7 +62,6 @@ namespace DiplomacyOverhaul
         public static readonly Knob WarLost = K("vd_t_war_lost", -10, -30, 0, 1, "", true);
         public static readonly Knob CapitalLost = K("vd_t_capital_lost", -15, -50, 0, 1, "", true);
 
-        // ---------- 政体 ----------
         public static readonly Toggle GovAuto = Legacy(Settings.GroupGovernment, "vd_gov_auto_enabled");
         public static readonly Toggle NewRepublic = T("vd_tg_new_republic");
         public static readonly Toggle ExtinctRepublic = T("vd_tg_extinct_republic");
@@ -76,7 +70,6 @@ namespace DiplomacyOverhaul
         public static readonly Knob TermYears = K("vd_t_term_years", 12, 2, 40, 1, Years);
         public static readonly Knob CoupChance = K("vd_t_coup_chance", 10, 0, 50, 1, Pct);
 
-        // ---------- 局势 ----------
         public static readonly Toggle Mutiny = T("vd_tg_mutiny");
         public static readonly Toggle Regency = T("vd_tg_regency");
         public static readonly Toggle Coronation = T("vd_tg_coronation");
@@ -88,7 +81,6 @@ namespace DiplomacyOverhaul
         public static readonly Knob VacancyYears = K("vd_t_vacancy_years", 6, 1, 30, 1, Years);
         public static readonly Knob StrifeYears = K("vd_t_strife_years", 9, 1, 30, 1, Years);
 
-        // ---------- 军队 ----------
         public static readonly Toggle Military = Legacy(Settings.GroupMilitary, Settings.KeyMilitary);
         public static readonly Toggle Armory = T("vd_tg_armory");
         public static readonly Toggle BoxCommand = T("vd_tg_box_command");
@@ -103,7 +95,6 @@ namespace DiplomacyOverhaul
             K("vd_t_arms_4", 65, 0, 200, 5, Pct, true), K("vd_t_arms_5", 80, 0, 200, 5, Pct, true)
         };
 
-        // ---------- 国库与营建 ----------
         public static readonly Toggle BuildingBoost = Legacy(Settings.GroupEconomy, Settings.KeyBuildings);
         public static readonly Toggle Works = T("vd_tg_works");
         public static readonly Toggle Arrears = T("vd_tg_arrears");
@@ -116,7 +107,6 @@ namespace DiplomacyOverhaul
         public static readonly Knob MaxPerType = K("vd_t_max_per_type", 2, 0, 5, 1, Buildings);
         public static readonly Knob WorksPerYear = K("vd_t_works_per_year", 3, 1, 10, 1, Buildings);
 
-        // ---------- 显示 ----------
         public static readonly Toggle GovName = Legacy(Settings.GroupGovernment, "vd_gov_name_enabled");
         public static readonly Toggle PolicyLog = Legacy(Settings.GroupParliament, "vd_policy_log_enabled");
         public static readonly Toggle Borders = Legacy(Settings.GroupDisplay, "vd_borders_enabled");
@@ -124,13 +114,11 @@ namespace DiplomacyOverhaul
         public static readonly Knob Warp = K("vd_t_warp", 3, 0, 3.3f, 0.1f, Tiles);
         public static readonly Knob LabelSplit = K("vd_t_label_split", 8, 0, 20, 0.5f, Pct);
 
-        // ---------- 性能 ----------
         public static readonly Toggle Perf = Legacy(Settings.GroupPerf, "vd_perf_enabled");
         public static readonly Toggle Throttle = T("vd_tg_throttle");
         public static readonly Toggle HistoryCap = T("vd_tg_history_cap");
     }
 
-    // 设置窗口的排法：左栏分区和页，每页一个总开关（可无）、若干子开关和几组数值
     public static class Panel
     {
         public sealed class Row
@@ -138,7 +126,7 @@ namespace DiplomacyOverhaul
             public string name;
             public bool desc;
             public Knob[] knobs;
-            public string[] labels;   // 分档数值每一档的标签 key
+            public string[] labels;
         }
 
         public sealed class Group

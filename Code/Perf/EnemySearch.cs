@@ -3,10 +3,7 @@ using HarmonyLib;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 单位找敌人是每帧分配内存最多的地方：
-    // checkObjectList 按 IEnumerable 遍历，List 的枚举器每次被装箱；随机遍历时 LoopRandom 的结构体枚举器也被装箱；
-    // 把某个王国在区块里的单位、建筑加进敌人列表时，List<Actor> 加进 List<BaseSimObject> 只能走接口枚举。
-    // 这里用下标遍历复刻同样的逻辑：遍历顺序、随机数的消耗次数和顺序都与原版相同
+    // 原版 IEnumerable/LoopRandom 遍历会装箱枚举器；下标遍历保持遍历顺序与 RNG 消耗与原版一致
     static class EnemySearch
     {
         public static BaseSimObject Find(BaseSimObject pSelf, bool pAttackBuildings)
@@ -16,14 +13,12 @@ namespace DiplomacyOverhaul.Perf
             bool closest = true;
             if (data.list.Count > 50) closest = Randy.randomChance(0.6f);
             List<BaseSimObject> list = data.list;
-            // 与 LoopRandom 相同：创建时取随机起点，从起点开始绕一圈
             int offset = closest ? 0 : Randy.randomInt(0, list.Count);
             BaseSimObject result = Check(pSelf, list, offset, pAttackBuildings, closest, false, int.MaxValue);
             if (Opt.verify) Verify(pSelf, list, offset, pAttackBuildings, closest, result);
             return result;
         }
 
-        // 与原版 BaseSimObject.checkObjectList 相同，只是按下标遍历
         static BaseSimObject Check(BaseSimObject self, List<BaseSimObject> pList, int pOffset, bool pAttackBuildings, bool pFindClosest, bool pIgnoreStunned, int pMaxDist)
         {
             int num = int.MaxValue;
@@ -58,7 +53,6 @@ namespace DiplomacyOverhaul.Perf
             return result;
         }
 
-        // 与原版 EnemyFinderContainer.findEnemiesOfKingdomInChunk 相同，只是逐个加入
         public static void FindInChunk(EnemyFinderData pData, MapChunk pChunk, Kingdom pMainKingdom)
         {
             if (pChunk.objects.kingdoms.Count == 0) return;
@@ -96,7 +90,7 @@ namespace DiplomacyOverhaul.Perf
             else Verifier.Report("enemy_search_target", 1, 1, $"ours={Describe(pOurs)} vanilla={Describe(vanilla)}");
         }
 
-        // 建筑没有名字，读 name 会抛异常
+        // 建筑对象无 name 属性，直接读取会抛出异常
         static string Describe(BaseSimObject pObject)
         {
             if (pObject == null) return "null";
@@ -144,7 +138,6 @@ namespace DiplomacyOverhaul.Perf
             try { EnemySearch.FindInChunk(pData, pChunk, pMainKingdom); }
             catch (System.Exception e)
             {
-                // 撤掉已经加进去的，让原版重新加
                 pData.list.RemoveRange(count, pData.list.Count - count);
                 Perf.Fail(nameof(Opt.enemy_search_noalloc), e);
                 return true;

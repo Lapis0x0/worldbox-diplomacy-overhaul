@@ -10,46 +10,35 @@ namespace DiplomacyOverhaul
     public enum Treaty
     {
         None = 0,
-        White = 1,        // 白和平
-        Reparations = 2,  // 赔款
-        Cession = 3,      // 赔款并让出附庸
-        Submission = 4    // 称臣
+        White = 1,
+        Reparations = 2,
+        Cession = 3,
+        Submission = 4
     }
 
-    // 和谈：战争打到差不多时，参战国的国王和对面阵营的主国谈，按两国之间的战果签和约。
-    // 两个主国签约结束整场战争；其他参战国签约是单独媾和，只有它自己退出。
-    // 战果是 −100 到 +100 的数，看攻占对方城市的比例、首都、实力对比。
-    // 领先方心里有一个「期望」：起点看国王有多好战，随战争年数和自己的伤亡下降。
-    // 战果差距达到期望就成交，按差距落档；达不到算领先方拒绝。落后方不能拒绝
     public static class PeaceTalks
     {
-        const string KeyCities = "vd_cities_", KeyCapital = "vd_capital_";  // 后接国家 id：加入战争时的城数和首都
+        const string KeyCities = "vd_cities_", KeyCapital = "vd_capital_";
         const string KeyLastCheck = "vd_last_check";
         const string KeyTreaty = "vd_treaty";
-        const string KeyTreatyAttackers = "vd_treaty_att";   // 1 = 攻方占优签约
-        const string KeyTreatyCeded = "vd_treaty_ceded";     // 让出的附庸数
-        const string KeyTreatyPaid = "vd_treaty_paid";       // 赔款明细 "gold:120;wood:30"
+        const string KeyTreatyAttackers = "vd_treaty_att";
+        const string KeyTreatyCeded = "vd_treaty_ceded";
+        const string KeyTreatyPaid = "vd_treaty_paid";
         const string KeyShame = "vd_shame_", KeyShameTime = "vd_shame_t_";
 
-
-        // 战果
         const float CityWeight = 80f, CapitalWeight = 20f, PowerWeight = 10f;
-        // 期望 = 起点 − 年数 × 每年下降 − 伤亡比例 × 系数；起点 = 底数 + 好战 × 系数
         const float ExpectBase = 40f, ExpectAggression = 100f, ExpectYear = 4f, ExpectLosses = 40f;
-        // 档位
-        // 和约档位、最短开战年数、赔款比例都是设置项
         static float TierReparations => Tune.TierReparations.Value;
         static float TierCession => Tune.TierCession.Value;
         static float TierSubmission => Tune.TierSubmission.Value;
-        static int MinYears => Tune.PeaceMinYears.Int;              // 开战至少这么多年才和谈
-        static int ReparationRate => Tune.ReparationRate.Int;       // 赔款拿走败方仓库的百分比
-        const int CessionExtraRate = 10;  // 让出附庸档的赔款比例再加这么多
+        static int MinYears => Tune.PeaceMinYears.Int;
+        static int ReparationRate => Tune.ReparationRate.Int;
+        const int CessionExtraRate = 10;
         const float CedeChance = 0.5f, CedeChanceMax = 0.9f;
-        // 战败之耻
         const int ShameReparations = 20, ShameCession = 40;
         const float ShameYears = 10f;
         internal const float ReparationsWin = 2f, ReparationsLoss = -4f;
-        const int PaidShown = 4;  // 赔款明细显示几样
+        const int PaidShown = 4;
 
         public static PlotAsset plot_peace;
 
@@ -70,7 +59,7 @@ namespace DiplomacyOverhaul
                 check_can_be_forced = pActor => PickWar(pActor, true) != null,
                 try_to_start_advanced = (pActor, pAsset, pForced) =>
                 {
-                    // 原版 AI 发起密谋时也传 pForced = true，所以先按正常条件挑，挑不到才放宽（密谋编辑器强制发起）
+                    // 原版 AI 发起密谋时亦传入 pForced = true，先按常规条件筛选，失败再放宽（供编辑器强制发起）
                     War war = PickWar(pActor, false) ?? PickWar(pActor, true);
                     if (war == null) return false;
                     Plot plot = World.world.plots.newPlot(pActor, pAsset, pForced);
@@ -102,17 +91,13 @@ namespace DiplomacyOverhaul
             });
         }
 
-        // ---------- 战果 ----------
-
         static bool Eligible(War pWar) => pWar != null && !pWar.hasEnded() && !pWar.isTotalWar()
                                           && pWar.main_attacker != null && pWar.main_defender != null;
 
         static bool IsMain(War pWar, Kingdom pKingdom) => pWar.isMainAttacker(pKingdom) || pWar.isMainDefender(pKingdom);
 
-        // 谈判的对手：对面阵营的主国
         static Kingdom Opponent(War pWar, Kingdom pKingdom) => pWar.isAttacker(pKingdom) ? pWar.main_defender : pWar.main_attacker;
 
-        // 能不能谈：还在这场战争里；随宗主参战的附庸由宗主去谈
         static bool CanTalk(War pWar, Kingdom pKingdom)
         {
             if (pKingdom == null || !pWar.isAttacker(pKingdom) && !pWar.isDefender(pKingdom)) return false;
@@ -121,7 +106,6 @@ namespace DiplomacyOverhaul
             return lord == null || !pWar.onTheSameSide(pKingdom, lord);
         }
 
-        // 每个参战国加入战争时记下城数和首都；装这个版本前就在打的，从第一次用到时记起
         public static void RecordJoin(War pWar, Kingdom pKingdom)
         {
             if (pWar?.data == null || pKingdom == null || pWar.isTotalWar()) return;
@@ -131,7 +115,6 @@ namespace DiplomacyOverhaul
             pWar.data.set(KeyCapital + pKingdom.id, pKingdom.hasCapital() ? pKingdom.capital.id : -1L);
         }
 
-        // 丢掉的城占加入时城数的比例
         static float Lost(War pWar, Kingdom pKingdom)
         {
             RecordJoin(pWar, pKingdom);
@@ -140,7 +123,6 @@ namespace DiplomacyOverhaul
             return Mathf.Clamp01((start - pKingdom.countCities()) / (float)start);
         }
 
-        // 加入时的首都落到了对面阵营手里
         static bool CapitalTaken(War pWar, Kingdom pKingdom)
         {
             pWar.data.get(KeyCapital + pKingdom.id, out long id, -1L);
@@ -150,7 +132,6 @@ namespace DiplomacyOverhaul
             return pWar.isAttacker(pKingdom) ? pWar.isDefender(c.kingdom) : pWar.isAttacker(c.kingdom);
         }
 
-        // 这个参战国和对面主国之间的战果，正数表示它占优
         public static float Score(War pWar, Kingdom pKingdom)
         {
             if (!Eligible(pWar)) return 0f;
@@ -163,7 +144,6 @@ namespace DiplomacyOverhaul
             return Mathf.Clamp(score, -100f, 100f);
         }
 
-        // 领先方肯停战的最低战果差距；伤亡按领先方整个阵营算
         public static float Expectation(War pWar, Kingdom pLeader)
         {
             float aggression = pLeader?.king != null && pLeader.king.isAlive() ? Motives.Stat(pLeader.king, Motives.Aggression) : 0.2f;
@@ -177,16 +157,12 @@ namespace DiplomacyOverhaul
 
         static Treaty TierOf(float pGap)
         {
-            // 关掉的档位往下落一档
             if (pGap >= TierSubmission && Tune.Submission.On) return Treaty.Submission;
             if (pGap >= TierCession && Tune.Cession.On) return Treaty.Cession;
             if (pGap >= TierReparations) return Treaty.Reparations;
             return Treaty.White;
         }
 
-        // ---------- 密谋 ----------
-
-        // 这位国王能谈的战争里动机最大的一场
         static War PickWar(Actor pActor, bool pForced)
         {
             Kingdom k = pActor.kingdom;
@@ -204,7 +180,6 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        // 同一对国家同时只谈一场；两个主国之间算一对
         static bool Running(War pWar, Kingdom pKingdom)
         {
             foreach (Plot plot in World.world.plots)
@@ -216,7 +191,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 领先方：战果达到期望时想收手。落后方：落后越多、打得越久越想谈，善于外交的国王更愿意谈
         static float WarMotive(War pWar, Kingdom pKingdom, Actor pKing)
         {
             float score = Score(pWar, pKingdom);
@@ -232,7 +206,6 @@ namespace DiplomacyOverhaul
             return war == null ? 0f : WarMotive(war, pActor.kingdom, pActor);
         }
 
-        // 原版的攻方停战（无条件和平）由和谈取代：不再放进国王的密谋池。神力「友谊」不受影响
         public static void RemoveVanillaStopWar(ListPool<PlotAsset> pPool)
         {
             if (!Settings.PeaceEnabled) return;
@@ -241,8 +214,7 @@ namespace DiplomacyOverhaul
 
         static readonly List<Kingdom> _sides = new List<Kingdom>();
 
-        // 兜底：原版国王很少轮到发起密谋，想谈的国王可能好几年都发起不了。
-        // 每场战争每年检查一次，每个能谈、没在谈的参战国的国王按动机的概率直接发起和谈密谋
+        // 原版国王轮询密谋频率较低，按年直接触发和谈检查以避免停战长期延误
         public static void YearlyCheck(War pWar)
         {
             if (!Settings.PeaceEnabled || !Eligible(pWar) || !pWar.getAsset().can_end_with_plot) return;
@@ -268,7 +240,6 @@ namespace DiplomacyOverhaul
             _sides.Clear();
         }
 
-        // 密谋完成：差距达到领先方的期望就成交，否则算拒绝
         static void Conclude(War pWar, Kingdom pKingdom)
         {
             if (!Eligible(pWar) || !CanTalk(pWar, pKingdom)) return;
@@ -279,12 +250,9 @@ namespace DiplomacyOverhaul
             float gap = Mathf.Abs(score);
             if (gap < Expectation(pWar, winner)) return;
             Treaty treaty = TierOf(gap);
-            // 单独媾和时对面主国还要接着打，最多赔款
             if (!IsMain(pWar, pKingdom) && winner == pKingdom && treaty > Treaty.Reparations) treaty = Treaty.Reparations;
             Settle(pWar, winner, loser, treaty);
         }
-
-        // ---------- 和约 ----------
 
         public static Treaty TreatyOf(War pWar)
         {
@@ -293,8 +261,6 @@ namespace DiplomacyOverhaul
             return (Treaty)t;
         }
 
-        // 两个主国签约结束整场战争，和约记在战争上；单独媾和只让不是主国的那一方退出（随它参战的附庸跟着退出），
-        // 和约只记世界日志，天命在这里结算
         static void Settle(War pWar, Kingdom winner, Kingdom loser, Treaty pTreaty)
         {
             bool whole = IsMain(pWar, winner) && IsMain(pWar, loser);
@@ -327,7 +293,7 @@ namespace DiplomacyOverhaul
             Kingdom lord = Vassals.Root(winner);
             bool submit = pTreaty == Treaty.Submission && lord != loser;
             List<Kingdom> vassals = Vassals.GetVassals(loser);
-            // 称臣不允许附庸链：先把败方的附庸摘下来，下面再决定归胜方还是独立
+            // 不允许附庸链：称臣前先剥离败方原有附庸，随后逐一裁定转属或独立
             if (submit) foreach (Kingdom v in vassals) Vassals.Clear(v);
 
             if (whole) World.world.wars.endWar(pWar, attackersWin ? WarWinner.Attackers : WarWinner.Defenders);
@@ -366,8 +332,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 胜方（的宗主）要不要接管败方的这个附庸：要和胜方宗藩接壤（称臣时和败方接壤也算），胜方不在衰落、崩溃期；
-        // 概率看胜方国王的外交，野心勃勃的更想要
         static bool Takes(Kingdom pLord, Kingdom pLoser, Kingdom pVassal, bool pSubmit)
         {
             CyclePhase phase = Cycle.Get(pLord);
@@ -393,7 +357,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 败方的国库和每座城仓库里的金子按比例交出，全部进胜方国库。返回交出的明细
         static string Reparations(Kingdom pLoser, Kingdom pWinner, int pRate)
         {
             int paid = Treasury.Take(pLoser, Treasury.Get(pLoser) * pRate / 100);
@@ -411,8 +374,6 @@ namespace DiplomacyOverhaul
             Ledger.Log(pWinner, "vd_ledger_reparations", pLoser.data.name, paid);
             return "gold:" + paid;
         }
-
-        // ---------- 战败之耻 ----------
 
         static void AddShame(Kingdom pLoser, Kingdom pWinner, int pAmount)
         {
@@ -437,19 +398,15 @@ namespace DiplomacyOverhaul
             return Mathf.RoundToInt(amount * (1f - years / ShameYears));
         }
 
-        // 和约之后天命的加减：赔款档比打赢打输少，其余照常
         public static bool MandateDelta(War pWar, bool pWon, out float pDelta)
         {
             pDelta = pWon ? ReparationsWin : ReparationsLoss;
             return TreatyOf(pWar) == Treaty.Reparations;
         }
 
-        // ---------- 显示 ----------
-
         static string SideName(War pWar, bool pAttackers) => LocalizedTextManager.getText(pAttackers ? "vd_side_attackers" : "vd_side_defenders");
         static string SideColor(War pWar, bool pAttackers) => pAttackers ? pWar.getAttackersColorTextString() : pWar.getDefendersColorTextString();
 
-        // 战果一行：两个主国之间，「攻方占优 35」，打成平手显示「相持」
         public static string ScoreText(War pWar, out string pColor)
         {
             float score = Eligible(pWar) ? Score(pWar, pWar.main_attacker) : 0f;
@@ -470,7 +427,6 @@ namespace DiplomacyOverhaul
             return null;
         }
 
-        // 和约一行：「赔款」「让出 2 个附庸」「称臣」
         public static string TreatyText(War pWar)
         {
             Treaty t = TreatyOf(pWar);
@@ -484,7 +440,6 @@ namespace DiplomacyOverhaul
             return LocalizedTextManager.getText("vd_treaty_" + t.ToString().ToLower());
         }
 
-        // 赔款明细：金币在前，其余按数量取最多的几样，「黄金 120、小麦 300、面包 200 等」
         public static string PaidText(War pWar)
         {
             pWar.data.get(KeyTreatyPaid, out string raw, null);

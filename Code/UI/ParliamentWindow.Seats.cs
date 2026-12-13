@@ -6,14 +6,11 @@ using static DiplomacyOverhaul.UiKit;
 
 namespace DiplomacyOverhaul
 {
-    // 议会窗口左边：议席、势力列表、坐标图
     public static partial class ParliamentWindow
     {
         const float ListW = 176f, RowH = 15f, ListY = Top + 24f + 146f;
-        // 家族列表一直排到窗口底部，和右边议案的按钮底边齐平；坐标图保持方正，不跟着拉长
         const float ListH = H - 12f - ListY, CompassH = 83f;
 
-        // 势力列表：集团一行表头（集团名、集团的立场、合计议席），成员缩进排在下面；没有集团的势力单独一行
         static void ClanList(List<ParliamentClan> pClans)
         {
             List<Unit> units = ListUnits(pClans);
@@ -54,7 +51,6 @@ namespace DiplomacyOverhaul
             long id = pc.Key;
             RectTransform row = Button(pContent, pIndent, pY, ListW - 6f - pIndent, RowH, Slot, () => Select(id));
             Swatch(row, 6f, (RowH - 6f) / 2f, 6f, FactionColor(pc.faction), 1f);
-            // 名字和王室、宗室的小字一起放在派系那一栏之前，放不下时截短名字
             string tag = Tag(pc);
             float nameW = 90f - pIndent;
             float tagW = tag != null ? Measure(tag, 6) + 3f : 0f;
@@ -66,7 +62,6 @@ namespace DiplomacyOverhaul
             _section.frames[id] = Frame(row, -1f).gameObject;
         }
 
-        // 集团的标识：一根带深色描边的竖条
         static void Bar(RectTransform pParent, float pX, float pY, Color pColor)
         {
             RectTransform bar = UiKit.Rect(pParent, pX, pY, 3f, 9f, pColor);
@@ -75,7 +70,6 @@ namespace DiplomacyOverhaul
             outline.effectDistance = new Vector2(0.5f, -0.5f);
         }
 
-        // 半圆、列表、议案名单的一格：一个集团，或者一股不在集团里的势力
         class Unit
         {
             public Bloc bloc;
@@ -84,8 +78,6 @@ namespace DiplomacyOverhaul
             public int seats;
         }
 
-        // 半圆的顺序：按派系从激进到保守、同派系按议席排；集团按它的立场排，成员连在一起
-        // pBlocs 为 false 时不分集团，每股势力各算一格（半圆关掉「显示集团」时用）
         static List<Unit> Units(List<ParliamentClan> pClans, bool pBlocs = true)
         {
             var units = new List<Unit>();
@@ -101,9 +93,7 @@ namespace DiplomacyOverhaul
             return units;
         }
 
-        // 半圆显示集团时的顺序：和不分集团时一样按派系从激进到保守排，座位照旧按派系上色；同派系里按所在集团偏向哪边排
-        // （集团成员的派系次序按议席加权取平均，不在集团里的看自己的派系），同一集团的挨着，再按议席。跨相邻两派的集团
-        // 在交界处连成一块；跨得更远的分成几块，每块各自描边、写名字。连着的同集团势力算一格，连着的散户合成一格
+        // 集团模式席位排序：按派系从激进至保守排序，同派系内按所属集团的议席加权派系均值排列，使跨相邻派系的集团在交界处连成一块；连续同集团或无集团氏族各自合并为一段。
         static List<Unit> SeatRuns(List<ParliamentClan> pClans)
         {
             var lean = new Dictionary<long, float>();
@@ -145,7 +135,6 @@ namespace DiplomacyOverhaul
             return runs;
         }
 
-        // 列表的顺序：王室（或它所在的集团）在最上面，宗室紧跟着
         static List<Unit> ListUnits(List<ParliamentClan> pClans)
         {
             List<Unit> list = Units(pClans);
@@ -161,14 +150,12 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        // 列表里名字后面的小字：王室（共和国是执政）、宗室
         static string Tag(ParliamentClan pClan)
         {
             if (pClan.ruling) return LM.Get(Government.IsRepublic(_kingdom) ? "vd_parliament_ruling" : "vd_parliament_royal");
             return pClan.cadet ? LM.Get("vd_parliament_cadet") : null;
         }
 
-        // 共和国里朝中的老家族叫元老派，地方新贵叫联邦派
         internal static string FactionKey(Faction pFaction, Kingdom pKingdom)
         {
             string key = "vd_faction_" + pFaction.ToString().ToLowerInvariant();
@@ -177,18 +164,14 @@ namespace DiplomacyOverhaul
             return key;
         }
 
-        // 外环上写集团名的那一圈要留的地方
         const float RingBand = 11f;
 
-        // 议席半圆：按派系从激进（左）到保守（右）排开，座位按派系上色。显示集团时同派系里按集团排（见 SeatRuns），
-        // 集团的每一块后面铺一块集团颜色的扇环，集团名沿外环逐字排开，分成几块的每块都写。中间写最大集团，没有集团时写最大派系
         static void Hemicycle(List<ParliamentClan> pClans, float pX, float pY)
         {
             const float aw = 262f, ah = 132f;
             RectTransform area = Box(_parent, pX + 2f, pY, aw, ah);
             bool blocs = _showBlocs && _blocs.Count > 0;
             List<Unit> units = blocs ? SeatRuns(pClans) : Units(pClans, false);
-            // 集团的每一块单独一格，相邻的散户合成一格，各格分开排：集团的边界在每一排都落在两个座位中间
             var segments = new List<int>();
             var segmentOf = new int[units.Count];
             for (int i = 0; i < units.Count; i++)
@@ -213,7 +196,6 @@ namespace DiplomacyOverhaul
             {
                 var (u, first, end) = ranges[i];
                 if (u.bloc == null || end <= first) continue;
-                // 半圆两端的座位压在端点上，扇环在那一头竖直往下多铺一点，和内外环留的边一样宽
                 int seg = segmentOf[i];
                 float t1 = bounds[seg], t2 = bounds[seg + 1];
                 float pad1 = seg == 0 ? size / 2f + 2f : 0f, pad2 = seg == segments.Count - 1 ? size / 2f + 2f : 0f;
@@ -272,7 +254,6 @@ namespace DiplomacyOverhaul
             Text(area, text, 0f, ah - 24f, aw, 18f, 14, top, TextAnchor.MiddleCenter);
         }
 
-        // 议会半圆右上角「显示集团」：原版图层按钮上那颗开关圆点加几个字，点了切换半圆里画不画集团
         static void BlocToggle(float pX, float pY)
         {
             RectTransform button = Button(_parent, pX, pY, ToggleW, 10f, null, () =>
@@ -282,14 +263,13 @@ namespace DiplomacyOverhaul
             });
             ToggleIcon dot = PowerButton.get("clan_layer")?.transform.Find("ToggleIcon")?.GetComponent<ToggleIcon>();
             Sprite sprite = dot == null ? null : _showBlocs ? dot.spriteON : dot.spriteOFF;
-            // 圆点和字一样高，往下挪一点对齐字的中线（字形的视觉中心比文本框中线低）
+            // 视觉对齐：字形视觉中心低于文本框中线，圆点下移 3px。
             if (sprite != null) UiKit.Picture(button, sprite, 0f, 3f, 9f, 9f);
             Text(button, LM.Get("vd_parliament_show_blocs"), 11f, 0f, ToggleW - 11f, 10f, 6, _showBlocs ? Color.white : Muted, TextAnchor.MiddleLeft);
         }
 
         internal const float ToggleW = 39f;
 
-        // 集团底色和边框亮着、调淡时的透明度，边框的宽度，边框用魁首派系色
         const float BlocAlpha = 0.3f, BlocDim = 0.08f, BorderAlpha = 0.8f, BorderDim = 0.2f, BorderWidth = 1f;
 
         static BlocShape Shape(RectTransform pParent, float pW, float pH, Color pColor, float pAlpha = BlocAlpha)
@@ -301,8 +281,7 @@ namespace DiplomacyOverhaul
             return shape;
         }
 
-        // 集团名沿外环逐字排开，以扇环正中为中心，可以伸出自己的扇环；和左边已经写下的名字撞上就只写魁首的城，
-        // 还撞就不写（到列表里看）。半圆两端到头为止
+        // 集团名沿外环居中逐字排布；与左侧已排名称冲突时退回为魁首城市名，仍冲突则省略。
         static void RingNames(RectTransform pArea, List<(Bloc bloc, float t1, float t2)> pArcs, Ring pRing, float pRadius)
         {
             const int font = 6;
@@ -346,7 +325,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 点议席或坐标点，选中它所属的氏族：找离点击位置最近、且在 pSize 范围内的点
         static void PointClicks(RectTransform pArea, List<Vector3> pSeats, long[] pOwners, float pSize)
         {
             Image hit = pArea.GetComponent<Image>();
@@ -375,7 +353,6 @@ namespace DiplomacyOverhaul
             trigger.triggers.Add(click);
         }
 
-        // 立场坐标图：横轴激进（左）到保守（右），纵轴集权（上）到分权（下），王室的点戴皇冠
         static void Compass(List<ParliamentClan> pClans, float pX, float pY, float pW, float pH)
         {
             RectTransform slot = Sliced(_parent, "ui/special/windowInnerSlicedRound", pX, pY, pW, pH);
@@ -387,7 +364,6 @@ namespace DiplomacyOverhaul
             Text(slot, LM.Get("vd_parliament_radical"), 4f, cy - 9f, 30f, 8f, 5, Muted, TextAnchor.MiddleLeft);
             Text(slot, LM.Get("vd_parliament_conservative"), pW - 34f, cy - 9f, 30f, 8f, 5, Muted, TextAnchor.MiddleRight);
             float rx = pW / 2f - 8f, ry = pH / 2f - 12f;
-            // 集团：成员的点圈成一块，压在点下面
             foreach (Bloc b in _blocs)
             {
                 var pts = new List<Vector2>();

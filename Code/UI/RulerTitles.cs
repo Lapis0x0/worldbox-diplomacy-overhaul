@@ -7,30 +7,18 @@ using UnityEngine.UI;
 
 namespace DiplomacyOverhaul
 {
-    // 领袖的称呼：原版界面里写着「国王」的地方，按国家的政体换成领袖的称呼（国王、皇帝、执政、护国公、公爵、亲王、总督）。
-    // 称呼由 Government.RulerKey 决定，含称呼的文案模板用 Government.TitledKey 注册。
-    // 原版的挂点都在这个文件里；模组自己的界面直接用 Government.RulerTitle。
-    // 领袖的冠也在这里：共和国用金橄榄冠（王国窗口旗帜上方、领袖卡片标题两边、议会坐标图里执政家族的点上）。
-    // 已覆盖：王国窗口概览的领袖卡片标题、王国窗口和城市窗口的「国王」一栏、「国王在位(年)」、
-    // 王国和城市提示的「国王」一行（KingdomView 的 Patch_KingdomTooltipTreasury 调 Key）、单位提示的副标题、
-    // 底部信息栏选中王国时的领袖一栏、王国窗口「查看领袖」按钮的提示（KingdomView）、城市忠诚明细和外交好感明细里的国王项、世界日志（WorldLogs 里的 $title$）
     public static class RulerTitles
     {
-        // 原版 key 换成这个国家领袖的称呼；国家无效或是中立时保留原版的
         public static string Key(Kingdom pKingdom, string pVanilla) =>
             pKingdom != null && pKingdom.isAlive() && !pKingdom.isNeutral() ? Government.RulerKey(pKingdom) : pVanilla;
 
-        // 领袖的冠：君主国是原版的皇冠，共和国（含自治领）是金橄榄冠
         public static string CrownIcon(Kingdom pKingdom) =>
             pKingdom != null && pKingdom.isAlive() && Government.IsRepublic(pKingdom) ? "ui/Icons/vd_gov_wreath" : "ui/Icons/iconCrown";
 
-        // 含 $title$ 的模板按这个国家的称呼注册成 key；国家无效或是中立时保留原版的
         public static string Titled(Kingdom pKingdom, string pTemplate, string pVanilla) =>
             pKingdom != null && pKingdom.isAlive() && !pKingdom.isNeutral() ? Government.TitledKey(pKingdom, pTemplate) : pVanilla;
     }
 
-    // 王国窗口概览最下面的领袖卡片：标题是界面里写死的 key「king」，两边各一顶小皇冠；
-    // 旗帜上方也有一顶皇冠（顶部和滚动后吸顶的两份）。共和国的皇冠换成金橄榄冠
     [HarmonyPatch(typeof(KingdomWindow), "showTopPartInformation")]
     static class Patch_RulerCard
     {
@@ -62,7 +50,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 王国窗口、城市窗口的「国王」一栏按政体换成领袖的称呼
     [HarmonyPatch(typeof(StatsWindow), "tryToShowActor")]
     static class Patch_RulerRow
     {
@@ -80,7 +67,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 单位提示：领袖的副标题「国王」按政体换成领袖的称呼
     [HarmonyPatch(typeof(TooltipLibrary), "showActor")]
     static class Patch_RulerTooltip
     {
@@ -96,7 +82,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 底部信息栏选中王国时，领袖一栏原版用「国王 $unit$」，按政体换成领袖的称呼
     [HarmonyPatch(typeof(SelectedMetaUnitElement), nameof(SelectedMetaUnitElement.show))]
     static class Patch_RulerSelected
     {
@@ -112,8 +97,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 王国窗口的「国王在位(年)」按政体换成领袖的称呼，「历代国王」改成不随政体变的「历代统治者」。
-    // 这两行走的是 StatsWindow 较短的重载，直接调行容器，所以挂在行容器上
+    // 这两行经 StatsWindow 短重载直接调用 StatsRowsContainer，故挂载于行容器。
     [HarmonyPatch(typeof(StatsRowsContainer), "showStatRow")]
     static class Patch_RulerStatRows
     {
@@ -130,12 +114,10 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 历代统治者：每位统治者下台时记下当时的称呼，名单里写成「名字 · 称呼」，在位的用现在的称呼。
-    // 这样帝国沦为行省后，从前的皇帝仍写着皇帝
     public static class PastRulers
     {
         public const string TitleKey = "vd_past_rulers";
-        const string Key = "vd_ruler_titles";  // "统治者 id=称呼 key;…"，只留还在原版名单（最多 30 位）里的
+        const string Key = "vd_ruler_titles";
 
         static Dictionary<long, string> Load(Kingdom pKingdom)
         {
@@ -163,7 +145,6 @@ namespace DiplomacyOverhaul
             pKingdom.data.set(Key, sb.ToString());
         }
 
-        // 照原版 TooltipLibrary.showPastRulers，名字后面接称呼；没记下称呼的（装模组前下台的）只写名字
         public static void Show(Tooltip pTooltip, Kingdom pKingdom, ListPool<LeaderEntry> pRulers)
         {
             var lines = new List<KeyValuePair<string, string>>();
@@ -181,7 +162,6 @@ namespace DiplomacyOverhaul
                 bool reigning = e.timestamp_end < e.timestamp_ago;
                 string title = reigning ? (pKingdom.king != null && pKingdom.king.getID() == e.id ? Government.RulerKey(pKingdom) : null)
                     : titles.TryGetValue(e.id, out string t) ? t : null;
-                // 设置里关掉「政体与称号」时只写名字
                 if (Tune.GovName.On && title != null && LocalizedTextManager.stringExists(title)) name += " · " + LocalizedTextManager.getText(title);
                 if (e.color_id > -1 && colors != null && e.color_id < colors.list.Count)
                     name = Toolbox.coloredText(name, Toolbox.colorToHex(colors.list[e.color_id].getColorText(), pAlpha: false));
@@ -195,7 +175,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 统治者下台（原版在新君即位、国王被撤、死去时调）：记下这一刻的称呼
     [HarmonyPatch(typeof(Kingdom), nameof(Kingdom.rulerLeft))]
     static class Patch_RulerLeft
     {
@@ -224,7 +203,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 王国窗口的历代统治者提示：标题固定，名字后面接下台时的称呼。行都加完才写进提示，出错时照原版
     [HarmonyPatch(typeof(TooltipLibrary), "showPastRulers")]
     static class Patch_PastRulersTip
     {
@@ -243,8 +221,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 城市忠诚明细的「国王领导能力」「国王统治」，外交好感明细的「国王情绪」按政体换成领袖的称呼。
-    // 明细逐项取 asset 的翻译 key，asset 不知道是哪个国家，由外层的提示记下
+    // 忠诚与好感明细逐项读取 Asset 翻译键且不携带王国上下文，由外层提示暂存目标王国。
     [HarmonyPatch(typeof(TooltipLibrary), "showLoyalty")]
     static class Patch_RulerLoyaltyTip
     {
@@ -281,7 +258,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 外交好感明细：显示的是选中国家对这个国家的看法，「国王情绪」是选中国家的君主
+    // 好感明细反映选中国家对当前目标的看法，“国王情绪”对应选中国家领袖。
     [HarmonyPatch(typeof(TooltipLibrary), "showKingdomOpinion")]
     static class Patch_RulerOpinionTip
     {

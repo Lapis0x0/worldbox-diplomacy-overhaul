@@ -7,23 +7,16 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 政体随历史事件改变：
-    // 共和国由议会从现任执政和各城城主里选出执政，任期届满改选；
-    // 王室绝嗣时君主国可能改制为共和国而不分裂；鼎盛的大共和国可能被强硬的执政改为帝国；
-    // 崩溃中的国家可能被将领夺权，有野心的建立新王朝，否则成立军事共和国
     public static class Regime
     {
         const string KeyTermStart = "vd_gov_term_start";
         const string KeyTermRuler = "vd_gov_term_ruler";
 
-        static int TermYears => Tune.TermYears.Int;   // 执政任期（设置项）
+        static int TermYears => Tune.TermYears.Int;
         const int Candidates = 3;
-        // 王室绝嗣时改制为共和国的概率；文化倾向共和的更高
         const float RepublicOnExtinction = 0.4f;
         const float RepublicOnExtinctionLeaning = 0.8f;
-        // 称帝：每年的基础概率，乘上执政性格的权重
         const float EmperorChance = 0.005f;
-        // 夺权：崩溃期每年的概率（设置项），崇尚武勇的文化翻倍
         static float CoupChance => Tune.CoupChance.Share;
 
         static readonly string[] AmbitiousTraits = { "ambitious", "bloodlust", "evil", "hotheaded", "paranoid" };
@@ -42,9 +35,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // ---------- 共和国执政 ----------
-
-        // 原版挑领袖看的能力：外交、武力、管理之和，父系、母系文化的男性、女性另加；不掷骰子，界面的预测和真正选举一致
         public static int Ability(Actor pActor)
         {
             int n = (int)(pActor.stats["diplomacy"] + pActor.stats["warfare"] + pActor.stats["stewardship"]);
@@ -56,11 +46,9 @@ namespace DiplomacyOverhaul
             return n;
         }
 
-        // 候选人的分量：能力加声望。声望按平方根算，每 1 点平方根算 4 点能力：多数城主的声望在 10 到 90 之间，
-        // 拉开的差距比能力大，名气大的城主更容易成为候选人；当了几十年城主、打过很多仗的老将也不会碾压所有人
         const float RenownWeight = 4f;
 
-        // 先存进局部变量：写成一个表达式时，游戏里运行出来少了能力这一项
+        // 需先存入局部变量；在 Mono 下合并为单表达式曾导致能力项丢失
         public static float Standing(Actor pActor)
         {
             int ability = Ability(pActor);
@@ -68,9 +56,6 @@ namespace DiplomacyOverhaul
             return ability + renown;
         }
 
-        // 按眼下的议会选一次：现任执政一定参选；每个集团推一位（成员家族的城主里分量最高的，现任所在的集团由现任代表）；
-        // 散户里分量（能力加声望）最高的城主补满三位，每个家族一位。
-        // 集团把议席全投给自己的候选人，散户投给立场离自己最近的，得票最多的当选。没有候选人时返回 null
         public static Election Vote(Kingdom pKingdom)
         {
             var e = new Election { clans = Parliament.Clans(pKingdom) };
@@ -81,7 +66,7 @@ namespace DiplomacyOverhaul
             if (incumbent != null && incumbent.hasClan() && byClan.TryGetValue(incumbent.clan, out ParliamentClan own))
                 e.candidates.Add(new Candidate { actor = incumbent, clan = own, incumbent = true, bloc = Blocs.Find(e.blocs, own) });
 
-            // 城主算在占着他那座城的势力里：君主国改共和的那一次，王族占的边远城归宗室，宗室所在的集团才推得出他
+            // 按城主所占城市归属查找势力，确保君主国改制共和时宗室城主可被其所在集团推举
             var best = new Dictionary<ParliamentClan, Actor>();
             foreach (City city in pKingdom.getCities())
             {
@@ -100,7 +85,6 @@ namespace DiplomacyOverhaul
                 int i = others.FindIndex(o => b.Has(o.Key));
                 if (i >= 0) e.candidates.Add(new Candidate { actor = others[i].Value, clan = others[i].Key, bloc = b });
             }
-            // 散户每个家族一位：宗室和王室同一个氏族，不各出一位
             foreach (var (pc, a) in others)
             {
                 if (e.candidates.Count >= Candidates) break;
@@ -131,7 +115,6 @@ namespace DiplomacyOverhaul
             return e;
         }
 
-        // 没有能参选的人（城主都没有家族）时，照原版挑能力最高的城主
         static Actor Fallback(Kingdom pKingdom)
         {
             Actor best = null;
@@ -152,7 +135,6 @@ namespace DiplomacyOverhaul
             return e.winner.actor;
         }
 
-        // 选输的集团：每一家对选赢的集团每一家记一笔集团对集团的积怨，执政之位分量重，按亏损 0.5 算。当选的是散户时不记
         const float ElectionLoss = 0.5f;
 
         static void Feud(Election pElection)
@@ -167,7 +149,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 离下一次改选还有几年
         public static int YearsToElection(Kingdom pKingdom)
         {
             pKingdom.data.get(KeyTermStart, out int start, -1);
@@ -175,7 +156,6 @@ namespace DiplomacyOverhaul
             return Mathf.Max(0, TermYears - (Date.getCurrentYear() - start));
         }
 
-        // 改选：现任当选就连任，重新算任期；否则换人
         public static void Reelect(Kingdom pKingdom)
         {
             Election e = Vote(pKingdom);
@@ -191,7 +171,6 @@ namespace DiplomacyOverhaul
             Appoint(pKingdom, e.winner.actor);
         }
 
-        // 让某人接任执政，现任下台
         public static void Appoint(Kingdom pKingdom, Actor pActor)
         {
             if (pActor == null || !pActor.isAlive()) return;
@@ -205,24 +184,19 @@ namespace DiplomacyOverhaul
                 new[] { pActor.getName(), pKingdom.data.name, Government.RulerKey(pKingdom) }, new[] { pKingdom, pKingdom });
         }
 
-        // ---------- 政权更替 ----------
-
-        // 模组立君期间：这样即位的不算原版继位（见 Regency.OnAccession）
+        // 标记模组主动立君期间，供 Regency.OnAccession 区分原版继位
         internal static bool Installing { get; private set; }
 
-        // 立 pActor 为统治者，大类改成 pForm（pMilitary：改成军事共和国）。现任下台，共和国从现在起算任期。
-        // 君主制下由另一家坐上王位就是改朝换代：他的家族成为王室，王朝周期回到新生。
-        // 宗室篡位、执政称帝是同一家，不算；改行共和、军事共和也不算
         internal static void Install(Kingdom pKingdom, Actor pActor, GovForm pForm, bool pMilitary = false)
         {
             long before = RulingClan(pKingdom);
             bool seated = pKingdom.king == pActor;
             if (!seated && pKingdom.hasKing()) pKingdom.removeKing();
             if (Government.Form(pKingdom) != pForm || pMilitary) Government.SetForm(pKingdom, pForm, pMilitary);
-            // 王室要有家族；将领也要有，没有家族的人发起不了密谋（原版 try_new_plot 的条件）
+            // 原版 try_new_plot 要求发起人归属氏族，因此将领执政也需确保拥有氏族
             if (pForm != GovForm.Republic || pMilitary) EnsureClan(pActor);
             bool dynasty = pForm != GovForm.Republic && pActor.clan.id != before;
-            // 王室先空着，原版即位时把他的家族立为新王室（而不是记成王室易主）
+            // 先清空 royal_clan_id，使原版 setKing 将新君氏族立为新王室而非触发王室易主逻辑
             if (dynasty) pKingdom.data.royal_clan_id = -1L;
             if (seated) pKingdom.trySetRoyalClan();
             else Seat(pKingdom, pActor);
@@ -232,14 +206,12 @@ namespace DiplomacyOverhaul
             AfterChange(pKingdom);
         }
 
-        // 坐江山的家族：君主国是王室，共和国是现任执政的家族；都没有时是 -1
         static long RulingClan(Kingdom pKingdom)
         {
             if (!Government.IsRepublic(pKingdom) && pKingdom.data.royal_clan_id >= 0) return pKingdom.data.royal_clan_id;
             return pKingdom.hasKing() && pKingdom.king.hasClan() ? pKingdom.king.clan.id : -1L;
         }
 
-        // 和原版立新王一样：离开城主之位、搬进首都
         static void Seat(Kingdom pKingdom, Actor pActor)
         {
             pKingdom.data.timer_new_king = 0f;
@@ -267,7 +239,6 @@ namespace DiplomacyOverhaul
             pKingdom.data.removeLong(KeyTermRuler);
         }
 
-        // 共和国没有执政时选一位；返回 false 交给原版处理
         internal static bool TryElect(Kingdom pKingdom)
         {
             Actor ruler = Elect(pKingdom);
@@ -278,7 +249,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 王室绝嗣：原版会让各城城主各自建国。共和国照样选举；君主国按概率改制
         internal static bool TryRepublicOnExtinction(Kingdom pKingdom)
         {
             if (Government.IsRepublic(pKingdom)) return TryElect(pKingdom);
@@ -289,7 +259,6 @@ namespace DiplomacyOverhaul
             return FoundRepublic(pKingdom);
         }
 
-        // 无主的君主国改行共和：议会推举执政
         internal static bool FoundRepublic(Kingdom pKingdom)
         {
             Actor ruler = Elect(pKingdom);
@@ -300,7 +269,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 无主的君主国另立新君：他的家族成为王室，改朝换代
         internal static void Enthrone(Kingdom pKingdom, Actor pActor)
         {
             Install(pKingdom, pActor, GovForm.Monarchy);
@@ -308,8 +276,7 @@ namespace DiplomacyOverhaul
                 new[] { pActor.getName(), pKingdom.data.name }, new[] { pKingdom, pKingdom });
         }
 
-        // 开创王朝的人要有家族，王室才立得起来；原版新王上位后也会给没有家族的国王建一个
-        // 原版建族时不立刻设族长，族人名单也要等下一轮刷新；这里当场让他当族长，议会马上认得这一家
+        // 原版 newClan 不会立即设置族长，此处显式调用 setChief 以便议会即时识别
         internal static void EnsureClan(Actor pActor)
         {
             if (pActor.hasClan()) return;
@@ -321,13 +288,11 @@ namespace DiplomacyOverhaul
             if (Settings.GovernmentAutoEnabled) Government.Update(pKingdom);
         }
 
-        // 议会改政体：改共和制时撤销王室，现任君主下台，下一次检查国王时选举执政；
-        // 改君主制时现任执政的家族成为王室
         public static void Reform(Kingdom pKingdom, GovForm pForm)
         {
             if (Government.Form(pKingdom) == pForm) return;
             ClearTerm(pKingdom);
-            // 先让君主下台再改政体，历代统治者里记下的还是君主的称呼
+            // 先移除君主再变更政体，使历代统治者记录保留原君主称号
             if (pForm == GovForm.Republic && pKingdom.hasKing()) pKingdom.removeKing();
             Government.SetForm(pKingdom, pForm);
             if (pForm != GovForm.Republic && pKingdom.hasKing() && pKingdom.king.isAlive())
@@ -338,8 +303,6 @@ namespace DiplomacyOverhaul
             AfterChange(pKingdom);
         }
 
-        // ---------- 每年 ----------
-
         public static void UpdateAll()
         {
             foreach (Kingdom k in Clock.Settling())
@@ -348,12 +311,10 @@ namespace DiplomacyOverhaul
                 if (Government.IsRepublic(k)) UpdateTerm(k);
                 if (Tune.Coup.On && TryMutiny(k)) continue;
                 Regency.TryOpen(k);
-                // 「帝制之议」关掉时共和国不再称帝（议会关着时直接称帝的那条路也一起关）
                 if (Tune.Coronation.On) TryCrown(k);
             }
         }
 
-        // 任期届满就改选
         static void UpdateTerm(Kingdom pKingdom)
         {
             if (!pKingdom.hasKing() || !pKingdom.king.isAlive()) return;
@@ -361,7 +322,6 @@ namespace DiplomacyOverhaul
             pKingdom.data.get(KeyTermRuler, out long rulerId, -1L);
             if (start < 0 || rulerId != pKingdom.king.data.id)
             {
-                // 改制前就在位的，或者不是选上来的：从现在开始算任期
                 StartTerm(pKingdom, pKingdom.king);
                 return;
             }
@@ -369,7 +329,6 @@ namespace DiplomacyOverhaul
             Reelect(pKingdom);
         }
 
-        // 称帝：鼎盛的大共和国，执政性格越强硬越可能
         internal static void TryCrown(Kingdom pKingdom)
         {
             if (!Government.IsRepublic(pKingdom) || !Cycle.IsEmpire(pKingdom) || Situations.IsActive(pKingdom, Coronation.Def)) return;
@@ -377,12 +336,10 @@ namespace DiplomacyOverhaul
             Actor ruler = pKingdom.king;
             if (ruler == null || !ruler.isAlive()) return;
             if (!Randy.randomChance(EmperorChance * CrownWeight(ruler))) return;
-            // 议会开着时开「帝制之议」局势，走到右头才加冕；否则照旧直接称帝
             if (Situations.Available(Coronation.Def) && Coronation.TryOpen(pKingdom)) return;
             Crown(pKingdom, ruler);
         }
 
-        // 执政加冕称帝：大类变成君主制，他的家族成为王室
         internal static void Crown(Kingdom pKingdom, Actor pRuler)
         {
             Install(pKingdom, pRuler, GovForm.Monarchy);
@@ -407,8 +364,6 @@ namespace DiplomacyOverhaul
             return w;
         }
 
-        // 乱世夺权，每年掷一次：崩溃期按概率发生。议会开着时开「兵变」局势，没有将领能出面就作罢；
-        // 议会关着时同一位将领直接夺位。欠饷引起的兵变在发饷之后掷（Mutiny.TryUnpaid）
         internal static bool TryMutiny(Kingdom pKingdom)
         {
             if (Situations.IsActive(pKingdom, Mutiny.Def) || Cycle.Get(pKingdom) != CyclePhase.Collapse) return false;
@@ -421,10 +376,8 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 已经是将领当政，没有野心的将领不会再起事
         internal static bool WillRise(Kingdom pKingdom, Actor pGeneral) => Ambitious(pGeneral) || !Government.IsMilitary(pKingdom);
 
-        // 夺位：有野心的自立为王，没有野心的成立军事共和国（已经是军事共和国时由他执政）。返回是否自立为王
         internal static bool Usurp(Kingdom pKingdom, Actor pGeneral)
         {
             if (Ambitious(pGeneral))
@@ -440,10 +393,8 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 手里有一支军队的人才能逼宫：队长，不算普通士兵
         internal static bool IsGeneral(Actor pActor) => pActor.isAlive() && !pActor.isKing() && pActor.is_army_captain && pActor.army != null;
 
-        // 符合条件的队长里战功最高的；没有时是空
         internal static Actor TopGeneral(Kingdom pKingdom, Func<Actor, bool> pWhere = null)
         {
             Actor best = null;
@@ -463,7 +414,6 @@ namespace DiplomacyOverhaul
     {
         public Actor actor;
         public ParliamentClan clan;
-        // 代表哪个集团参选；散户是 null
         public Bloc bloc;
         public bool incumbent;
         public int votes;
@@ -478,7 +428,6 @@ namespace DiplomacyOverhaul
         public Candidate winner;
     }
 
-    // 共和国没有执政时由议会选举，不走原版的王室继承
     [HarmonyPatch(typeof(KingdomBehCheckKing), nameof(KingdomBehCheckKing.execute))]
     static class Patch_CheckKing
     {
@@ -489,7 +438,6 @@ namespace DiplomacyOverhaul
             {
                 if (pKingdom.data.timer_new_king > 0f) return true;
                 if (pKingdom.hasKing() && pKingdom.king.isAlive()) return true;
-                // 王位空悬期间不另立国王，由局势决定
                 if (Situations.Available(Vacancy.Def) && Situations.IsActive(pKingdom, Vacancy.Def))
                 {
                     __result = BehResult.Continue;
@@ -502,7 +450,7 @@ namespace DiplomacyOverhaul
             catch (Exception e)
             {
                 Safety.Fail(Sys.Government, "共和国选举执政", e);
-                // 执政已经选出来就不再交给原版另立国王
+                // 异常回退前若执政已就位，则不再放行原版另立国王逻辑
                 if (!pKingdom.hasKing() || !pKingdom.king.isAlive()) return true;
                 __result = BehResult.Continue;
                 return false;
@@ -510,7 +458,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 王室绝嗣、国家要分崩离析时
     [HarmonyPatch(typeof(KingdomBehCheckKing), "checkKingdomChaos")]
     static class Patch_KingdomChaos
     {
@@ -520,20 +467,18 @@ namespace DiplomacyOverhaul
             bool republic = Government.IsRepublic(pMainKingdom);
             try
             {
-                // 议会开着时王位空悬，各家族角力；否则按概率改制或照原版分裂
                 if (!republic && Situations.Available(Vacancy.Def) && Vacancy.TryOpen(pMainKingdom)) return false;
                 return !Regime.TryRepublicOnExtinction(pMainKingdom);
             }
             catch (Exception e)
             {
                 Safety.Fail(Sys.Government, "绝嗣改共和国", e);
-                // 已经改成共和国就不再交给原版分裂国家
+                // 异常回退前若已转为共和制，则不再放行原版分裂国家逻辑
                 return republic || !Government.IsRepublic(pMainKingdom);
             }
         }
     }
 
-    // 共和国执政不会让自己的家族成为王室
     [HarmonyPatch(typeof(Kingdom), nameof(Kingdom.trySetRoyalClan))]
     static class Patch_RoyalClan
     {

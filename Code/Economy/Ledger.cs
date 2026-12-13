@@ -3,32 +3,31 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 国库的账本：国库每一笔进出按类别累加到今年，年底转成去年，国库页的流向图画的是去年。
-    // 另记一本账簿，只记一次性、会改变钱的流向的事（赔款、密谋、禁军欠饷和付清、改税收体制、附庸称臣或离去）
     public static class Ledger
     {
+        // Tax 记录城主上缴全额（含国王分成与 Lost 损耗）
         public enum Flow
         {
-            Tax,              // 城主上缴（全额，国王的份也在里面）
-            Tribute,          // 附庸交来的贡赋
-            Reparations,      // 战胜得的赔款
-            King,             // 上缴里归国王（共和国是执政）的份
-            Overlord,         // 自己是附庸时交给宗主的贡赋
-            Guard,            // 禁军军饷
-            Arms,             // 禁军军械（扣掉退回的）
-            Plots,            // 国王发起密谋
-            ReparationsPaid,  // 战败赔出去的
-            Works,            // 营建
-            Lost              // 行政效率低、上缴里收不上来的部分（城主上缴记的是全额）
+            Tax,
+            Tribute,
+            Reparations,
+            King,
+            Overlord,
+            Guard,
+            Arms,
+            Plots,
+            ReparationsPaid,
+            Works,
+            Lost
         }
 
         static readonly int Count = System.Enum.GetValues(typeof(Flow)).Length;
-        const string KeyThis = "vd_ledger_";           // kingdom.data：今年各类的累计，后接类别序号
-        const string KeyLast = "vd_ledger_last_";      // kingdom.data：去年各类
-        const string KeyClosed = "vd_ledger_closed";   // kingdom.data：已经结过一次年账，有去年可看
-        const string KeyCityThis = "vd_ledger_tax";         // city.data：本城今年上缴
-        const string KeyCityLast = "vd_ledger_tax_last";    // city.data：本城去年上缴
-        const string KeyLog = "vd_ledger_log";         // kingdom.data：账簿，一行一条，最新的在前
+        const string KeyThis = "vd_ledger_";
+        const string KeyLast = "vd_ledger_last_";
+        const string KeyClosed = "vd_ledger_closed";
+        const string KeyCityThis = "vd_ledger_tax";
+        const string KeyCityLast = "vd_ledger_tax_last";
+        const string KeyLog = "vd_ledger_log";
         const int LogMax = 20;
 
         public static void Record(Kingdom pKingdom, Flow pFlow, int pAmount)
@@ -39,7 +38,6 @@ namespace DiplomacyOverhaul
             pKingdom.data.set(key, v + pAmount);
         }
 
-        // 城主上缴：记进国家的上缴，也记在这座城名下
         public static void RecordTax(City pCity, int pAmount)
         {
             if (pAmount <= 0 || pCity?.data == null) return;
@@ -72,7 +70,6 @@ namespace DiplomacyOverhaul
             return v;
         }
 
-        // 每年在发完军饷之后结账：今年转成去年，今年清零；各城的上缴跟着所属国家一起结
         public static void CloseYear()
         {
             foreach (Kingdom k in Clock.Settling())
@@ -97,17 +94,15 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // ---------- 账簿 ----------
-
         public struct Entry
         {
             public int year;
-            public string key;      // 语言 key，$name$ 换成 name
+            public string key;
             public string name;
-            public int amount;      // 正数进账，负数出账，0 不显示金额
+            public int amount;
         }
 
-        // 开发命令模拟议会时不记账簿
+        // 开发命令模拟议会期间屏蔽账簿写入
         internal static bool Muted;
 
         public static void Log(Kingdom pKingdom, string pKey, string pName = "", int pAmount = 0)
@@ -135,7 +130,6 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        // 禁军欠饷和付清只在状态变化的那一年记一条
         public static void GuardPayChanged(Kingdom pKingdom, bool pWasUnpaid, bool pUnpaid)
         {
             if (pWasUnpaid == pUnpaid) return;

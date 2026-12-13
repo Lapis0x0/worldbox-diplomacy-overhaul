@@ -9,8 +9,6 @@ using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 议会窗口：从王国窗口左侧页签栏打开。左边是议席和氏族，右边是政策和议案。
-    // 界面用原版的窗口贴图拼出来，分成几块，每块只在自己用到的数据变了时重建；选中氏族只改样式
     public static partial class ParliamentWindow
     {
         const string WindowId = "vd_parliament";
@@ -36,14 +34,11 @@ namespace DiplomacyOverhaul
         static RectTransform _parent;
         static long _appliedSelected = -2;
         static Text _billWhen;
-        // 这一刻的集团、每股势力属于哪个集团（Bloc.Key），议案名单里展开了哪些集团
         static List<Bloc> _blocs = new List<Bloc>();
-        // 议会半圆右上角的「显示集团」：关掉时半圆照没有集团时排、不画扇环和名字，窗口别处照旧
         static bool _showBlocs = true;
         static readonly Dictionary<long, long> _blocOf = new Dictionary<long, long>();
         static readonly HashSet<long> _expanded = new HashSet<long>();
 
-        // 窗口的一块：记着上次建它时的数据指纹，按氏族调淡的图形和选中框
         class Section
         {
             public RectTransform root;
@@ -53,8 +48,6 @@ namespace DiplomacyOverhaul
             public readonly Dictionary<long, GameObject> frames = new Dictionary<long, GameObject>();
         }
 
-        // 按氏族调淡的图形。集团的底色、外环的名字是 shape：选中集团或它的成员时亮着；
-        // 氏族的图形选中它自己、或它所在的集团时亮着。lit 是亮着时的透明度，alpha 是调淡后的
         struct Dim
         {
             public long clan, bloc;
@@ -75,10 +68,8 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 集团的颜色：它的立场（成员按议席加权）所在派系的颜色，和列表里写的派系一致
         public static Color BlocColor(Bloc pBloc) => FactionColor(pBloc.faction);
 
-        // 热重载：旧版本建的窗口和按钮引用着旧代码，全部拆掉，用到时重建
         public static void Init()
         {
             _shell = new KingdomTabWindow(WindowId, IconPath, 1, W, H, Open, Tick) { enabled = () => Settings.ParliamentEnabled, spacer = "space (2)" };
@@ -90,10 +81,6 @@ namespace DiplomacyOverhaul
             _side = null;
         }
 
-        // ---------- 右下角的快捷按钮 ----------
-
-        // 选中王国时左下角有原版的王国图标和取消按钮（CanvasLeft/SideCenterLeft），
-        // 右下角对称放一个议会按钮，跟着它一起滑进滑出
         static UiMover _side;
 
         static UiMover CreateSide()
@@ -108,15 +95,13 @@ namespace DiplomacyOverhaul
             GameObject side = new GameObject(SideName, typeof(RectTransform));
             RectTransform sideRect = (RectTransform)side.transform;
             sideRect.SetParent(canvasRight, false);
-            // CanvasRight 挂着竖排布局，不让它摆这个容器
+            // CanvasRight 挂载了纵向布局组件，须设置 ignoreLayout 以免覆盖手动定位。
             side.AddComponent<LayoutElement>().ignoreLayout = true;
             sideRect.anchorMin = sideRect.anchorMax = new Vector2(1f, 0f);
             sideRect.pivot = leftSide.pivot;
             sideRect.sizeDelta = leftSide.sizeDelta;
             sideRect.anchoredPosition = leftSide.anchoredPosition;
 
-            // 原版按钮在移动器正中，移动器从屏幕外滑进来；这里左右反过来，
-            // 按钮比原版矮，往右下角收一些，贴近屏幕边和底栏
             GameObject moverGo = new GameObject("Mover", typeof(RectTransform));
             RectTransform moverRect = (RectTransform)moverGo.transform;
             moverRect.SetParent(sideRect, false);
@@ -133,17 +118,14 @@ namespace DiplomacyOverhaul
             tip.showOnClick = false;
             tip.textOnClick = "vd_parliament";
             tip.textOnClickDescription = "vd_parliament_description";
-            // 局势叠在议会上方，一直显示。悬停列出进行中的局势和阶段，点击打开局势窗口
             GameObject situations = null;
             situations = SideButton(template, moverRect, "SituationButton", SideGap, Situations.IconPath, () => SituationWindow.Open(SelectedKingdom()));
             situations.AddComponent<HoverPointer>().show = () => SituationTip(situations);
             return mover;
         }
 
-        // 右下角按钮的间距：按钮 32，上下隔 8
         const float SideGap = 40f;
 
-        // 照原版取消按钮的样子做一个右下角按钮：去掉动画、关闭图标和底框，换上自己的图标
         static GameObject SideButton(Transform pTemplate, RectTransform pParent, string pName, float pY, string pIcon, UnityEngine.Events.UnityAction pClick)
         {
             GameObject go = Object.Instantiate(pTemplate.gameObject, pParent);
@@ -167,7 +149,6 @@ namespace DiplomacyOverhaul
             return go;
         }
 
-        // 阶段名按进度条上那一段的颜色：琥珀到红
         static readonly string[] StageColors = { "#efcb75", "#e8a56a", "#e2805f" };
 
         static void SituationTip(GameObject pTarget)
@@ -215,8 +196,6 @@ namespace DiplomacyOverhaul
             _side.setVisible(show);
         }
 
-        // ---------- 窗口 ----------
-
         public static void Open(Kingdom pKingdom, PolicyTab pTab)
         {
             _tab = pTab;
@@ -238,7 +217,6 @@ namespace DiplomacyOverhaul
             Refresh();
         }
 
-        // 打开议会窗口并选中一个集团（集团地图视图里点集团）
         public static void OpenBloc(Kingdom pKingdom, long pBloc)
         {
             Open(pKingdom);
@@ -266,7 +244,6 @@ namespace DiplomacyOverhaul
             Refresh();
         }
 
-        // 每块算一个数据指纹，和上次不同才重建那一块
         static void Refresh()
         {
             if (_shell.root == null || _kingdom == null) return;
@@ -282,7 +259,6 @@ namespace DiplomacyOverhaul
             var ck = new System.Text.StringBuilder(k);
             foreach (ParliamentClan pc in clans)
                 ck.Append(pc.Key).Append(':').Append(pc.clan.name).Append(':').Append(pc.seats).Append(':').Append((int)pc.faction).Append(':').Append(pc.ruling).Append('|');
-            // 集团名跟着魁首的城走
             ck.Append(Blocs.Raw(_kingdom));
             foreach (Bloc b in _blocs) ck.Append('|').Append(Blocs.Name(b)).Append((int)b.faction);
             string clanKey = ck.ToString();
@@ -319,7 +295,6 @@ namespace DiplomacyOverhaul
                 foreach (long e in _expanded) bk.Append('e').Append(e);
             }
             if (Build(_bill, bk.ToString(), () => BuildBill(clans, bill, result))) built = true;
-            // 离表决还有几年：跨年只改这一行字
             if (bill != null && _billWhen != null)
             {
                 string when = BillWhen(bill);
@@ -329,7 +304,6 @@ namespace DiplomacyOverhaul
             if (built || _appliedSelected != _selected) ApplySelection();
         }
 
-        // 数据指纹变了就拆掉这一块重建，同一个国家时保留各个列表滚到的位置
         static bool Build(Section pSection, string pKey, Action pBuild)
         {
             if (pSection.key == pKey) return false;
@@ -361,7 +335,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 选中一个氏族：其他氏族的议席和坐标点调淡，列表里给它加黄框
         static void ApplySelection()
         {
             _appliedSelected = _selected;
@@ -391,7 +364,6 @@ namespace DiplomacyOverhaul
             ScrollToSelected();
         }
 
-        // 选中的氏族不在列表的可见范围里时，把列表滚过去
         static void ScrollToSelected()
         {
             if (_selected < 0 || !_clans.frames.TryGetValue(_selected, out GameObject frame) || frame == null) return;
@@ -407,7 +379,6 @@ namespace DiplomacyOverhaul
             content.anchoredPosition = new Vector2(content.anchoredPosition.x, y);
         }
 
-        // 三个分区标题；议会那一栏按政制换叫法
         static void BuildFrame(string pAssembly)
         {
             Header(LeftX, Top, LeftW, LM.Get(pAssembly), IconPath);
@@ -417,7 +388,6 @@ namespace DiplomacyOverhaul
 
         static void Regime(RegimeNames.Rule pRule) => RegimeLine(_parent, _kingdom, pRule, W);
 
-        // 国名下面一行小字：政制名称，悬停列出是哪几项政策凑成的。议会窗口和局势窗口共用
         internal static void RegimeLine(RectTransform pParent, Kingdom pKingdom, RegimeNames.Rule pRule, float pW)
         {
             if (pRule == null) return;
@@ -446,16 +416,12 @@ namespace DiplomacyOverhaul
         static RectTransform Scroll(string pName, float pX, float pY, float pW, float pH, float pContentH) =>
             UiKit.Scroll(_parent, pName, pX, pY, pW, pH, pContentH);
 
-        // 正在悬停的政策选项和它的数字行，由 Patch_PolicyTip 加进原版提示
         internal static string TipName;
         internal static List<(string key, string value)> TipEffects;
-        // 带颜色的数字行：议案名单里一股势力的投票明细
         internal static List<(string key, string value, string color)> TipLines;
-        // 提出这一档时议会的表决预测；现行选项没有
         internal static Bill TipBill;
         internal static VoteResult TipVote;
 
-        // 政策选项的悬停提示：一句说明，下面是这一档的数字
         static void OptionTip(RectTransform pTarget, Policy pPolicy, int pOption)
         {
             HoverTip(pTarget, () =>
@@ -470,7 +436,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 政策选项的提示：在原版属性栏里列出这一档的数字
     [HarmonyLib.HarmonyPatch(typeof(TooltipLibrary), "showTip")]
     static class Patch_PolicyTip
     {
@@ -502,7 +467,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 只接鼠标进出：拖动和滚轮照样传给外面的滚动列表
+    // 仅处理指针进出而不拦截拖拽与滚轮事件，保持外层 ScrollRect 正常滚动。
     public class HoverPointer : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
     {
         public Action show;
@@ -512,7 +477,6 @@ namespace DiplomacyOverhaul
         public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) => Tooltip.hideTooltip();
     }
 
-    // 左下角的王国取消按钮显示或收起时，右下角的议会按钮跟着
     [HarmonyPatch(typeof(PowerButtonSelector), "updateSelectedUnitCancelButton")]
     static class Patch_SelectedCancelButton
     {

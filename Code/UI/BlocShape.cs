@@ -4,9 +4,7 @@ using UnityEngine.UI;
 
 namespace DiplomacyOverhaul
 {
-    // 集团的底色：议席半圆里一段扇环，或者坐标图里把成员圈起来的一块（成员的凸包向外扩一圈圆角）。
-    // 坐标照 UiKit：以父节点左上角为原点，y 向下。颜色用 Graphic.color，选中时调透明度就能淡入淡出。
-    // stroke 大于 0 时只画边框：沿形状的边往里收这么宽，相邻两段扇环的边框并排成一道分隔线
+    // 集团底色图形（坐标系同 UiKit：父节点左上角为原点、y 向下）；stroke > 0 时仅绘制内缩边框。
     public class BlocShape : MaskableGraphic
     {
         public float stroke;
@@ -14,8 +12,7 @@ namespace DiplomacyOverhaul
         float _cx, _cy, _rIn, _rOut, _t1, _t2, _padStart, _padEnd;
         bool _sector;
 
-        // 扇环：从角度 pT1 顺时针到 pT2（弧度，0 朝右、π/2 朝上）。pPadStart、pPadEnd 大于 0 时，
-        // 那一头的边再竖直往下延这么长（用在半圆两端，底边和席位平行）
+        // 扇环从 pT1 顺时针至 pT2（弧度，0 朝右、π/2 朝上）；pPadStart/pPadEnd 为两端向下垂直延伸量，使底边与席位平行。
         public void Sector(float pCx, float pCy, float pRIn, float pROut, float pT1, float pT2, float pPadStart = 0f, float pPadEnd = 0f)
         {
             _padStart = pPadStart;
@@ -30,7 +27,6 @@ namespace DiplomacyOverhaul
             SetVerticesDirty();
         }
 
-        // 圈住这些点的一块：每个点换成半径 pRadius 的一圈，再取整体的凸包
         public void Hull(List<Vector2> pPoints, float pRadius)
         {
             _sector = false;
@@ -124,7 +120,6 @@ namespace DiplomacyOverhaul
             for (int i = 0; i < _outline.Count; i++) vh.AddTriangle(0, 1 + i, 1 + (i + 1) % _outline.Count);
         }
 
-        // 闭合轮廓往里收 stroke 宽的一圈
         void Stroke(VertexHelper vh, List<Vector2> pPath, System.Func<Vector2, Vector3> pAt)
         {
             int n = pPath.Count;

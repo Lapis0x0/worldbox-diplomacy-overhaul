@@ -4,13 +4,9 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 局势开局时在首都上方弹出图标，停几秒后缩没，做法同原版密谋结束时的图标（drawPlotRemovals）。
-    // 局势进行期间地图上不显示；原版「密谋标记」关闭时不弹
     public static class SituationMarks
     {
-        // 弹出、停留、缩没的时长（秒，按真实时间）
         const float Grow = 0.2f, Settle = 0.15f, Shrink = 0.5f, Life = 3f;
-        // 这个镜头远近下图标按 base_scale 原大显示
         const float ZoomBase = 30f;
 
         struct Mark
@@ -61,7 +57,7 @@ namespace DiplomacyOverhaul
             {
                 bool show = PlayerConfig.optionBoolEnabled("marks_plots");
                 float now = Time.realtimeSinceStartup;
-                // 按镜头远近缩放，屏幕上的大小不随缩放变化（原版的缩放系数最小为 1，拉近时图标会盖住整座城）
+                // 自行按镜头正交尺寸缩放，避免原版最小系数为 1 导致近景图标过大
                 float zoom = Mathf.Clamp(MoveCamera.instance.main_camera.orthographicSize / ZoomBase, 0.05f, 8f);
                 for (int i = _marks.Count - 1; i >= 0; i--)
                 {

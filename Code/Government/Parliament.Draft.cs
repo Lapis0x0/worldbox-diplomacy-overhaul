@@ -3,17 +3,15 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 议会：起草议案、抽提案人
     public static partial class Parliament
     {
         public class Option
         {
             public Bill bill;
-            public float gain;    // 通过后离提案人的理想位置近了多少
-            public float margin;  // 按眼下的立场表决，赞成的席位比例减去通过线
+            public float gain;
+            public float margin;
         }
 
-        // 一项能提的改动上各股势力自己的得失（按 pClans 的下标）。和谁提案无关，一次起草只算一遍
         class Ballot
         {
             public Policy policy;
@@ -21,6 +19,7 @@ namespace DiplomacyOverhaul
             public float[] gains;
         }
 
+        // 各候选改动对各氏族的收益与提案人无关，单次起草仅计算一次
         static List<Ballot> Ballots(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
             var list = new List<Ballot>();
@@ -49,8 +48,6 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        // 提案人能提的每一项改动：各股势力按自己的得失加上对提案人的好感表态，集团的成员跟着集团投。
-        // 提案人在集团里时，收益按集团成员议席加权的得失算：魁首替整个集团提案
         static List<Option> Options(Kingdom pKingdom, List<ParliamentClan> pClans, List<Ballot> pBallots, int pProposer, int[,] pOpinions, List<Bloc> pBlocs)
         {
             var list = new List<Option>();
@@ -88,7 +85,6 @@ namespace DiplomacyOverhaul
         public static List<Option> Options(Kingdom pKingdom, List<ParliamentClan> pClans, ParliamentClan pProposer) =>
             Options(pKingdom, pClans, Ballots(pKingdom, pClans), pClans.FindIndex(c => c.Key == pProposer.Key), Relations.Matrix(pClans), Blocs.Of(pKingdom, pClans));
 
-        // 一股势力最想提的议案和它的分量：只看收益，最想改什么就提什么，能不能过交给表决
         static (Bill bill, float score) Best(Kingdom pKingdom, List<ParliamentClan> pClans, List<Ballot> pBallots, int pProposer, int[,] pOpinions,
             List<Bloc> pBlocs, Dictionary<string, int> pRejected, int pYear)
         {
@@ -110,9 +106,6 @@ namespace DiplomacyOverhaul
             return best.Count > 0 ? (best[Randy.randomInt(0, best.Count)], bestScore) : (null, 0f);
         }
 
-        // 起草：越不满、越有势力的越容易成为提案人（议席 × 在意程度 × 它最想提的议案的分量）；谁都没什么想改的，这一期没有议案。
-        // 集团只由魁首起草，议席按整个集团算
-        // 设置里关掉「议会自主提案」时各家不起草，只表决玩家提的议案
         public static Bill Draft(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
             if (!Tune.AiDraft.On) return null;
@@ -150,7 +143,6 @@ namespace DiplomacyOverhaul
 
         static string RejectedKey(Bill pBill) => pBill.policy.id + "=" + pBill.option;
 
-        // 近年被否决的议案和否决的年份，存成「政策=选项@年份;…」
         static Dictionary<string, int> Rejected(Kingdom pKingdom)
         {
             var result = new Dictionary<string, int>();

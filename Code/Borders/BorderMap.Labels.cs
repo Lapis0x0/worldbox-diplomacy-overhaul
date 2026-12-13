@@ -5,25 +5,16 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Borders
 {
-    // 地图国名：王国、联盟图层上，各方的名字沿国土的走向写在地图上，取代原版都城上的名牌。分三件事：
-    //   层级（Owners）：每一格远看标在谁名下、拉近标在谁名下，图层的规则只写在这里
-    //   排布（LayoutLabels）：每个名字独立排，按显示的归属在 4×4 格的网格上找它的主体，拟合贴着国土中轴的弧线，字号取放得下的最大值
-    //   显示（LabelOverlay）：远看的名字下面还有别的名字时，拉近到拆分点换成下面的；最底层的名字一直在，越大越淡
     internal static partial class BorderMap
     {
         const int LabelCell = 4;
         const float LabelInterval = 0.5f, LabelIdle = 2f;
-        // 字高至多占当地宽度的 LabelShare，另留 LabelMargin 格（网格）的边；字号下限（网格）
         const float LabelShare = 0.5f, LabelMargin = 0.25f, LabelMinEm = 0.6f;
-        // 字距：至少 LabelTrack 个字宽；放得开时把字摊开到可用长度的 LabelSpread，每个字之间至多再加 LabelTrackMax 个字宽
         const float LabelTrack = 0.08f, LabelSpread = 0.8f, LabelTrackMax = 1.2f;
-        // 弧线的弓高至多是弦长的 LabelBend；字的走向偏离水平越多越扣分
         const float LabelBend = 0.12f, LabelTilt = 0.3f, LabelMaxTilt = 75f;
-        // 飞地：至少有主体的 LabelPart、且不少于 LabelMinPart 格（网格）才单独标；一处名字至多标这么多片
         const float LabelPart = 0.4f;
         const int LabelMinPart = 8, LabelMaxParts = 3;
 
-        // 一个名字：标的是谁、它的版图（网格单元）、排好的字
         sealed class LabelEnt
         {
             public object Key;
@@ -31,14 +22,13 @@ namespace DiplomacyOverhaul.Borders
             public float LaidAt;
             public ulong Hash, LastHash;
             public string Name;
-            public bool HasInner, LastHasInner;   // 远看的名字：下面还有拉近才分开标的名字
-            public LabelEnt Outer;                // 拉近的名字：它所属的远看的名字
-            public readonly LabelOverlay.Tier Tier = new LabelOverlay.Tier();   // 远看的名字的分开状态（重排后保留）
+            public bool HasInner, LastHasInner;
+            public LabelEnt Outer;
+            public readonly LabelOverlay.Tier Tier = new LabelOverlay.Tier();
             public readonly List<int> Cells = new List<int>();
             public readonly List<LabelOverlay.Label> Labels = new List<LabelOverlay.Label>();
         }
 
-        // 远看、拉近两级的名字；各图层各存一份，来回切换时直接拿这个图层上次排好的
         static Dictionary<object, LabelEnt> _outerNames = new Dictionary<object, LabelEnt>(), _innerNames = new Dictionary<object, LabelEnt>();
         static readonly Dictionary<string, (Dictionary<object, LabelEnt> outer, Dictionary<object, LabelEnt> inner)> _labelSets =
             new Dictionary<string, (Dictionary<object, LabelEnt>, Dictionary<object, LabelEnt>)>();
@@ -46,7 +36,6 @@ namespace DiplomacyOverhaul.Borders
         static readonly List<object> _labelGone = new List<object>();
         static readonly List<List<int>> _parts = new List<List<int>>();
         static readonly Stack<int> _labelBfs = new Stack<int>();
-        // 各网格单元：远看、拉近各归哪个名字（本次刷新的编号，0 无）；拉近标在谁名下
         static int[] _cellMark = Array.Empty<int>(), _cellOwner = Array.Empty<int>(), _cellInnerId = Array.Empty<int>();
         static object[] _cellInner = Array.Empty<object>();
         static readonly Vector2Int[] LabelProbes = { new Vector2Int(2, 2), new Vector2Int(1, 1), new Vector2Int(3, 1), new Vector2Int(1, 3), new Vector2Int(3, 3) };
@@ -55,7 +44,6 @@ namespace DiplomacyOverhaul.Borders
         static bool _labelDirty;
         static bool _labelsChanged;
 
-        // 开发命令 borders labels 读：最近一次刷新的耗时、重排了几处
         public static double LabelMs, LabelMaxMs, LayoutMaxMs;
         public static string LayoutMaxName;
         public static int LabelLayouts;
@@ -64,23 +52,16 @@ namespace DiplomacyOverhaul.Borders
 
         static bool Labeled(MetaTypeAsset pAsset) => pAsset != null && (pAsset.id == "kingdom" || pAsset.id == "alliance");
 
-        // 原版都城名牌在这一图层上是否让给地图国名。按「平滑边界会接手这个图层」判断，不等它真的接手：
-        // 原版同一帧里先画国界、再处理按键换图层、最后更新名牌，换图层那一帧平滑边界还没接手新图层，等它会让原版名牌闪一帧
+        // 按“平滑边界将接管该图层”提前判定：原版同帧顺序为画国界、切图层、更新名牌，等待实际接管会导致切换当帧原版名牌闪烁。
         public static bool LabelsCover(MetaTypeAsset pAsset) =>
             Tune.MapLabels.On && Enabled && Settings.BordersEnabled && Labeled(pAsset) && Handles(pAsset);
 
-        // ---------- 层级 ----------
-
-        // 一格远看、拉近各标在谁名下（两者相同就是这里没有拉近才分开的名字）：
-        //   王国图层：远看是宗主，涂成宗主色的行省并进来；拉近是各国
-        //   联盟图层：远看是联盟，或者没结盟的宗藩、国家；拉近是联盟的各成员，附庸并在宗主里（和原版名牌一样，附庸不单独标）
         static void Owners(int m, int t, out object pOuter, out object pInner)
         {
             Kingdom kingdom = KingdomAt(t);
             if (_layer.id == "alliance")
             {
                 Kingdom root = kingdom == null ? null : Vassals.Root(kingdom);
-                // 阵营视图里不结盟的国家按城分色，一方是城：标国家
                 pOuter = _isCity[m] ? root : (object)_metas[m];
                 pInner = (object)root ?? pOuter;
                 return;
@@ -89,7 +70,6 @@ namespace DiplomacyOverhaul.Borders
             pInner = (object)kingdom ?? pOuter;
         }
 
-        // 王国图层上一方远看标在谁名下（按这一方算，每次刷新各方算一次）：附庸涂成宗主色（颜色键相同）时并进宗主
         static object[] _outerKey = new object[1];
         static int[] _outerKeyTick = new int[1];
 
@@ -102,9 +82,6 @@ namespace DiplomacyOverhaul.Borders
             return k;
         }
 
-        // ---------- 缓存 ----------
-
-        // 换图层：排好的名字按图层留着，换回来时只重排这期间版图真变了的，不闪
         static void KeepLabels()
         {
             string id = _layer?.id ?? "";
@@ -132,10 +109,6 @@ namespace DiplomacyOverhaul.Borders
             LabelOverlay.Hide();
         }
 
-        // ---------- 刷新 ----------
-
-        // 每帧（接手着图层时）：国界有重画（归属、颜色、攻城推进）时每 0.5 秒对一遍网格，没动静时每 2 秒一遍（改名、换政体），
-        // 版图变了的名字重排；然后按镜头远近画
         static void UpdateLabels(float pNow)
         {
             if (!Tune.MapLabels.On || !LabelLayer)
@@ -143,7 +116,7 @@ namespace DiplomacyOverhaul.Borders
                 LabelOverlay.Hide();
                 return;
             }
-            // 原版的当前图层已经换了、国界还按旧图层画的那一帧（附庸配色按当前图层取，这一帧的颜色不作数）：不对网格
+            // 原版已切换图层但国界仍按旧图层渲染的过渡帧跳过网格刷新，避免采集过渡色。
             bool settled = World.world.getCachedMapMetaAsset() == _layer;
             if (settled && pNow >= _labelAt && (_labelDirty || pNow >= _labelIdleAt))
             {
@@ -187,17 +160,15 @@ namespace DiplomacyOverhaul.Borders
                 _outerKeyTick = new int[_metas.Count * 2];
             }
 
-            // 远看一级：每格取中心那一格显示的归属
             int ids = 0;
             object lastKey = null;
             LabelEnt ent = null;
             for (int cy = 0; cy < _gh; cy++)
             for (int cx = 0; cx < _gw; cx++)
             {
-                // 整块地没有一格有主（海、荒地）：跳过
                 int[] owners = _zoneOwners[cx * LabelCell / BorderGeometry.ZoneSize + cy * LabelCell / BorderGeometry.ZoneSize * _zonesX];
                 if (owners == null || owners.Length == 0) continue;
-                // 取格心；格心落在河上、无主地上时再看四角，细河不把国土切开
+                // 格心落于河道或无主地时依次探测四角，避免细河切裂领土连通性。
                 int t = -1, m = 0;
                 for (int probe = 0; probe < LabelProbes.Length && m == 0; probe++)
                 {
@@ -224,7 +195,6 @@ namespace DiplomacyOverhaul.Borders
                 if (!ReferenceEquals(inner, outer)) ent.HasInner = true;
             }
 
-            // 拉近一级：下面还有别的名字的，按拉近标在谁名下再分一遍
             ids = 0;
             foreach (LabelEnt outer in _outerNames.Values)
             {
@@ -259,7 +229,6 @@ namespace DiplomacyOverhaul.Borders
                 _labels.Clear();
                 foreach (LabelEnt e in _outerNames.Values)
                 {
-                    // 分开看这一方最大那片的名字
                     e.Tier.Em = e.Labels.Count > 0 ? e.Labels[0].Em : 0f;
                     foreach (LabelOverlay.Label label in e.Labels)
                     {
@@ -276,7 +245,6 @@ namespace DiplomacyOverhaul.Borders
                         _labels.Add(label);
                     }
             }
-            // 颜色跟着这一方的底色（换色、拉近只画边时会变）
             foreach (LabelOverlay.Label label in _labels)
             {
                 Color32 color = LabelColor(label);
@@ -286,7 +254,6 @@ namespace DiplomacyOverhaul.Borders
             }
         }
 
-        // 取一个名字，本次刷新第一次碰到时清零重数
         static LabelEnt Touch(Dictionary<object, LabelEnt> pEnts, object pKey, ref int pIds)
         {
             if (!pEnts.TryGetValue(pKey, out LabelEnt e)) pEnts[pKey] = e = new LabelEnt { Key = pKey };
@@ -308,11 +275,9 @@ namespace DiplomacyOverhaul.Borders
             e.Hash = (e.Hash ^ (ulong)pCell) * 1099511628211UL;
         }
 
-        // 每次刷新重排至多花这么多毫秒
         const double LabelBudgetMs = 4.0;
         static long _layoutUntil;
 
-        // 去掉没了的，版图、名字变了的重排；pOwners 是这一级每格归谁的编号
         static void Relayout(Dictionary<object, LabelEnt> pEnts, int[] pOwners, float pNow)
         {
             _labelGone.Clear();
@@ -326,7 +291,6 @@ namespace DiplomacyOverhaul.Borders
                 }
                 string name = LabelName(e.Key);
                 if (name == e.Name && !Drifted(e, pOwners, pNow)) continue;
-                // 一次排不完（读档后全部重排）：超出预算的留到下一帧接着排
                 if (System.Diagnostics.Stopwatch.GetTimestamp() > _layoutUntil)
                 {
                     _labelAt = 0f;
@@ -352,8 +316,7 @@ namespace DiplomacyOverhaul.Borders
             if (_labelGone.Count > 0) _labelsChanged = true;
         }
 
-        // 版图变了要不要重排：攻城推进、边境易手时一点点变，每次都重排字会跳。
-        // 面积变了 LabelRedo 以上、有字压到了别人的地上（湖面、无主地不算），当场重排；小变动攒着，过 LabelStale 秒再排
+        // 面积变化超阈值或文字侵入他国领土时立即重排；微小边境变动延迟 LabelStale 秒再排，避免攻城期间文字跳动。
         const float LabelRedo = 0.03f, LabelStale = 10f;
 
         static bool Drifted(LabelEnt e, int[] pOwners, float pNow)
@@ -367,7 +330,6 @@ namespace DiplomacyOverhaul.Borders
                     if (cx < 0 || cy < 0 || cx >= _gw || cy >= _gh) return true;
                     int c = cx + cy * _gw, owner = pOwners[c];
                     if (owner != 0 && owner != e.Id) return true;
-                    // 拉近的名字：压到了别的一方的地上
                     if (e.Outer != null && _cellOwner[c] != 0 && _cellOwner[c] != e.Outer.Id) return true;
                 }
             return false;
@@ -377,7 +339,6 @@ namespace DiplomacyOverhaul.Borders
 
         static string LabelName(object pKey) => pKey is Kingdom k ? Government.DisplayName(k) : (pKey as IMetaObject)?.name ?? "";
 
-        // 字色：按这一方显示出来的底色（颜色键，含附庸配色）取反差，中等偏暗的底色用浅字，亮的用深字
         const float LabelLightBelow = 105f;
 
         static Color32 LabelColor(LabelOverlay.Label pLabel)
@@ -393,7 +354,6 @@ namespace DiplomacyOverhaul.Borders
             return color;
         }
 
-        // 一方的标注：八邻相连的每一片，主体必标，够大的飞地另标
         static void LayoutLabels(LabelEnt e)
         {
             e.Labels.Clear();
@@ -439,13 +399,9 @@ namespace DiplomacyOverhaul.Borders
             }
         }
 
-        // ---------- 一片国土上的弧线 ----------
-
-        // 这一片的距离场（网格，到片外最近一格的距离）：外扩一圈的包围盒里
         static float[] _dist = Array.Empty<float>();
         static int _ox, _oy, _bw, _bh;
         static float _maxDist;
-        // 一条弧线上的采样：u、x、y、弧长、到边界的距离
         static float[] _su = new float[256], _sx = new float[256], _sy = new float[256], _ss = new float[256], _sd = new float[256];
         static int _sn;
         static float[] _binD = new float[64], _binV = new float[64];
@@ -463,7 +419,6 @@ namespace DiplomacyOverhaul.Borders
             foreach (float a in pAdvance) kw += a;
             kw += LabelTrack * (pText.Length - 1);
 
-            // 走向：水平上下 60° 内每 7.5° 试一条，取字号（按倾斜扣分后）最大的
             Fit best = default;
             best.Score = -1f;
             for (int step = -8; step <= 8; step++)
@@ -473,7 +428,6 @@ namespace DiplomacyOverhaul.Borders
             }
             if (best.Score <= 0f) return null;
 
-            // 重新采样选中的弧线，在可用的一段里居中排字
             Sample(best);
             int n = pText.Length;
             float h = best.H, natural = h * kw, room = best.R1 - best.R0;
@@ -486,7 +440,6 @@ namespace DiplomacyOverhaul.Borders
             {
                 float center = pen + pAdvance[i] * h / 2f;
                 pen += pAdvance[i] * h + gap;
-                // 弧长 → 采样点
                 while (k < _sn - 2 && _ss[k + 1] < center) k++;
                 float f = _ss[k + 1] > _ss[k] ? Mathf.Clamp01((center - _ss[k]) / (_ss[k + 1] - _ss[k])) : 0f;
                 float u = Mathf.Lerp(_su[k], _su[k + 1], f);
@@ -498,7 +451,6 @@ namespace DiplomacyOverhaul.Borders
                     Dir = Tangent(best, u)
                 };
             }
-            // 颜色取弧线中点所在格显示的一方
             float cu = (best.U0 + best.U1) / 2f;
             Vector2 c = Point(best, cu);
             int tx = Mathf.Clamp((int)(c.x * LabelCell), 0, _w - 1), ty = Mathf.Clamp((int)(c.y * LabelCell), 0, _h - 1);
@@ -511,7 +463,6 @@ namespace DiplomacyOverhaul.Borders
             return label;
         }
 
-        // 倒角距离（1、√2）：片内的格到最近一格片外的距离，格心到格心
         static void BuildDistance(List<int> pPart)
         {
             int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
@@ -561,7 +512,7 @@ namespace DiplomacyOverhaul.Borders
             }
         }
 
-        // 片内围住的湖、无主地算进片里（别国的飞地不算）：从包围盒的边往里灌，灌不到的空格就是围住的
+        // 从包围盒边界泛洪，将内部完全封闭的湖泊与无主地纳入连通片（不含他国飞地），使中轴穿过内湖。
         static byte[] _reach = Array.Empty<byte>();
         static readonly Stack<int> _reachBfs = new Stack<int>();
 
@@ -602,7 +553,6 @@ namespace DiplomacyOverhaul.Borders
             _reachBfs.Push(i);
         }
 
-        // 网格坐标（格心是 +0.5）处到这一片边界的距离：距离场双线性插值，减去半格
         static float Clearance(float pX, float pY)
         {
             float fx = pX - 0.5f - _ox, fy = pY - 0.5f - _oy;
@@ -614,8 +564,6 @@ namespace DiplomacyOverhaul.Borders
             return d - 0.5f;
         }
 
-        // 一个走向上的弧线：沿 u 每一列取离边界最远的格（中轴），按宽度加权拟合 v = A t² + B t + C（t = u − Mid），
-        // 弓高超过弦长的 LabelBend 就压平；再找放得下的最大字号
         static Fit FitAt(List<int> pPart, float pTheta, float pKy, float pKw)
         {
             var fit = new Fit { Theta = pTheta, Score = -1f };
@@ -655,7 +603,6 @@ namespace DiplomacyOverhaul.Borders
                     _binN[b]++;
                 }
             }
-            // 加权最小二乘
             float mid = (u0 + u1) / 2f;
             double s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, r0 = 0, r1 = 0, r2 = 0;
             int used = 0;
@@ -680,9 +627,6 @@ namespace DiplomacyOverhaul.Borders
             }
             if (used >= 3)
             {
-                // [s4 s3 s2][a]   [r2]
-                // [s3 s2 s1][b] = [r1]
-                // [s2 s1 s0][c]   [r0]
                 double det = s4 * (s2 * s0 - s1 * s1) - s3 * (s3 * s0 - s1 * s2) + s2 * (s3 * s1 - s2 * s2);
                 if (Math.Abs(det) > 1e-9)
                 {
@@ -694,7 +638,7 @@ namespace DiplomacyOverhaul.Borders
             float span = Math.Max(1f, u1 - u0), maxA = 4f * LabelBend / span;
             if (Math.Abs(a) > maxA)
             {
-                // 压平：固定 A，对 v − A t² 重新拟合直线
+                // 超出最大弯度时锁定 A，对 v - A*t^2 重新线性拟合。
                 a = Math.Sign(a) * maxA;
                 double q0 = r0 - a * s2, q1 = r1 - a * s3, det2 = s0 * s2 - s1 * s1;
                 if (Math.Abs(det2) > 1e-9)
@@ -716,7 +660,6 @@ namespace DiplomacyOverhaul.Borders
             fit.U1 = u1;
             Sample(fit);
 
-            // 最大字号：二分，放得下 = 有一段连续的弧，长度够排下这段字，且处处离边界够远
             float hi = (_maxDist - 0.5f - LabelMargin) / (pKy / LabelShare / 2f);
             if (hi < LabelMinEm || !Room(LabelMinEm, pKy, pKw, out _, out _)) return fit;
             float lo = LabelMinEm;
@@ -730,7 +673,6 @@ namespace DiplomacyOverhaul.Borders
             fit.H = lo;
             fit.R0 = from;
             fit.R1 = to;
-            // 倾斜扣分：按这一段中点处字的走向
             float cu = U(fit, (from + to) / 2f);
             Vector2 dir = Tangent(fit, cu);
             float tilt = Mathf.Abs(Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
@@ -739,7 +681,6 @@ namespace DiplomacyOverhaul.Borders
             return fit;
         }
 
-        // 字号 h 时最长的一段够远的弧：返回是否排得下
         static bool Room(float pH, float pKy, float pKw, out float pFrom, out float pTo)
         {
             float need = pH * pKy / LabelShare / 2f + LabelMargin, want = pH * pKw;
@@ -763,7 +704,6 @@ namespace DiplomacyOverhaul.Borders
             return best >= want;
         }
 
-        // 每半格采一个点
         static void Sample(Fit pFit)
         {
             int count = Math.Max(2, (int)((pFit.U1 - pFit.U0) * 2f) + 1);
@@ -805,7 +745,6 @@ namespace DiplomacyOverhaul.Borders
             return new Vector2(cos - slope * sin, sin + slope * cos).normalized;
         }
 
-        // 弧长 → u（按当前的采样）
         static float U(Fit pFit, float pS)
         {
             for (int i = 1; i < _sn; i++)
@@ -817,7 +756,6 @@ namespace DiplomacyOverhaul.Borders
             return pFit.U1;
         }
 
-        // 开发命令 borders labels：各处标注的字、字号（格）、在屏幕上多高、位置
         public static IEnumerable<string> DescribeLabels()
         {
             Camera camera = World.world?.camera;
@@ -845,7 +783,6 @@ namespace DiplomacyOverhaul.Borders
         }
     }
 
-    // 王国图层：原版都城名牌让给地图国名
     [HarmonyPatch(typeof(NameplateLibrary), "actionKingdom")]
     static class Patch_MapLabelsKingdomPlates
     {

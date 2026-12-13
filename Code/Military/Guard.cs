@@ -6,20 +6,16 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 禁军：都城的兵全部、其他城按兵制上调的兵编成禁军，国库发饷，国家 AI 指挥（见 GuardAI）。
-    // 上调的兵户籍留在本城，只是编进禁军编队；编队是不挂城的原版军队（存档里城号为空，读档不会挂回城上），
-    // 每支最多 100 人，满了编下一支。地方军照原版由城市指挥
+    // 禁军编队不绑定城市（存档城号为空），读档后不会回挂至原版城市军队
     public static class Guard
     {
-        const string FlagGuard = "vd_guard";           // army.data：禁军编队
-        const string FlagMember = "vd_guard_member";   // actor.data：上调禁军的兵
-        const string KeyTarget = "vd_guard_target";    // army.data：编队的进攻目标城市
-        const string KeyArrears = "vd_guard_arrears";     // kingdom.data：欠禁军的饷
-        const string KeyDisarray = "vd_guard_disarray";   // kingdom.data：禁军的涣散程度（见 Treasury.Settle）
-        public static int GroupCap => Tune.GroupCap.Int;   // 每支禁军编队的人数上限（设置项）
+        const string FlagGuard = "vd_guard";
+        const string FlagMember = "vd_guard_member";
+        const string KeyTarget = "vd_guard_target";
+        const string KeyArrears = "vd_guard_arrears";
+        const string KeyDisarray = "vd_guard_disarray";
+        public static int GroupCap => Tune.GroupCap.Int;
 
-
-        // 兵制各档编入禁军的比例（设置项）
         public static float RateOf(int pOption) => Tune.GuardRates[pOption].Share;
 
         public static float Rate(Kingdom pKingdom) => RateOf(Policies.Value(pKingdom, Policies.Army));
@@ -28,7 +24,6 @@ namespace DiplomacyOverhaul
 
         public static bool IsMember(Actor pActor) => pActor?.data != null && pActor.data.hasFlag(FlagMember);
 
-        // 这座城有多少兵额上调禁军：都城全部，其他城按兵制
         public static int Quota(City pCity) =>
             pCity.isCapitalCity() ? pCity.getMaxWarriors() : Mathf.RoundToInt(pCity.getMaxWarriors() * Rate(pCity.kingdom));
 
@@ -51,18 +46,15 @@ namespace DiplomacyOverhaul
 
         public static bool Unpaid(Kingdom pKingdom) => Arrears(pKingdom) > 0;
 
-        // 涣散程度 0 到 1：积欠 ÷ (积欠 + 年饷)
         public static float Disarray(Kingdom pKingdom) => Treasury.Disarray(pKingdom?.data, KeyDisarray);
 
         public static float Penalty(Kingdom pKingdom) => Treasury.PenaltyOf(Disarray(pKingdom));
 
-        // 补发一部分积欠（兵变索饷）
         internal static void Repay(Kingdom pKingdom, int pAmount)
         {
             if (pAmount > 0) SetArrears(pKingdom, Arrears(pKingdom) - pAmount);
         }
 
-        // 把积欠设成这个数：涣散程度按它重算，禁军重算属性
         internal static void SetArrears(Kingdom pKingdom, int pArrears)
         {
             bool wasUnpaid = Unpaid(pKingdom);
@@ -88,7 +80,7 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 全国的禁军人数，征兵时要看国库养不养得起。每次征兵都数一遍太慢，约一秒数一次
+        // 按 60 帧缓存全国禁军总数，避免征兵热点路径频繁遍历全城
         static readonly Dictionary<long, (int frame, int count)> _members = new Dictionary<long, (int, int)>();
 
         internal static int KingdomMembers(Kingdom pKingdom)
@@ -101,11 +93,9 @@ namespace DiplomacyOverhaul
             return n;
         }
 
-        // 国库养得起多少禁军：国库够这些人 ReserveYears 年的饷 ÷ 纪律系数。和储备是同一条线（见 Treasury.Reserve）
         internal static int Affordable(Kingdom pKingdom) =>
             Mathf.FloorToInt(Treasury.Get(pKingdom) * Discipline(pKingdom) / (Treasury.PayPerWarrior * Treasury.ReserveYears));
 
-        // 全国的禁军名额
         internal static int TotalQuota(Kingdom pKingdom)
         {
             int n = 0;
@@ -113,7 +103,6 @@ namespace DiplomacyOverhaul
             return n;
         }
 
-        // 纪律系数：量入为出是 1；衰落、崩溃期留的缓冲变薄，天命每低于 50 一点多养 2%（天命 20 时 1.6，缓冲一年多）
         const float LaxPerMandate = 0.02f;
 
         public static float Discipline(Kingdom pKingdom)
@@ -123,7 +112,6 @@ namespace DiplomacyOverhaul
             return 1f + Mathf.Max(0f, 50f - Cycle.Mandate(pKingdom)) * LaxPerMandate;
         }
 
-        // 征兵时这个兵进禁军还是地方军：禁军名额没满、国库没欠饷、养得起全体禁军（连他在内），就进禁军
         internal static bool WantsMember(City pCity)
         {
             Kingdom k = pCity.kingdom;
@@ -131,7 +119,6 @@ namespace DiplomacyOverhaul
             return Affordable(k) >= KingdomMembers(k) + 1;
         }
 
-        // 地方兵：名额没满、本城没欠饷、仓库够全体地方兵（连他在内）一年的饷
         static bool WantsLocal(City pCity)
         {
             if (Treasury.Unpaid(pCity)) return false;
@@ -140,7 +127,6 @@ namespace DiplomacyOverhaul
             return pCity.getResourcesAmount("gold") >= (local + 1) * Treasury.PayPerWarrior;
         }
 
-        // 这座城还能不能征兵：禁军、地方军哪边有空额又养得起
         public static bool CanRecruit(City pCity) => WantsMember(pCity) || WantsLocal(pCity);
 
         internal static void OnMadeWarrior(City pCity, Actor pActor)
@@ -153,9 +139,7 @@ namespace DiplomacyOverhaul
             else pActor.data.removeFlag(FlagMember);
         }
 
-        // ---------- 编队的进攻目标 ----------
-
-        // 军队 id → (目标城市 id, 目标城市, 落点区块)；存档里只记目标城市，落点读档后重新挑
+        // 仅持久化目标城市 ID，落点区块于读档后按需重选
         static readonly Dictionary<long, (long id, City city, TileZone zone)> _targets =
             new Dictionary<long, (long, City, TileZone)>();
 
@@ -188,10 +172,7 @@ namespace DiplomacyOverhaul
             _targets[pArmy.id] = (pCity?.id ?? -1L, pCity, pZone);
         }
 
-        // ---------- 编队的士兵执行 AI 时，户籍城的进攻目标临时换成编队的 ----------
-
-        // 原版队长挑落点、目标是否还有效、跨海叫船、跟随队长、出兵门槛，读的都是"士兵户籍城的进攻目标"。
-        // 禁军的兵户籍在各城，在他执行决策和 AI 的这一下，把户籍城的目标字段换成编队的，执行完换回去
+        // 原版军队 AI 读取户籍城进攻目标；禁军士兵执行 AI 期间临时替换户籍城目标并立即还原
         public struct Swap
         {
             public City city;
@@ -199,7 +180,6 @@ namespace DiplomacyOverhaul
             public TileZone zone;
         }
 
-        // 正在执行 AI 的禁军士兵（出兵门槛据此放行）
         internal static Actor Acting;
 
         public static Swap Enter(Actor pActor)
@@ -209,7 +189,7 @@ namespace DiplomacyOverhaul
             City city = pActor.city;
             if (city == null) return default;
             var swap = new Swap { city = city, target = city.target_attack_city, zone = city.target_attack_zone };
-            // 原版拿落点区块判断有没有进攻命令、又从它取目标城市，两个要么都有要么都没有
+            // 原版以 target_attack_zone 判空并据此读取目标城市，两字段须保持同步
             TileZone zone = Zone(army);
             city.target_attack_city = zone == null ? null : Target(army);
             city.target_attack_zone = zone;
@@ -225,10 +205,6 @@ namespace DiplomacyOverhaul
             Acting = null;
         }
 
-        // ---------- 编入编队 ----------
-
-        // 禁军的兵：在本国境内、和新兵同一块大陆、还没满的编队里挑最近的编入；
-        // 一支都没有（编队都出征在外，或者还没有编队），就由他新起一支。驻在同一座城的小编队由国家 AI 每月并编
         internal static void Enlist(Actor pActor)
         {
             Kingdom kingdom = pActor.kingdom;
@@ -260,7 +236,6 @@ namespace DiplomacyOverhaul
             Name(army);
         }
 
-        // 「国名禁军 I」：同一国家的禁军编队按顺序编号
         internal static void Name(Army pArmy)
         {
             Kingdom kingdom = Orders.KingdomOf(pArmy);
@@ -280,7 +255,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 并编：把一支编队的人全部并进另一支
         internal static void Merge(Army pFrom, Army pInto)
         {
             foreach (Actor a in new List<Actor>(pFrom.units))
@@ -290,7 +264,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 补员：从一支编队调几个兵（不调队长）到另一支
         internal static void Transfer(Army pFrom, Army pInto, int pCount)
         {
             Actor captain = pFrom.getCaptain();
@@ -304,9 +277,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // ---------- 玩家命令 ----------
-
-        // 军队的任务（禁军由 GuardAI、保守的地方军由 LocalAI 维护）：玩家亲手下过命令的，AI 不碰
         internal const string KeyTask = "vd_army_task";
         internal const int TaskNone = 0, TaskPlayer = 5;
 
@@ -314,10 +284,6 @@ namespace DiplomacyOverhaul
 
         public static void OnPlayerRelease(Army pArmy) => pArmy?.data?.set(KeyTask, TaskNone);
 
-        // ---------- 定时维护 ----------
-
-        // 每秒：编队的驻扎、扎营照地方军的规则维持；进攻目标失效（城没了、不再是敌人）就清掉；
-        // 玩家的命令结束后交还国家 AI；国家没了就解散
         internal static void Tick()
         {
             foreach (Army army in new List<Army>(World.world.armies))
@@ -344,20 +310,17 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 每月：各城的禁军人数向兵制规定的名额靠拢。多了就把编队外、或在本国境内的兵退回地方；
-        // 少了就从在本国境内、没在打仗的地方兵里调，和征兵一样只调到国库养得起为止（Affordable）
         internal static void Rebalance()
         {
             if (!Military.On) return;
             foreach (Kingdom kingdom in World.world.kingdoms)
             {
                 if (!kingdom.isAlive() || !kingdom.isCiv()) continue;
-                // 还养得起几个：欠饷时不调
                 int room = Unpaid(kingdom) ? 0 : Affordable(kingdom) - KingdomMembers(kingdom);
                 foreach (City city in kingdom.getCities())
                 {
                     List<Actor> warriors = Warriors(city);
-                    // 刚读档时城市还没算出兵额（是 0），这时不调
+                    // 读档初期城市兵额尚未计算（为 0），跳过本轮调配
                     if (warriors == null || warriors.Count == 0 || city.getMaxWarriors() == 0) continue;
                     int diff = CountMembers(city) - Quota(city);
                     if (diff > 0) room += Release(warriors, diff, kingdom);
@@ -369,7 +332,6 @@ namespace DiplomacyOverhaul
         static bool AtHome(Actor pActor, Kingdom pKingdom) =>
             !pActor.isInsideSomething() && !pActor.isFighting() && pActor.current_tile?.zone_city?.kingdom == pKingdom;
 
-        // 返回实际退回的人数
         static int Release(List<Actor> pWarriors, int pCount, Kingdom pKingdom)
         {
             int done = 0;
@@ -385,7 +347,6 @@ namespace DiplomacyOverhaul
             return done;
         }
 
-        // 返回实际调来的人数
         static int Draft(List<Actor> pWarriors, int pCount, Kingdom pKingdom)
         {
             int done = 0;
@@ -400,7 +361,6 @@ namespace DiplomacyOverhaul
             return done;
         }
 
-        // 城市换了国家：被攻占的城，上调禁军的兵就地溃散；和平转手的，兵退出禁军，归新国家的地方军
         internal static void OnCityChanged(City pCity, bool pCaptured)
         {
             List<Actor> warriors = Warriors(pCity);
@@ -414,14 +374,13 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 离队时停下手头的事：队长正在执行的进攻任务每帧都读 army，离队后接着跑会空引用
+        // 离队须立即取消行为任务，防止队长进攻任务继续访问已置空的 army 引发空引用
         static void Leave(Actor pActor)
         {
             pActor.removeFromArmy();
             pActor.cancelAllBeh();
         }
 
-        // 关掉军队大修：禁军编队解散，兵回到户籍城当地方兵；欠饷和减益清掉
         internal static void DisbandAll()
         {
             foreach (Army army in new List<Army>(World.world.armies))
@@ -447,9 +406,6 @@ namespace DiplomacyOverhaul
             Acting = null;
         }
 
-        // ---------- 军饷 ----------
-
-        // 每年：禁军的饷从国库出，单价和地方兵一样。积欠的处理同地方兵（见 Treasury.Settle），按国家算
         internal static void Pay(Kingdom pKingdom)
         {
             var members = new List<Actor>();
@@ -480,11 +436,9 @@ namespace DiplomacyOverhaul
             }
             Treasury.WriteOff(pKingdom.data, KeyArrears, KeyDisarray, left, members.Count);
             Ledger.GuardPayChanged(pKingdom, wasUnpaid, Unpaid(pKingdom));
-            // 发完饷还欠着，留下的兵可能闹兵变
             Mutiny.TryUnpaid(pKingdom);
         }
 
-        // 一批兵离队回乡（兵变哗散）：解甲，摘掉禁军标记；禁军和各城地方兵的积欠按离开的人数勾销，和每年逃散一样
         internal static void Discharge(Kingdom pKingdom, List<Actor> pUnits)
         {
             int guards = 0, guardCount = 0;
@@ -511,9 +465,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 编队的士兵校验任务、执行决策和 AI 时换上编队的进攻目标。这三步每帧对每个单位跑一次，
-    // 补丁挂在单位的方法上开销太大，改为挂在批处理的循环上：照抄原版循环，只对禁军编队里的人多做一次替换。
-    // 每个单位单独兜住异常，一个单位出错不再连累同批的其他单位（见 Isolation）
+    // 挂钩 BatchActors 批处理循环以降低每帧调用开销，并逐单位隔离异常避免波及同批单位
     [HarmonyPatch(typeof(BatchActors), nameof(BatchActors.b4_checkTaskVerifier))]
     static class Patch_GuardVerifier
     {
@@ -602,7 +554,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 补员：禁军的兵编入禁军编队；不是禁军的兵在禁军编队里（兵制调低后退回地方的）就离队，照原版编入本城军队
     [HarmonyPatch(typeof(ai.behaviours.BehCheckCityActorArmyGroup), nameof(ai.behaviours.BehCheckCityActorArmyGroup.execute))]
     static class Patch_GuardJoin
     {
@@ -629,7 +580,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 城市的地方军只从地方兵里挑队长；都城的兵全是禁军，都城没有地方军
     [HarmonyPatch(typeof(ai.behaviours.CityBehCheckArmy), nameof(ai.behaviours.CityBehCheckArmy.execute))]
     static class Patch_LocalArmy
     {
@@ -653,8 +603,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 原版征兵要求城市仓库的金子超过 10。禁军的饷由国库出，补禁军名额时不看城市仓库：
-    // 仓库不到 10 金子、禁军又要人时，照原版其余条件征兵
+    // 原版征兵要求城市金币 > 10；禁军由国库发饷，名额未满时绕过该项限制
     [HarmonyPatch(typeof(City), nameof(City.setCitizenJob))]
     static class Patch_GuardRecruit
     {
@@ -671,7 +620,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 新兵进禁军还是地方军
     [HarmonyPatch(typeof(City), nameof(City.makeWarrior))]
     static class Patch_MakeWarrior
     {
@@ -686,7 +634,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 禁军编队改名（国家改名时原版会重新生成军队名）
     [HarmonyPatch(typeof(Army), "generateName")]
     static class Patch_GuardName
     {
@@ -703,8 +650,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 存档时原版写「所属城市的国家，没有城就写军队记的国家」。禁军编队没有城，国家灭亡后记的是已回收的对象，
-    // 存档会报错：国家没了就当作没有国家
+    // 原版 Army.save 在无城时读取 _kingdom；王国灭亡后该引用已失效，须先置空防止存档报错
     [HarmonyPatch(typeof(Army), nameof(Army.save))]
     static class Patch_GuardSave
     {

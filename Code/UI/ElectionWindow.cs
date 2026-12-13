@@ -6,15 +6,12 @@ using static DiplomacyOverhaul.UiKit;
 
 namespace DiplomacyOverhaul
 {
-    // 选举与任命：从王国窗口左侧页签栏打开。左边共和国是执政选举、君主国是王位继承，右边是各城的封疆图。
-    // 窗口分三块，每块只在自己用到的数据变了时重建
     public static partial class ElectionWindow
     {
         const string WindowId = "vd_election";
         public const string IconPath = "ui/Icons/iconCrown";
         const float W = ParliamentWindow.W, H = ParliamentWindow.H;
         const float LeftX = 18f, LeftW = 266f, RightX = 298f, RightW = 244f, Top = 26f;
-        // 封疆图里每个区块画几个像素
         const int ZonePx = 4;
 
         static readonly Color Sea = Hex("#2f5f9e");
@@ -25,9 +22,7 @@ namespace DiplomacyOverhaul
         static Kingdom _kingdom;
         static RectTransform _regime, _left, _map, _detail;
         static string _regimeKey, _leftKey, _mapKey, _detailKey;
-        // _city 点过的城，_clan 锁定的家族（点领地或表决明细里的一行），_hover 鼠标下的城
         static long _city = -1, _pick = -1, _clan = -1, _hover = -1;
-        // 表决明细里点开的集团
         static readonly HashSet<long> _expanded = new HashSet<long>();
 
         public static void Init()
@@ -71,7 +66,6 @@ namespace DiplomacyOverhaul
         static void Refresh()
         {
             if (_shell.root == null || _kingdom == null) return;
-            // 和议会窗口一样，国名下面一行写政制名称
             RegimeNames.Rule regime = RegimeNames.Of(_kingdom);
             string regimeKey = regime == null ? "" : _kingdom.id + regime.id + Government.IsRepublic(_kingdom) + string.Join(",", RegimeNames.Reasons(_kingdom, regime));
             Rebuild(_regime, ref _regimeKey, regimeKey, () => ParliamentWindow.RegimeLine(_regime, _kingdom, regime, W));
@@ -91,7 +85,6 @@ namespace DiplomacyOverhaul
             Rebuild(_detail, ref _detailKey, DetailKey(city), () => BuildDetail(city));
         }
 
-        // 亮着的家族：鼠标下那块领地的家族，没有时是锁定的家族
         static long Highlight
         {
             get
@@ -120,8 +113,6 @@ namespace DiplomacyOverhaul
 
         static string Age(Actor pActor) => LM.Get("vd_election_age").Replace("$age$", pActor.getAge().ToString());
 
-        // ---------- 共和国：执政选举 ----------
-
         static string RepublicKey(Election e)
         {
             var sb = new StringBuilder("r").Append(_kingdom.id).Append('|');
@@ -141,7 +132,6 @@ namespace DiplomacyOverhaul
         {
             Header(_left, LeftX, Top, LeftW, LM.Get("vd_election_republic").Replace("$title$", Government.RulerTitle(_kingdom)), "ui/Icons/iconKings");
 
-            // 执政和离改选还有几年
             float y = Top + 23f;
             RectTransform status = Sliced(_left, Slot, LeftX, y, LeftW, 18f);
             Actor king = _kingdom.king;
@@ -154,12 +144,9 @@ namespace DiplomacyOverhaul
             y += 21f;
             if (e == null) return;
 
-            // 玩家点过的候选人才加框，「指定执政」指定的就是他
             Candidate picked = e.candidates.Find(c => c.actor.data.id == _pick);
 
-            // 候选人
             const float cardH = 64f;
-            // 一般三位；三个集团再加不在集团里的现任时是四位
             int cols = Mathf.Max(3, e.candidates.Count);
             float cw = (LeftW - 4f * (cols - 1)) / cols;
             for (int i = 0; i < e.candidates.Count; i++)
@@ -169,7 +156,6 @@ namespace DiplomacyOverhaul
                 RectTransform card = Button(_left, LeftX + i * (cw + 4f), y, cw, cardH, Slot, () => { _pick = id; Refresh(); });
                 Avatar(card, c.actor, (cw - 26f) / 2f, 5f, 26f);
                 Text(card, Fit(c.actor.getName(), 7, cw - 6f), 0f, 33f, cw, 10f, 7, Color.white, TextAnchor.MiddleCenter);
-                // 集团推出的候选人写集团名
                 if (c.bloc != null) Text(card, Fit(Blocs.Name(c.bloc), 6, cw - 6f), 0f, 43f, cw, 8f, 6, ParliamentWindow.BlocColor(c.bloc), TextAnchor.MiddleCenter);
                 else Text(card, Fit(ClanName(c.clan.clan), 6, cw - 6f), 0f, 43f, cw, 8f, 6, ClanText(c.clan.clan), TextAnchor.MiddleCenter);
                 Text(card, c.votes + " <size=6><color=" + Tag(Muted) + ">" + LM.Get("vd_election_seats") + "</color></size>", 0f, 51f, cw, 12f, 10, Gold, TextAnchor.MiddleCenter);
@@ -177,7 +163,6 @@ namespace DiplomacyOverhaul
             }
             y += cardH + 4f;
 
-            // 议席半圆：按候选人分块，从左到右和卡片一样，块里按氏族的议席从多到少
             const float slotH = 88f, aw = 152f, ah = 78f;
             RectTransform slot = Sliced(_left, Slot, LeftX, y, LeftW, slotH);
             RectTransform area = Box(slot, 8f, (slotH - ah) / 2f, aw, ah);
@@ -201,7 +186,6 @@ namespace DiplomacyOverhaul
                 for (int i = 0; i < pc.seats && s < seats.Count; i++, s++)
                     Swatch(area, seats[s].x - size / 2f, seats[s].y - size / 2f, size, color, alpha);
             }
-            // 半圆右边一栏写预计当选的人：头像、名字（长了折行）、得票
             float rx = aw + 14f, rw = LeftW - rx - 6f;
             string winnerName = e.winner.actor.getName();
             float nameH = Measure(winnerName, 8) <= rw ? 10f : 20f;
@@ -214,7 +198,6 @@ namespace DiplomacyOverhaul
             Text(slot, tally, rx, by + 44f + nameH, rw, 12f, 8, Gold, TextAnchor.MiddleCenter);
             y += slotH + 3f;
 
-            // 表决明细：每个氏族投给谁；集团收成一行（集团的成员都投给自己的候选人），点开看成员
             const float rowH = 11f, indent = 8f;
             float buttonsY = H - 30f;
             var rows = new List<(Bloc bloc, ParliamentClan clan)>();
@@ -286,9 +269,7 @@ namespace DiplomacyOverhaul
             Text(appoint, LM.Get("vd_election_appoint").Replace("$title$", Government.RulerTitle(_kingdom)), 0f, 0f, bw, 18f, 7, Color.white, TextAnchor.MiddleCenter);
         }
 
-        // ---------- 君主国：王位继承 ----------
-
-        // 原版挑继承人的同一套：王室里能继位的人，按年龄和文化的继承特质排；之后是附庸里出身王室的国王，见 Succession
+        // 沿用原版王室继承人筛选排序逻辑，并追加附庸中的王室继承人。
         static List<Actor> Heirs(Kingdom pKingdom)
         {
             var result = new List<Actor>();

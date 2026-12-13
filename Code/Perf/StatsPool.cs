@@ -6,10 +6,7 @@ using HarmonyLib;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 单位每次重算属性都会 BaseStats.clear() 丢掉全部属性容器，再在 set() 里为每个属性 new 一个，
-    // 这是并行任务里最大的内存分配来源。这里在 clear() 时把容器放回池子，set() 新建时从池子取。
-    // 容器只被所属的 BaseStats 引用（克隆走 mergeStats 新建，界面只在同一次调用里读），所以可以复用。
-    // 属性重算在多个线程上跑，池子按线程分开
+    // BaseStatsContainer 仅由所属 BaseStats 独占引用；属性重算并发执行，对象池按线程隔离
     static class StatsPool
     {
         const int MaxPerThread = 2048;
@@ -26,7 +23,6 @@ namespace DiplomacyOverhaul.Perf
             return new BaseStatsContainer();
         }
 
-        // 验证：所有单位的属性表里，没有容器被两处同时持有，也没有正在用的容器躺在本线程的池子里
         public static void VerifyNoAlias()
         {
             var seen = new HashSet<BaseStatsContainer>();

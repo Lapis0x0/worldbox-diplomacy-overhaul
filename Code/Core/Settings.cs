@@ -3,7 +3,6 @@ using NeoModLoader.api;
 
 namespace DiplomacyOverhaul
 {
-    // 模组设置：只有各系统的开关。ModConfig 由外壳在启动和热重载时传入，改了马上存盘
     public static class Settings
     {
         public static ModConfig Config;
@@ -26,7 +25,7 @@ namespace DiplomacyOverhaul
         public static bool CycleEnabled => Get(GroupCycle, "vd_cycle_enabled");
         public static bool GovernmentAutoEnabled => Get(GroupGovernment, "vd_gov_auto_enabled");
         public static bool GovernmentNameEnabled => Get(GroupGovernment, "vd_gov_name_enabled");
-        // 旧的「历史事件改制」总开关，已拆成设置面板里的几个开关，只在迁移时读一次
+        // 旧版「历史事件改制」总开关，仅用于配置迁移
         public const string KeyGovEvents = "vd_gov_events_enabled";
         public static bool PerfEnabled => Get(GroupPerf, "vd_perf_enabled");
         public static bool ParliamentEnabled => Get(GroupParliament, KeyParliament);
@@ -35,10 +34,8 @@ namespace DiplomacyOverhaul
         public static bool BuildingsEnabled => Get(GroupEconomy, KeyBuildings);
         public static bool BordersEnabled => Get(GroupDisplay, "vd_borders_enabled");
 
-        // 政策每次读取都要看议会开关，读过的值记下来，改的时候一起改
         static readonly Dictionary<string, bool> _cache = new Dictionary<string, bool>();
 
-        // 开关默认都是开的
         public static bool Get(string pGroup, string pId)
         {
             if (_cache.TryGetValue(pId, out bool v)) return v;

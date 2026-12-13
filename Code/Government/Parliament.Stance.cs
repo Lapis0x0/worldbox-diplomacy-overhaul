@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 议会：各股势力的处境和意识形态
     public static partial class Parliament
     {
         public static Faction FactionOf(float pX, float pY)
@@ -12,7 +11,6 @@ namespace DiplomacyOverhaul
             return pX < 0f ? Faction.Aristocrats : Faction.Republican;
         }
 
-        // 门第、离首都的远近、族长的年龄都和同一个议会里的其他势力比
         class StanceContext
         {
             public readonly Kingdom kingdom;
@@ -46,7 +44,7 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 刚建的家族按 10 年算，免得 0 岁的家族把倍数拉得没边
+        // 加 10 年平滑项，防止新建氏族在取对数时产生极端偏移
         static float LogAge(Clan pClan) => Mathf.Log(Date.getYearsSince(pClan.data.created_time) + 10f);
 
         static void Situation(Kingdom pKingdom, ParliamentClan pClan, StanceContext pContext)
@@ -65,7 +63,6 @@ namespace DiplomacyOverhaul
             }
             pClan.coast = coast / n;
             pClan.foreign = foreign / n;
-            // 王室住在首都，外地的城不把它拉成地方势力
             pClan.far = pClan.ruling || pContext.farthest <= 0f ? 0f : Mathf.Clamp01(distance / n / pContext.farthest);
             pClan.promoted = (float)merit / n;
         }
@@ -73,7 +70,6 @@ namespace DiplomacyOverhaul
         static Actor VoiceOf(Kingdom pKingdom, ParliamentClan pClan)
         {
             if (pClan.ruling && pKingdom.hasKing() && pKingdom.king.isAlive()) return pKingdom.king;
-            // 族长住在别国时替不了这一支说话，由本国议席最多的城主占主导
             if (!pClan.cadet)
             {
                 Actor chief = pClan.clan.getChief();
@@ -97,7 +93,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // 城里文化、宗教、语言和国家不同的居民的比例（三项取平均），每城每年数一次
         static readonly Dictionary<long, (int year, float share)> _foreign = new Dictionary<long, (int, float)>();
 
         public static float Foreign(City pCity)
@@ -134,14 +129,9 @@ namespace DiplomacyOverhaul
             return n > 0 ? sum / n : 0f;
         }
 
-        // 换了占主导的人，意识形态只往新人那边挪这么多
         const float Inherit = 1f / 3f;
         const float MembersWeight = 0.25f;
 
-        // 保守-激进：门第，比议会里的平均老 4 倍 -0.6、新 4 倍 +0.6；占主导的人的心性和年龄（见 VoiceRadical）；
-        // 族人的心性按平均值算四分之一；家风。
-        // 分权-集权：离首都的远近，在首都 +0.6、和最远的城一样远 -0.6，城少的国家按 Spread 打折；占主导的人多疑、野心（见 VoiceCentral）；家风。
-        // 最后按政见特质定下站在哪一边（见 Politics）
         static void Stance(ParliamentClan pClan, StanceContext pContext)
         {
             Clan clan = pClan.clan;
@@ -165,12 +155,9 @@ namespace DiplomacyOverhaul
             pClan.faction = FactionOf(pClan.x, pClan.y);
         }
 
-        // 国家铺得多开：一座城没有地方可言，离首都的远近不算；每多一座城加 1/4，5 座城及以上算满
         static float Spread(Kingdom pKingdom) => Mathf.Clamp01((pKingdom.countCities() - 1) / 4f);
 
-        // 占主导的人带来的那部分意识形态。换人时只往新人那边挪 1/3，记在支系上，
-        // 所以一支的立场是几代人慢慢攒下来的，不会因为换一个族长整个翻过来。
-        // 这里只算不记；记下在年结算（RecordVoices）
+        // 此处仅做只读推算，不写回支系；实际持久化在年结算 RecordVoices 中完成
         static (float x, float y) VoicePart(ParliamentClan pClan, StanceContext pContext)
         {
             Branch b = pClan.branch;
@@ -181,7 +168,6 @@ namespace DiplomacyOverhaul
             return b != null && b.voice >= 0 ? (b.x + (nx - b.x) * Inherit, b.y + (ny - b.y) * Inherit) : (nx, ny);
         }
 
-        // 年结算：换了占主导的人的支系记下新人，他带来的意识形态并进攒下的立场，恩怨淡掉一些
         static void RecordVoices(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
             StanceContext context = null;
@@ -205,17 +191,14 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 占主导的人上任了几年；没有记录（立支以来一直是他、或者旧存档）时当作很久
         public static int VoiceYears(ParliamentClan pClan)
         {
             Branch b = pClan.branch;
             if (b == null) return int.MaxValue;
-            // 刚换人，还没到年结算
             if (b.voice >= 0 && pClan.voice != null && b.voice != pClan.voice.data.id) return 0;
             return b.voiceSince < 0 ? int.MaxValue : Date.getCurrentYear() - b.voiceSince;
         }
 
-        // 心性对变革的态度：想变局的偏激进，安于现状、守规矩、怕变数的偏保守
         static float Temper(Actor pActor)
         {
             float t = 0f;
@@ -228,7 +211,6 @@ namespace DiplomacyOverhaul
             return t;
         }
 
-        // 心性，狂人走极端（翻倍）；年龄和议会里各家占主导的人的平均年龄比，每老 40 岁 -0.4
         internal static float VoiceRadical(Actor pVoice, float pMeanAge)
         {
             float t = Temper(pVoice);
@@ -236,7 +218,6 @@ namespace DiplomacyOverhaul
             return t - Mathf.Clamp((pVoice.getAge() - pMeanAge) / 40f, -1f, 1f) * 0.4f;
         }
 
-        // 要朝廷管还是自己管：多疑 +0.3（什么都要抓在手上）；野心勃勃的王室想大权独揽 +0.4，别家想自立门户 -0.4
         internal static float VoiceCentral(Actor pVoice, bool pRuling)
         {
             float c = 0f;
@@ -245,7 +226,7 @@ namespace DiplomacyOverhaul
             return c;
         }
 
-        // 原版只给国王和城主定性格，这里对族长照同样的规则算：外交和治理谁高，武力再高过它就是尚武
+        // 原版仅对国王与城主计算性格，此处对氏族代表沿用原版判定规则
         internal static string Personality(Actor pActor)
         {
             if (pActor == null || !pActor.isAlive()) return "balanced";
@@ -264,7 +245,6 @@ namespace DiplomacyOverhaul
 
         internal static bool Has(Actor pActor, string pTrait) => pActor != null && pActor.isAlive() && pActor.hasTrait(pTrait);
 
-        // 家风：按氏族 id 定下的一点固定偏向，-0.4 到 +0.4
         static float HouseStyle(long pClanId, int pSalt)
         {
             ulong h = (ulong)pClanId * 0x9E3779B97F4A7C15UL + (ulong)pSalt * 0xC2B2AE3D27D4EB4FUL;

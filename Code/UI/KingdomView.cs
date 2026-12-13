@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 王国在界面上的样子：王国窗口、悬停提示、地图名牌上的称号，地图上附庸的边界颜色。领袖的称呼见 RulerTitles
-    // 王国窗口和悬停提示是原版两处不同的代码，改称号两处都要改
-
-    // 王国窗口：标题下方的"王国"换成政体名（附庸接上宗主名），概览里显示宗主。宗主的附庸那一行见 VassalsView
     [HarmonyPatch(typeof(KingdomWindow), "showStatsRows")]
     static class Patch_KingdomWindow
     {
@@ -33,13 +29,12 @@ namespace DiplomacyOverhaul
         {
             LocalizedText title = FindTitle(pWindow);
             if (title == null) return;
-            // 副标题里宗主名、周期阶段带颜色标签，原版这行没开富文本
+            // 副标题中的宗主名与周期阶段含颜色标签，原版文本组件默认未开启富文本。
             UnityEngine.UI.Text text = title.GetComponent<UnityEngine.UI.Text>();
             if (text != null) text.supportRichText = true;
             title.setKeyAndUpdate(Government.TitleKey(pKingdom));
         }
 
-        // 「查看王国的国王」按钮的提示按政体换成领袖的称呼
         static readonly Dictionary<KingdomWindow, TipButton> _rulerButtons = new Dictionary<KingdomWindow, TipButton>();
 
         static void UpdateRulerButton(KingdomWindow pWindow, Kingdom pKingdom)
@@ -85,7 +80,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 选中王国时底部的信息栏：金币格原版是全国所有人身上的钱之和，换成国库
     [HarmonyPatch(typeof(SelectedKingdom), "showStatsGeneral")]
     static class Patch_SelectedKingdomTreasury
     {
@@ -110,8 +104,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 王国窗口：「领袖财富」后面接一行行政效率（悬停看来源和影响）、一行国库，国家置办军械时接一行禁军的制式，禁军欠饷时再接一行。原版接着显示上缴比例，在它前面插进去。
-    // 城市窗口：上缴比例前面，国家营建过的建筑一行，有地方兵时加一行地方军的制式，地方兵欠饷时再加一行
     [HarmonyPatch(typeof(StatsWindow), "showStatRow", typeof(string), typeof(object), typeof(string), typeof(MetaType), typeof(long), typeof(bool), typeof(string), typeof(string), typeof(TooltipDataGetter), typeof(bool))]
     static class Patch_KingdomTreasuryRow
     {
@@ -150,7 +142,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 欠饷减掉的伤害，如「-15%」
     static class UnpaidText
     {
         internal const string Color = "#FF8F7A";
@@ -158,7 +149,6 @@ namespace DiplomacyOverhaul
         internal static string Of(float pPenalty) => "-" + Mathf.RoundToInt(pPenalty * 100f) + "%";
     }
 
-    // 城市提示：地方兵欠饷时，最后加一行
     [HarmonyPatch(typeof(TooltipLibrary), "showCity", typeof(string), typeof(Tooltip), typeof(TooltipData))]
     static class Patch_CityTooltipUnpaid
     {
@@ -185,10 +175,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 地图：附庸国的边界线使用宗主国的颜色；行省连填充也用宗主国的颜色，看上去是宗主版图的一部分，
-    // 和宗主之间仍留一条边界线。只换颜色、保留原来的透明度（清空填充的模式下填充仍是透明的）。
-    // 在原版处理淡出和选中高亮之前换，淡出照常；排在其他模组前面，接管边界绘制的模组（如平滑边界）
-    // 在这一步记下的也是换过的颜色
+    // 在原版淡出/选中处理前替换附庸边界与行省填充色（保留原 alpha），优先级排在边界接管补丁之前以确保其读取替换色。
     [HarmonyPatch(typeof(ZoneCalculator), "checkFadeAndSelectionColors")]
     static class Patch_ZoneBorder
     {
@@ -217,7 +204,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 鼠标悬停在疆域上的王国提示：副标题"王国"换成政体名，附庸再接上宗主名
     [HarmonyPatch(typeof(TooltipLibrary), "showKingdom")]
     static class Patch_KingdomTooltip
     {
@@ -245,8 +231,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 王国、城市提示：「国王」一行按政体换成领袖的称呼（见 RulerTitles）。
-    // 王国提示：「领袖财富」后面接一行行政效率、一行国库，插在原版的城市数一行前面
     [HarmonyPatch(typeof(Tooltip), nameof(Tooltip.addLineText))]
     static class Patch_KingdomTooltipTreasury
     {
@@ -273,7 +257,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 地图上的国家名牌：showTextKingdom 里用 kingdom.name 拼名牌文字，这里换成带政体的显示名
     [HarmonyPatch(typeof(NameplateText), nameof(NameplateText.showTextKingdom))]
     static class Patch_KingdomNameplate
     {

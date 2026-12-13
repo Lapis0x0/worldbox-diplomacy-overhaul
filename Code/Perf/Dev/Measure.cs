@@ -9,8 +9,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 测一段时间的帧耗时。detail 模式另外打开原版 Bench，把各子系统「每帧平均毫秒」排出来；
-    // Bench 本身有开销，所以比较优化前后的总帧耗时要用不带 detail 的测量
     public static class Measure
     {
         const string ProfileHarmonyId = "lapis0x0.worldbox_performance.profile";
@@ -58,7 +56,7 @@ namespace DiplomacyOverhaul.Perf
             _gc_frames = 0;
             _spikes.Clear();
             _world_time_start = World.world.getCurWorldTime();
-            // 垂直同步和帧率上限会把帧耗时取整到刷新间隔，测量时去掉
+            // 测量期间关闭 VSync 与帧率上限，避免帧耗时被刷新周期量化
             _saved_vsync = QualitySettings.vSyncCount;
             _saved_target_fps = Application.targetFrameRate;
             QualitySettings.vSyncCount = 0;
@@ -71,13 +69,13 @@ namespace DiplomacyOverhaul.Perf
                     postfix: new HarmonyMethod(typeof(Measure), nameof(BenchEndPostfix)));
                 _profile.Patch(AccessTools.Method(typeof(Bench), nameof(Bench.benchSave)),
                     postfix: new HarmonyMethod(typeof(Measure), nameof(BenchSavePostfix)));
-                // arm64 原生副本的 HarmonyX 给泛型方法打补丁会卡死游戏；这几项只用来统计分配量，在那里跳过
+                // arm64 原生模式下 HarmonyX 补丁泛型方法会导致挂起，此处跳过
                 if (!Arm64)
                 {
                     foreach (Type batch in new[] { typeof(Batch<Actor>), typeof(Batch<Building>) })
                         _profile.Patch(AccessTools.Method(batch, "runUpdater"), new HarmonyMethod(typeof(Measure), nameof(JobPrefix)),
                             new HarmonyMethod(typeof(Measure), nameof(JobPostfix)));
-                    // 泛型类型的方法：每个阶段一个专用补丁，键名写死，不用 __originalMethod
+                    // 泛型类型方法无法可靠获取 __originalMethod，各阶段使用专用 Postfix 与固定键名
                     foreach (string phase in new[] { "Pre", "Parallel", "Post" })
                         _profile.Patch(AccessTools.Method(typeof(JobManagerBase<BatchBuildings, Building>), "updateBaseJobs" + phase),
                             new HarmonyMethod(typeof(Measure), nameof(JobPrefix)),
@@ -96,7 +94,6 @@ namespace DiplomacyOverhaul.Perf
             }
             if (pMono)
             {
-                // 所有脚本的 Update/LateUpdate 各自计时，看帧时间里脚本占多少、Unity 本身（渲染、界面布局）占多少
                 _profile = _profile ?? new Harmony(ProfileHarmonyId);
                 int n = 0;
                 foreach (MethodBase method in MonoTargets())
@@ -152,7 +149,7 @@ namespace DiplomacyOverhaul.Perf
                 QualitySettings.vSyncCount = _saved_vsync;
                 Application.targetFrameRate = _saved_target_fps;
             }
-            // 按 ID 撤掉，包括热重载前旧程序集、或打补丁中途失败留下的计时补丁
+            // 按 Harmony ID 卸载，一并清理热重载前旧程序集或中途失败残留的补丁
             new Harmony(ProfileHarmonyId).UnpatchSelf();
             _profile = null;
             Bench.bench_enabled = false;
@@ -163,9 +160,8 @@ namespace DiplomacyOverhaul.Perf
         {
             if (!Running) return;
             float dt = Time.unscaledDeltaTime;
-            // 第一帧的耗时属于开始测量之前
+            // 丢弃首帧 deltaTime（包含开始测量前的耗时）
             if (_elapsed > 0f || _frames.Count > 0) _frames.Add(dt);
-            // 每帧分配量：托管堆占用的增长，发生回收的那一帧不算
             long used = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             int gcs = System.GC.CollectionCount(0);
             if (gcs == _frame_gc && used > _frame_used) _frame_alloc += used - _frame_used;
@@ -196,7 +192,6 @@ namespace DiplomacyOverhaul.Perf
             sb.Append($" units={w.units.Count} buildings={w.buildings.Count} zoom={MoveCamera.instance.main_camera.orthographicSize:F0}");
             sb.Append($" heap={UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576}MB");
             if (_spikes.Count > 0) sb.Append(" spikes=" + string.Join(",", _spikes));
-            // 世界没在走时测到的只是画面，不能拿来比模拟的开销
             if (World.world.getCurWorldTime() - _world_time_start <= 0) sb.Append(" INVALID=world_paused");
             Dev.Log(sb.ToString());
             if (_detail) Dev.Log($"  dirty_tiles/frame={(double)_dirty_tiles / n:F0} tiles={World.world.tiles_list.Length}");
@@ -245,8 +240,6 @@ namespace DiplomacyOverhaul.Perf
             if (Running) Add(pGroupID, pID, pValue);
         }
 
-        // 原版没埋点的几处：自己计时
-        // 开发命令 probe 追加的临时计时目标，形如 Actor.updatePathMovement
         public static readonly List<string> Probes = new List<string>();
 
         static IEnumerable<MethodBase> ExtraTargets()
@@ -259,7 +252,7 @@ namespace DiplomacyOverhaul.Perf
                 foreach (MethodInfo m in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                     if (m.Name == probe.Substring(dot + 1) && m.GetMethodBody() != null) yield return m;
             }
-            // 开发命令在 MapBox.Update 的前缀里执行，measure 开始时它正在执行；arm64 上给执行中的方法打补丁会卡死
+            // measure 在 MapBox.Update Prefix 中启动；arm64 上补丁正在执行的方法会导致挂起
             if (!Arm64) yield return AccessTools.Method(typeof(MapBox), "Update");
             yield return AccessTools.Method(typeof(MapBox), "updateSimulation");
             yield return AccessTools.Method(typeof(MapBox), "updateDirtyMetaContainersAndCleanup");
@@ -279,12 +272,11 @@ namespace DiplomacyOverhaul.Perf
                 yield return AccessTools.Method(typeof(MapBox), name);
             yield return AccessTools.Method(typeof(BuildingZonesSystem), "update");
             yield return AccessTools.Method(typeof(ActorManager), "prepareForMetaChecks");
-            // 注意：泛型类型上的方法拿不到 __originalMethod，运行时会每帧抛异常，不能放进来
+            // 泛型类型方法无法获取 __originalMethod，不可加入通用计时列表
             yield return AccessTools.Method(typeof(BuildingManager), "update");
             yield return AccessTools.Method(typeof(ActorManager), "update");
             yield return AccessTools.Method(typeof(CityManager), "update");
             yield return AccessTools.Method(typeof(KingdomManager), "update");
-            // 每个地图图层各自的 draw
             foreach (System.Type type in typeof(MapLayer).Assembly.GetTypes())
             {
                 if (!typeof(MapLayer).IsAssignableFrom(type)) continue;
@@ -307,10 +299,9 @@ namespace DiplomacyOverhaul.Perf
             gc = System.GC.CollectionCount(0),
         };
 
-        // 分配量：前后读托管堆占用（粒度 4KB，累计多帧后统计上可用），期间发生回收的那次丢弃
         static readonly Dictionary<string, long> _alloc = new Dictionary<string, long>();
 
-        // 先读结束时的占用，再做任何可能分配内存的事（拼键名等），否则会把测量自己的分配算进去
+        // 须在拼接键名等任何分配操作前读取堆占用，避免计入测量自身开销
         static long Delta(State pStart)
         {
             long used = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
@@ -359,7 +350,7 @@ namespace DiplomacyOverhaul.Perf
             AddAlloc(key, delta);
         }
 
-        // 键名缓存：统计代码本身不能每次分配字符串，否则会算进外层方法的分配量
+        // 缓存键名以避免统计路径产生字符串分配污染外层测量结果
         static readonly Dictionary<object, string> _job_keys = new Dictionary<object, string>();
         static readonly Dictionary<(object, string), string> _phase_keys = new Dictionary<(object, string), string>();
         static readonly Dictionary<(MethodBase, Type), string> _method_keys = new Dictionary<(MethodBase, Type), string>();

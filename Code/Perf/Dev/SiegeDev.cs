@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 开发命令 borders siege <城名> <秒> [国名]：挑一个挨着这座城的别国（或给定的国家），没开战就宣战，在给定秒数内把攻城进度从 0 推到 99，
-    // 然后放手，进度照原版慢慢退回。看攻城推进线和战线的画法用，不让城真的易手
     static class SiegeDev
     {
         static City _city;
@@ -37,7 +35,6 @@ namespace DiplomacyOverhaul.Perf
             return $"  {by.name} → {city.name}（{city.kingdom.name}）{_seconds:0}s";
         }
 
-        // borders wars <对数>：按城市数从多到少，让每个国家和一个接壤的、不属同一宗藩、还没交战的国家开战（盟友也算），凑够对数为止（测打仗时的边界开销）
         public static string Wars(int pPairs)
         {
             var lines = new List<string>();
@@ -65,7 +62,6 @@ namespace DiplomacyOverhaul.Perf
 
         public static bool Running => _city != null;
 
-        // borders annex <城名> [国名]：把这座城划给给定的国家，不给就划给挨着它的一个别国（看翻牌用）
         public static string Annex(string pCity, string pKingdom)
         {
             City city = World.world.cities.FirstOrDefault(c => c.name == pCity && !c.isRekt());
@@ -73,7 +69,6 @@ namespace DiplomacyOverhaul.Perf
             Kingdom by = pKingdom != null ? World.world.kingdoms.FirstOrDefault(k => k.data.name == pKingdom && k.isAlive()) : Neighbor(city);
             if (by == null) return "! no kingdom for " + pCity;
             string from = city.kingdom?.name;
-            // 取消选中的神力，录动画时不叠外交神力的高亮
             PowerButtonSelector.instance?.unselectAll();
             city.joinAnotherKingdom(by);
             WorldTile tile = city.getTile();

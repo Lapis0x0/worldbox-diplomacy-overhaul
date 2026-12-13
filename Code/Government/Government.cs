@@ -10,9 +10,6 @@ namespace DiplomacyOverhaul
         Republic = 1
     }
 
-    // 政体：一个原版王国特质组，组内特质互斥。
-    // 国家记一个政体大类（君主制 / 共和国），诞生时按文化掷出，之后只由历史事件改变；
-    // 显示的特质由大类、城市数、附庸状态每年重新算
     public static class Government
     {
         public const string GroupId = "vd_government";
@@ -25,19 +22,16 @@ namespace DiplomacyOverhaul
         public const string Dominion = "vd_gov_dominion";
         public const string Province = "vd_gov_province";
         public const string HereditaryProvince = "vd_gov_hereditary_province";
-        // 旧版的城邦，已取消；旧存档里的会被换掉
+        // 已废弃的旧版城邦特质，仅用于清理旧存档与热重载残留
         const string LegacyCityState = "vd_gov_city_state";
 
-        // 最近一次设置或生效的政体；与当前政体不一致说明玩家手动改过
         const string KeyAuto = "vd_gov_auto";
         const string KeyLocked = "vd_gov_locked";
         const string KeyForm = "vd_gov_form";
-        // 共和国由将领夺权建立
         const string KeyMilitary = "vd_gov_military";
 
-        // 诞生时是共和国的概率，看文化的继承特质
-        const float RepublicChanceStrong = 0.5f;  // 外交晋升、黄金法则
-        const float RepublicChanceMild = 0.25f;   // 名望之冠
+        const float RepublicChanceStrong = 0.5f;
+        const float RepublicChanceMild = 0.25f;
         const float RepublicChanceBase = 0.1f;
 
         static readonly string[] Ids = { Kingdom, Empire, Republic, MerchantRepublic, MilitaryRepublic, Duchy, Dominion, Province, HereditaryProvince };
@@ -46,7 +40,6 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            // 热重载时库里还留着旧版的城邦特质
             KingdomTrait legacy = AssetManager.kingdoms_traits.dict.TryGetValue(LegacyCityState, out KingdomTrait l) ? l : null;
             if (legacy != null)
             {
@@ -66,7 +59,6 @@ namespace DiplomacyOverhaul
             });
         }
 
-        // 一组互斥的王国特质（政体、王朝周期）；组名的 key 是 trait_group_<组 id>
         public static void AddTraitGroup(string pGroupId, string pColor, string[] pIds, string[] pIcons)
         {
             Core.Upsert(AssetManager.kingdoms_traits_groups, new KingdomTraitGroupAsset
@@ -88,16 +80,15 @@ namespace DiplomacyOverhaul
                     has_description_2 = false,
                     rarity = Rarity.R0_Normal
                 });
-                // 热重载时图标可能换了，清掉缓存的旧图
+                // 清空缓存以防热重载后残留旧图标
                 trait.cached_sprite = null;
             }
 
-            // 特质库在模组加载前已经 link 过，互斥关系要自己补上
+            // 原版特质库在模组加载前已完成 link，需手动建立互斥引用；热重载时组员可能变更，整组重建
             var traits = new List<KingdomTrait>();
             foreach (string id in pIds) traits.Add(AssetManager.kingdoms_traits.get(id));
             foreach (KingdomTrait t in traits)
             {
-                // 整组重建：热重载时组员可能变了
                 t.opposite_list = new List<string>();
                 t.opposite_traits = new HashSet<KingdomTrait>();
                 foreach (KingdomTrait other in traits)
@@ -121,9 +112,6 @@ namespace DiplomacyOverhaul
         public const string VanillaTitleKey = "kingdom";
         public const string CustomTitlePrefix = "vd_kingdom_title_";
 
-        // 王国窗口和悬停提示里政体名用的 key。附庸是"政体 · 宗主"，帝国是"政体 · 周期阶段"，
-        // 没有现成的 key，按国家写进当前语言表：原版会按 key 刷新文字，直接改文字会被冲掉
-        // 名牌、悬停提示里显示的国名：后面接上政体（「科英布拉公国」），国名本身不改
         public static string DisplayName(Kingdom pKingdom)
         {
             KingdomTrait gov = Settings.GovernmentNameEnabled ? Current(pKingdom) : null;
@@ -131,6 +119,7 @@ namespace DiplomacyOverhaul
             return LM.Get("vd_kingdom_display_name").Replace("$name$", pKingdom.name).Replace("$gov$", LM.Get(gov.getLocaleID()));
         }
 
+        // 原版 UI 会按 key 刷新文本，动态拼接的标题需写入当前语言表以防被覆盖
         public static string TitleKey(Kingdom pKingdom)
         {
             string key = Current(pKingdom)?.getLocaleID() ?? VanillaTitleKey;
@@ -147,8 +136,6 @@ namespace DiplomacyOverhaul
             return customKey;
         }
 
-        // 领袖的称呼按显示的政体取，还没判定政体的按大类；国王、皇帝、执政再按政制换成更贴切的叫法（见 RegimeNames.RulerKey），
-        // 护国公和附庸的称呼不换
         public static string RulerKey(Kingdom pKingdom) => RegimeNames.RulerKey(pKingdom, BaseRulerKey(pKingdom));
 
         static string BaseRulerKey(Kingdom pKingdom)
@@ -170,8 +157,6 @@ namespace DiplomacyOverhaul
 
         public static string RulerTitle(Kingdom pKingdom) => LM.Get(RulerKey(pKingdom));
 
-        // 含 $title$ 的文案模板按国家的领袖称呼注册成一个 key（「$title$在位(年)」→「皇帝在位(年)」）。
-        // 原版界面按 key 显示文字，拼出来的文字要先注册才不会被冲掉
         public static string TitledKey(Kingdom pKingdom, string pTemplate)
         {
             string ruler = RulerKey(pKingdom);
@@ -187,7 +172,7 @@ namespace DiplomacyOverhaul
             return (GovForm)form;
         }
 
-        // 不掷政体，只看已经记下的；国家刚建立、文化还没定时用（还没记下的算君主制）
+        // 仅读取已记录值而不触发随机判定，供建国初期文化尚未确定时使用
         public static bool IsRepublic(Kingdom pKingdom)
         {
             pKingdom.data.get(KeyForm, out int form, -1);
@@ -200,7 +185,6 @@ namespace DiplomacyOverhaul
             return military;
         }
 
-        // 共和国没有王室：家族轮流执政
         public static void SetForm(Kingdom pKingdom, GovForm pForm, bool pMilitary = false)
         {
             pKingdom.data.set(KeyForm, (int)pForm);
@@ -209,9 +193,6 @@ namespace DiplomacyOverhaul
             if (pForm == GovForm.Republic) pKingdom.data.royal_clan_id = -1L;
         }
 
-        // 新国家（包括旧存档里还没有记录的）掷一次政体。
-        // 原版一局里文化很少，文化只改变概率，同一文化下的国家也各不相同
-        // 已经有政体特质的（旧存档）按特质定，没有才掷
         static void EnsureForm(Kingdom pKingdom)
         {
             pKingdom.data.get(KeyForm, out int form, -1);
@@ -219,11 +200,9 @@ namespace DiplomacyOverhaul
             string current = Current(pKingdom)?.id;
             GovForm? known = FormOf(current);
             if (known != null) SetForm(pKingdom, known.Value, current == MilitaryRepublic);
-            // 设置里关掉「新兴共和国」时新国家都是君主制
             else SetForm(pKingdom, Tune.NewRepublic.On && Randy.randomChance(RepublicChance(pKingdom.culture)) ? GovForm.Republic : GovForm.Monarchy);
         }
 
-        // 政体特质对应的大类，和自动判定一致：自治领、行省是共和制，公国、世袭行省是君主制
         static GovForm? FormOf(string pGov)
         {
             if (pGov == null) return null;
@@ -240,8 +219,6 @@ namespace DiplomacyOverhaul
             return RepublicChanceBase;
         }
 
-        // 开战倾向：停战多少年后才会再开战、敢挑兵力是自己多少倍的对手。王国、帝国同原版（5 年、1 倍）
-        // 再乘上外交路线的倍数
         public static int WarTimeout(Kingdom pKingdom)
         {
             int years;
@@ -267,7 +244,6 @@ namespace DiplomacyOverhaul
             return ratio * Policies.WarStrengthFactor(pKingdom);
         }
 
-        // 诸家族共治的共和国城市更安定；军事共和国没有这份加成
         public const int RepublicLoyalty = 5;
 
         public static int CityLoyalty(City pCity)
@@ -287,7 +263,6 @@ namespace DiplomacyOverhaul
                 if (Integration.IsProvince(pKingdom)) return Integration.IsHereditary(pKingdom) ? HereditaryProvince : Province;
                 return republic ? Dominion : Duchy;
             }
-            // 帝国按整个宗藩的城市数算，分封出去的城也算
             if (!republic) return Vassals.BlocCities(pKingdom) >= Cycle.EmpireCities ? Empire : Kingdom;
             if (IsMilitary(pKingdom)) return MilitaryRepublic;
             if (pKingdom.culture != null && pKingdom.culture.hasTrait("golden_rule")) return MerchantRepublic;
@@ -302,10 +277,10 @@ namespace DiplomacyOverhaul
             RemoveLegacy(pKingdom);
             string current = Current(pKingdom)?.id;
             data.get(KeyAuto, out string last, null);
-            // 清掉旧存档里的锁定标记
+            // 清理旧存档遗留的锁定标记
             data.removeBool(KeyLocked);
 
-            // 玩家在特质编辑器里改过政体：改的是背后的大类和行省状态，称号仍按规则判定
+            // 检测到与上次自动写入值不一致时，视为玩家在特质编辑器中手动修改
             if (last != null && current != null && current != last && last != LegacyCityState)
                 ApplyManual(pKingdom, current);
 
@@ -315,7 +290,6 @@ namespace DiplomacyOverhaul
             data.set(KeyAuto, desired);
         }
 
-        // 政体大类和附庸的行省状态跟着玩家的选择走
         static void ApplyManual(Kingdom pKingdom, string pGov)
         {
             pKingdom.data.set(KeyAuto, pGov);
@@ -324,7 +298,7 @@ namespace DiplomacyOverhaul
             Integration.ApplyTitle(pKingdom, pGov);
         }
 
-        // 旧版的城邦特质：资产已从库里移除，只能按 id 找到实例再删
+        // 该资产已从库中移除，需遍历实例按 id 移除
         static void RemoveLegacy(Kingdom pKingdom)
         {
             foreach (KingdomTrait t in pKingdom.getTraits())

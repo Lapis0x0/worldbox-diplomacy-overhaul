@@ -4,8 +4,7 @@ using UnityEngine.UI;
 
 namespace DiplomacyOverhaul
 {
-    // 流向图的带子：从左边一处流到右边一处，厚度不变，中段按 S 形弯过去。
-    // 坐标照 UiKit：以图的左上角为原点，y 向下
+    // 桑基流向带（坐标系同 UiKit：左上角为原点、y 向下）。
     public class SankeyGraphic : MaskableGraphic
     {
         public struct Band

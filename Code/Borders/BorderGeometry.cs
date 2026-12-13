@@ -2,24 +2,19 @@ using System;
 
 namespace DiplomacyOverhaul.Borders
 {
-    // 平滑边界的几何：一格显示归谁。只看各块地的归属编号，不碰游戏对象。
-    // 采样点先按两层值噪声挪动（幅度约 3 格），再对挪动后所在块及周围 3×3 块的归属做二次 B 样条加权，取权重最大的一方。
-    // 噪声与归属无关，挪动的梯度小于 1，形状的连通关系和不挪动时一样，不会冒出碎斑；
-    // 地块中心自己的权重 0.5625 大于周围八块之和，每块地至少保住中心一片
+    // 平滑边界几何：采样点经两层值噪声偏移（梯度 < 1，保持连通性不产生碎斑），再对 3×3 地块做二次 B 样条加权（中心权重 0.5625 大于其余之和，保证每块地保留中心区域）。
     internal static class BorderGeometry
     {
         public const int ZoneSize = 8;
-        // 挪动后的采样点最远落进隔壁块，再看它周围一圈：一格的归属最远取决于两块之外
+        // 偏移后的采样点最远落入邻块并查询其 3×3 邻域，故单格归属最远受两块外影响。
         public const int Reach = 2;
 
-        // 弯曲幅度（设置项）：采样点最多挪开几格，0 就是原版的方格边界
         static float Warp => Tune.Warp.Value;
         const float ScaleLow = 14f, ScaleHigh = 6f, WeightLow = 0.7f, WeightHigh = 0.3f;
 
         static readonly int[] _candidates = new int[9];
         static readonly float[] _weights = new float[9];
 
-        // pZoneSlot[zx + zy * pZonesX] 是那块地的归属编号；地图外按最近的块算
         public static int Owner(int pX, int pY, int[] pZoneSlot, int pZonesX, int pZonesY)
         {
             float px = pX + Warp * (Fbm(pX, pY, 0x2F1) * 2f - 1f);
@@ -64,7 +59,6 @@ namespace DiplomacyOverhaul.Borders
 
         static int Clamp(int pValue, int pCount) => pValue < 0 ? 0 : pValue >= pCount ? pCount - 1 : pValue;
 
-        // 两层值噪声，0~1（攻城推进线的起伏也用它）
         public static float Fbm(int pX, int pY, int pSeed) =>
             WeightLow * Noise(pX / ScaleLow, pY / ScaleLow, pSeed) + WeightHigh * Noise(pX / ScaleHigh, pY / ScaleHigh, pSeed + 0x51);
 

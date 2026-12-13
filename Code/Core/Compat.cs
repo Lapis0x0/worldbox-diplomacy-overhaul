@@ -5,10 +5,7 @@ using Debug = UnityEngine.Debug;
 
 namespace DiplomacyOverhaul
 {
-    // 原版的毛病和与其他模组共存的兜底，不改玩法
-
-    // 外交关系按两国 id 存取，但计算好感用的是关系里存的王国引用。原版存档时会按 id 重新查一遍这两个引用，
-    // 查不到就留空，关系却留在表里，之后这两国每次算好感都会报错。取关系时发现引用为空，就用传进来的王国补上
+    // 原版反序列化外交关系时按 ID 重建王国引用，缺失时留空但保留条目，后续好感计算将抛空引用；读取时补全
     [HarmonyPatch(typeof(DiplomacyManager), nameof(DiplomacyManager.getRelation))]
     static class Patch_RelationRefs
     {
@@ -25,8 +22,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 好感逐项计算：某一项抛异常时这一项记 0，其余照算。原版一项出错整次计算作废并重抛，
-    // 其他模组的好感项或特质出错时，每次算好感都会报错刷屏。每个出错的项只记一次日志
+    // 隔离单项好感异常：原版单项抛异常会中断整次计算并向上传播，此处单项记 0 并按 ID 去重日志
     [HarmonyPatch(typeof(KingdomOpinion), nameof(KingdomOpinion.calculate))]
     static class Patch_OpinionCalculate
     {
@@ -56,10 +52,8 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 弹道发射时记下射手的国家，每帧据此找附近的敌人。这个国家已经销毁时（原版销毁国家会清空 asset），
-    // 找敌人读 asset 抛空引用；抛在弹道落地之前，这支箭永远不会被移除，之后每帧都抛，
-    // 这一帧弹道之后的模拟和整段画面更新（玩家操作、单位的渲染）全被跳过，画面停住、点什么都没反应。
-    // 记下的国家已销毁时换成射手现在的国家；射手的国家也销毁了，就当没射中，箭照常落地
+    // 原版销毁王国会清空 asset；若飞行中弹道仍引用已销毁王国，索敌读取 asset 将每帧抛空引用并阻断后续模拟与渲染。
+    // 异常回退至射手当前王国，否则判为未命中
     [HarmonyPatch(typeof(Projectile), "checkHitOnNearbyUnits")]
     static class Patch_ProjectileKingdom
     {
@@ -93,7 +87,7 @@ namespace DiplomacyOverhaul
     {
         static readonly HashSet<string> _reported = new HashSet<string>();
 
-        // 原版本该等这个国家的箭都落地再移除它。还有箭在飞就被移除时，记下是从哪里移除的，每条路径记一次
+        // 诊断：记录王国移除时仍有飞行中弹道的调用栈
         public static void OnKingdomRemoved(Kingdom pKingdom)
         {
             int flying = 0;
@@ -103,16 +97,13 @@ namespace DiplomacyOverhaul
             Warn($"王国 {pKingdom.data?.name} 被移除时还有 {flying} 支箭在飞，移除自：{Environment.StackTrace}");
         }
 
-        // 同样的情况只记一次
         public static void Warn(string pMessage)
         {
             if (_reported.Add(pMessage)) Debug.LogWarning("[外交大修] " + pMessage);
         }
     }
 
-    // 建国中途抛异常（物种没有文明王国、其他模组的单位挂着已销毁的王国）会留下一个没有王国类型的空国家。
-    // 原版移除它时先写「王国灭亡」日志，读颜色要用王国类型，抛空引用；抛在移除之前，这个国家永远留在名单里，
-    // 之后每帧都抛，整个模拟卡死。没有王国类型的就不写这条日志，照常移除
+    // 建国中途异常可能残留无 asset 的空王国；原版移除前写灭亡日志读取颜色会抛空引用，阻断移除并每帧复现。无 asset 时跳过日志
     [HarmonyPatch(typeof(WorldLog), nameof(WorldLog.logKingdomDestroyed))]
     static class Patch_BrokenKingdomLog
     {

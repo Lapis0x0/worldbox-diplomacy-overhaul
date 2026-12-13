@@ -3,14 +3,12 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 选择目标时的地图提示：用原版"量子精灵"画箭头（出兵方 → 鼠标）和区域高亮，做法同原版战争低语
     public static class Visuals
     {
         static readonly Color ColorSource = new Color(1f, 1f, 1f, 0.35f);
         static readonly Color ColorTarget = new Color(1f, 0.15f, 0.15f, 0.3f);
         static readonly Color ColorRally = new Color(0.3f, 1f, 0.4f, 0.3f);
 
-        // 选好出兵方后：本国和友方的城市是驻扎目的地（绿），其他是进攻目标（红）
         static Color TargetColor(Kingdom pSource, City pTarget) =>
             pSource != null && Orders.Friendly(pTarget.kingdom, pSource) ? ColorRally : ColorTarget;
 
@@ -34,12 +32,10 @@ namespace DiplomacyOverhaul
                 render_map = true,
                 add_camera_zoom_multiplier = false
             });
-            // 原版地图上军队旗子的精灵自带文字，只在调试选项里才显示人数；改为选中的军队显示，打开了那个选项则全部显示
             QuantumSpriteAsset armies = AssetManager.quantum_sprites.get("armies");
             if (armies != null) armies.draw_call = DrawArmyFlags;
         }
 
-        // 地图上的军旗：地方军用原版的旗，禁军是金边深色布加一颗金星，遮罩颜色和锚点与原版相同
         static readonly Sprite LocalFlag = SpriteTextureLoader.getSprite("civ/icons/minimap_flag");
         static readonly Sprite GuardFlag = GuardFlagSprite();
 
@@ -50,11 +46,9 @@ namespace DiplomacyOverhaul
             return Sprite.Create(ours.texture, ours.textureRect, new Vector2(0.5f, LocalFlag.pivot.y / LocalFlag.rect.height), LocalFlag.pixelsPerUnit);
         }
 
-        // 玩家下过令的军队，旗帜上的人数按命令着色：进攻红，驻扎、扎营绿
         static readonly Color CountAttack = new Color(1f, 0.45f, 0.4f);
         static readonly Color CountStation = new Color(0.5f, 1f, 0.55f);
 
-        // 样式和原版打开「军队旁显示人数」时相同
         static void ShowCount(QuantumSpriteWithText pSprite, string pText, Color pColor)
         {
             TextMesh text = pSprite.text;
@@ -66,7 +60,6 @@ namespace DiplomacyOverhaul
             renderer.sortingOrder = pSprite.sprite_renderer.sortingOrder;
         }
 
-        // 正在下令的军队：框选、单击旗帜、拉近框选的士兵所属的军队，或者指挥军队神力选好的那支
         static List<Army> CommandedArmies()
         {
             if (!World.world.isAnyPowerSelected()) return BoxCommand.SelectedArmies();
@@ -75,7 +68,6 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        // 照抄原版 QuantumSpriteLibrary.drawArmies，只改人数：选中的军队、玩家下过令的军队显示；打开了原版「军队旁显示人数」选项则全部显示
         static void DrawArmyFlags(QuantumSpriteAsset pAsset)
         {
             if (!Military.On)
@@ -107,11 +99,11 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 热重载时资源已存在：Upsert 只换绘制函数，渲染用的对象保留
+        // 热重载时资源已存在，Upsert 仅替换绘制回调并保留既有渲染对象
         internal static void Register(QuantumSpriteAsset pAsset)
         {
             QuantumSpriteAsset asset = Core.Upsert(AssetManager.quantum_sprites, pAsset);
-            // 原版每帧遍历的是缓存数组，游戏开始后新加的精灵要清掉缓存才会被画
+            // 原版每帧遍历 _array 缓存，运行期新增资产须置空以触发重建
             AssetManager.quantum_sprites._array = null;
             if (asset.group_system != null) return;
             QuantumSpriteGroupSystem system = new GameObject(asset.id).AddComponent<QuantumSpriteGroupSystem>();
@@ -148,7 +140,6 @@ namespace DiplomacyOverhaul
             }
             else if (!World.world.isAnyPowerSelected())
             {
-                // 框选了士兵：每支军队一条箭头，右键就往鼠标处下令
                 foreach (Army army in BoxCommand.SelectedArmies()) ArmyArrow(pAsset, army, mouse);
             }
             else if (Selected(Powers.OrderKingdomAttack) && source != null)
@@ -157,7 +148,6 @@ namespace DiplomacyOverhaul
             }
             else if (Selected(Powers.ReleaseArmy))
             {
-                // 指着一个国家就画它听命令的军队到目的地，否则画所有国家的
                 Kingdom kingdom = HoveredCity()?.kingdom;
                 foreach (Army army in World.world.armies)
                     if ((kingdom == null || Orders.KingdomOf(army) == kingdom) && Orders.IsCommanded(army)) DestinationArrow(pAsset, army);
@@ -204,7 +194,6 @@ namespace DiplomacyOverhaul
             City hovered = HoveredCity();
             if (!World.world.isAnyPowerSelected())
             {
-                // 框选了士兵：鼠标下的城市按进攻（红）/驻扎（绿）着色；已经驻扎在这座城：白色，右键是解除驻扎
                 List<Army> armies = BoxCommand.SelectedArmies();
                 if (armies.Count > 0 && hovered != null)
                     Zones(pAsset, hovered.zones, BoxCommand.AllStationedAt(armies, World.world.getMouseTilePosCachedFrame())
@@ -217,9 +206,7 @@ namespace DiplomacyOverhaul
 
             if (Selected(Powers.CommandArmy))
             {
-                // 选好军队后：鼠标下的城市按进攻（红）/驻扎（绿）着色
                 Army army = Powers.AliveArmy(Powers._army) ? Powers._army : null;
-                // 已经驻扎在这座城：白色，点了是解除驻扎
                 if (army != null && hovered != null && Powers.ArmyUnderCursor() != army)
                     Zones(pAsset, hovered.zones, hovered == Orders.GetGarrison(army) ? ColorSource : TargetColor(Orders.KingdomOf(army), hovered));
             }
@@ -239,7 +226,6 @@ namespace DiplomacyOverhaul
             }
             else if (Selected(Powers.Mandate))
             {
-                // 按当前阶段的颜色高亮，没有周期的国家用默认的白色
                 if (hovered != null) Kingdom(pAsset, hovered.kingdom, Cycle.PhaseColor(hovered.kingdom) ?? ColorSource);
             }
             else if (Selected(Powers.InciteIndependence) || Selected(Powers.GreatRebellion))
@@ -262,7 +248,6 @@ namespace DiplomacyOverhaul
             }
             else if (Selected(Powers.ReleaseArmy))
             {
-                // 这个国家有听玩家命令的军队：整个国家白色，点了全部交还
                 if (hovered != null && Orders.CommandedOf(hovered.kingdom).Count > 0)
                     Kingdom(pAsset, hovered.kingdom, ColorSource);
             }

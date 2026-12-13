@@ -9,8 +9,7 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 模组的全部功能都从这里启动和停止。热重载时旧版本 Stop，新编译的版本 Start，
-    // 所以 Start 必须能在已经注册过资源、已经建过 Tab 的游戏里重复执行。
+    // Start 需保持幂等，以支持开发热重载在已注册资源的实例中重复执行
     public static class Core
     {
         const string HarmonyId = "lapis0x0.diplomacy_overhaul";
@@ -75,8 +74,7 @@ namespace DiplomacyOverhaul
             _harmony = null;
         }
 
-        // NML 只在游戏启动时加载 GameResources/ 下的图片；这里再注册一遍，热重载时改过的图标也能换上。
-        // 原版 SpriteTextureLoader 按路径缓存，要把旧的清掉
+        // 重新注册图标并清除 SpriteTextureLoader 缓存，使热重载生效
         static void LoadIcons(string pFolder)
         {
             string root = Path.Combine(pFolder, "GameResources");
@@ -92,7 +90,7 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 资源已存在时不替换对象（王国、进行中的密谋都引用着它），只把委托和简单字段更新成新代码的版本
+        // 已存在资源时原地更新字段与委托，保持既有外部引用有效
         public static T Upsert<T>(AssetLibrary<T> pLibrary, T pAsset) where T : Asset
         {
             if (!pLibrary.dict.TryGetValue(pAsset.id, out T existing)) return pLibrary.add(pAsset);

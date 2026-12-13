@@ -2,15 +2,10 @@ using System.Collections.Generic;
 
 namespace DiplomacyOverhaul
 {
-    // 版图连片：城市换主人时尽量不留飞地。
-    // 连通性按城市相邻关系（原版 neighbours_cities）算，和首都连在一起的城算本土，其余是飞地。
-    // 每年宗主和行省之间调整一次辖区：被对方包围的飞地有一定概率划给对方
     public static class Territory
     {
-        // 每年一座飞地划给包围它的一方的概率
         const float SwapChance = 0.2f;
 
-        // 和 pStart 经同国城市连在一起的城；pSkip 当作不存在
         public static HashSet<City> Connected(City pStart, City pSkip = null)
         {
             var seen = new HashSet<City>();
@@ -32,11 +27,9 @@ namespace DiplomacyOverhaul
             return seen;
         }
 
-        // 和首都连在一起的城；没有首都时为空
         public static HashSet<City> Mainland(Kingdom pKingdom) =>
             pKingdom.hasCapital() ? Connected(pKingdom.capital) : new HashSet<City>();
 
-        // 拿走 pCity 会让本土断成几块
         public static bool CutsMainland(City pCity, HashSet<City> pMainland)
         {
             Kingdom kingdom = pCity.kingdom;
@@ -65,8 +58,6 @@ namespace DiplomacyOverhaul
             return count;
         }
 
-        // ---------- 每年：辖区调整 ----------
-
         public static void UpdateAll()
         {
             foreach (Kingdom lord in Clock.Settling())
@@ -81,7 +72,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 不在本土的城，相邻的城一半以上属于宗藩里另一方，就有概率划过去。首都不动
         static void Consolidate(List<Kingdom> pMembers)
         {
             bool changed = false;

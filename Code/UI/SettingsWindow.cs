@@ -7,8 +7,6 @@ using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 模组设置窗口：左栏按分区列出各页，右栏是这一页的总开关、子开关和可折叠的数值组（Panel 定义）。
-    // 数值用加减按钮按步长调，改过的显示成金色，后面的「默认」按钮点了恢复这一项
     public static class SettingsWindow
     {
         const string WindowId = "vd_settings_window";
@@ -23,12 +21,10 @@ namespace DiplomacyOverhaul
         static ScrollWindow _window;
         static RectTransform _root;
         static string _page;
-        // 数值组默认收起，这里记点开了哪些
         static readonly HashSet<string> _opened = new HashSet<string>();
         static float _scrollY;
         static RectTransform _content;
 
-        // 热重载：旧版本建的窗口引用着旧代码，拆掉，用到时重建
         public static void Init()
         {
             if (ScrollWindow._all_windows.TryGetValue(WindowId, out ScrollWindow old) && old != null)
@@ -66,7 +62,6 @@ namespace DiplomacyOverhaul
             background.GetComponent<Image>().type = Image.Type.Sliced;
             Transform close = _window.transform.Find("CloseBackground");
             if (close != null) close.localPosition = new Vector3(W / 2f - 18f, H / 2f + 4f);
-            // 设置窗口没有上方的 Tab，标题放进顶部留白的正中
             _window.titleText.transform.localPosition = new Vector3(0f, H / 2f - Top / 2f - 2f);
 
             var go = new GameObject(WindowId + "_root", typeof(RectTransform));
@@ -92,7 +87,6 @@ namespace DiplomacyOverhaul
             return first;
         }
 
-        // 点一下整个重建，保留右栏的滚动位置
         static void Build()
         {
             if (_content != null) _scrollY = _content.anchoredPosition.y;
@@ -108,8 +102,6 @@ namespace DiplomacyOverhaul
             BuildBody(page);
             BuildFooter(page);
         }
-
-        // ---------- 左栏 ----------
 
         static void BuildNav(Panel.Page pCurrent)
         {
@@ -140,8 +132,6 @@ namespace DiplomacyOverhaul
                 y += 4f;
             }
         }
-
-        // ---------- 右栏 ----------
 
         static void BuildBody(Panel.Page pPage)
         {
@@ -242,14 +232,10 @@ namespace DiplomacyOverhaul
             return y + 4f;
         }
 
-        // ---------- 数值行 ----------
-
         const float InputW = 30f;
 
-        // 没有单位的也留出一格，各行的数值上下对齐
         static float UnitW(Knob pKnob) => Mathf.Max(10f, pKnob.unit != "" ? Measure(LM.Get(pKnob.unit), 6) + 2f : 0f);
 
-        // 同一行的各格等宽：标签取最宽的一个、右对齐，单位也取最宽的；换行后按列对齐
         static float LabelW(Panel.Row pRow)
         {
             if (pRow.labels == null) return 0f;
@@ -267,7 +253,6 @@ namespace DiplomacyOverhaul
 
         static float CellW(Panel.Row pRow) => LabelW(pRow) + 13f + InputW + RowUnitW(pRow) + 13f;
 
-        // 一行放得下几列
         static int Columns(Panel.Row pRow, float pW)
         {
             float avail = pW - 10f - NameW - ResetW;
@@ -327,12 +312,12 @@ namespace DiplomacyOverhaul
             Step(pParent, x + uw, pY + 1f, "+", () => Tune.Set(k, k.Value + k.step)).name = "inc_" + k.id;
         }
 
-        // 数值可以直接输入：回车或点开后按范围和步长取整生效。输入框自己的回调里不能把它拆掉，下一帧再重建
+        // onEndEdit 回调期间不可直接销毁当前 InputField，标记延迟至 LateUpdate 重建。
         static void Input(Transform pParent, float pX, float pY, Knob pKnob)
         {
             RectTransform box = Sliced(pParent, Slot, pX, pY, InputW, 13f);
             box.name = "input_" + pKnob.id;
-            // 通用底图和文字都不接射线，输入框的底图要接，不然点击会穿透
+            // UiKit 底图默认关闭 raycastTarget，输入框底图须显式开启以接收点击。
             Image img = box.GetComponent<Image>();
             img.raycastTarget = true;
             RectTransform text = Text(box, Number(pKnob, pKnob.Value), 0f, 0f, InputW, 13f, 7, pKnob.Dirty ? HeaderGold : Ink, TextAnchor.MiddleCenter);
@@ -341,7 +326,6 @@ namespace DiplomacyOverhaul
             InputField field = box.gameObject.AddComponent<InputField>();
             field.textComponent = label;
             field.targetGraphic = img;
-            // 悬停、编辑时底图变亮，光标和选区用金色，看得出正在改
             ColorBlock colors = field.colors;
             colors.normalColor = Color.white;
             colors.highlightedColor = new Color(1.25f, 1.2f, 1f);
@@ -368,7 +352,6 @@ namespace DiplomacyOverhaul
 
         static bool _rebuild;
 
-        // 挂在窗口上，输入结束后的下一帧重建
         class Rebuilder : MonoBehaviour
         {
             void LateUpdate()
@@ -390,7 +373,6 @@ namespace DiplomacyOverhaul
             return b;
         }
 
-        // 输入框里的数：不带单位，负号用半角好直接改
         static string Number(Knob pKnob, float pValue)
         {
             string s = Mathf.Abs(pValue).ToString("F" + Digits(pKnob.step), System.Globalization.CultureInfo.InvariantCulture);
@@ -404,8 +386,6 @@ namespace DiplomacyOverhaul
             while (d < 3 && Mathf.Abs(pStep * Mathf.Pow(10f, d) - Mathf.Round(pStep * Mathf.Pow(10f, d))) > 0.001f) d++;
             return d;
         }
-
-        // ---------- 底栏与统计 ----------
 
         static bool Dirty(Panel.Row pRow)
         {

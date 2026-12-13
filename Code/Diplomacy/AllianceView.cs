@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 联盟地图模式按阵营显示（见 Camp）：染色、名牌、高亮、提示、点击都按阵营
     public static class AllianceView
     {
         public static void Init()
@@ -18,7 +17,6 @@ namespace DiplomacyOverhaul
             Borders.BorderMap.Register(a, _campOnZone);
         }
 
-        // 平滑边界按城取这块地画成哪一方，和 Draw 的规则一致：联盟、宗藩的宗主、或者城自己
         static readonly MetaZoneGetMetaSimple _campOnZone = CampOnZone;
 
         static IMetaObject CampOnZone(TileZone pZone)
@@ -103,7 +101,7 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 没有联盟的宗藩借用王国提示，人口和兵力换成整个宗藩的
+        // 无联盟宗藩复用王国悬停提示并覆写为阵营统计
         static bool _blocTooltip;
 
         internal static void BlocStats(Tooltip pTooltip, Kingdom pKingdom)
@@ -130,7 +128,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 联盟上色与边界判断都通过这里取联盟；附庸借用宗主的联盟
+    // 原版联盟染色与边界判定依赖此方法；附庸返回宗主联盟
     [HarmonyPatch(typeof(TileZone), nameof(TileZone.getAllianceOnZone))]
     static class Patch_AllianceOnZone
     {
@@ -149,8 +147,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 联盟图层的名牌：每个联盟一个名牌，挂在视野内最强的成员或附庸首都上；
-    // 没有联盟的宗藩只在宗主首都显示宗主国名，附庸不单独显示。名牌上的人口是整个阵营的
     [HarmonyPatch(typeof(NameplateLibrary), "actionAlliance")]
     static class Patch_AllianceNameplates
     {
@@ -166,7 +162,6 @@ namespace DiplomacyOverhaul
         static bool InCamera(Kingdom k) =>
             k.hasCapital() && World.world.move_camera.isWithinCameraViewNotPowerBar(k.capital.city_center);
 
-        // 原版写好名牌后，把人口换成整个阵营的；打开原版「显示战士数」时附上阵营的兵力
         static void CampText(NameplateText pPlate, NanoObject pCamp, string pName, Vector3 pPos)
         {
             int population = Camp.Population(pCamp);
@@ -182,7 +177,6 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Interface)) return true;
             try
             {
-                // 平滑边界在这一图层上写着地图国名：不挂名牌
                 if (Borders.BorderMap.LabelsCover(MetaTypeLibrary.alliance)) return false;
                 foreach (Alliance alliance in World.world.alliances)
                 {
@@ -218,7 +212,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 联盟的悬停提示：人口和兵力算整个阵营，成员的附庸也算进去
     [HarmonyPatch(typeof(TooltipLibrary), "showAlliance")]
     static class Patch_AllianceTooltip
     {

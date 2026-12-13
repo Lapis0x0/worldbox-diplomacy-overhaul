@@ -5,8 +5,6 @@ using UnityEngine.Rendering;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // record <名字> <秒数> [每秒帧数]：按帧录屏，缩到宽 1280 存成 bin/dev/shots/<名字>/000.jpg……，再用 ffmpeg 合成视频。
-    // 连拍（burst）每张都是全分辨率 png，一张要半秒多，录不了动画
     static class RecordDev
     {
         const int Width = 1280;
@@ -36,12 +34,12 @@ namespace DiplomacyOverhaul.Perf
                     if (Time.realtimeSinceStartup < next) continue;
                     next = Time.realtimeSinceStartup + 1f / pFps;
                     ScreenCapture.CaptureScreenshotIntoRenderTexture(full);
-                    // Metal 上截进来的图是倒的，缩小时顺便翻过来
+                    // Metal 后端截图在 Y 轴倒置，缩放时同步垂直翻转
                     Graphics.Blit(full, small, new Vector2(1f, -1f), new Vector2(0f, 1f));
                     string path = Path.Combine(pDir, $"{taken:000}.jpg");
                     taken++;
                     pending++;
-                    // 异步读回，不卡住画面；回调在主线程
+                    // AsyncGPUReadback 异步读回不阻塞渲染，回调在主线程执行
                     AsyncGPUReadback.Request(small, 0, TextureFormat.RGB24, r =>
                     {
                         pending--;

@@ -4,50 +4,41 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 营建：国家出钱放宽某城某类建筑的数量上限，当场按原版选址开工，之后由建造工照常施工。
-    // 材料不能先拨给城市再等原版去盖：原版随机挑建筑来盖，拨下去的材料会先被别的建筑用掉。
-    // 写法照禁军 AI：挑定一个项目就等到办成，钱不够就攒着，不每年重算。
-    // 城里还没有的类型也能营建，只要原版的前置条件（人口、建筑数、领地、前置建筑）满足
+    // 必须当场调用原版 tryToBuild 开工：若仅向仓库拨付材料，原版随机建造会将材料消耗于其他建筑
     public static class Works
     {
-        public static int MaxPerType => Tune.MaxPerType.Int;      // 一座城每类最多多盖几座（设置项）
-        public const int ZonesPerGrant = 20;  // 一座城的营建名额合计：领地格子数 ÷ 这个数
-        static int MaxPerYear => Tune.WorksPerYear.Int;           // 一个国家一年最多办成几个项目（设置项）
-        const int BlockedYears = 5;           // 城里找不到地方开工的那一类，这么多年里不再考虑
-        const int GiveUpYears = 10;           // 定下项目这么多年还没攒够钱，放弃
-        const float NeedMin = 0.2f;           // 需要程度不到这么多不营建
+        public static int MaxPerType => Tune.MaxPerType.Int;
+        public const int ZonesPerGrant = 20;
+        static int MaxPerYear => Tune.WorksPerYear.Int;
+        const int BlockedYears = 5;
+        const int GiveUpYears = 10;
+        const float NeedMin = 0.2f;
 
-        // 需要程度
-        const float MarketPayback = 5f;       // 市场：多盖一座的税收这么多年能回本就是 1
-        const int TempleCalm = 30;            // 神庙：忠诚到这么高就不需要
-        const float TempleSpan = 60f;         //       再往下这么多是 1
+        const float MarketPayback = 5f;
+        const int TempleCalm = 30;
+        const float TempleSpan = 60f;
         const float TowerBorder = 0.3f, TowerThreat = 0.6f;
-        const float BarracksThreat = 0.5f, BarracksPeace = 0.1f;   // 兵营：挨着强邻、太平年间（打仗时是 1）
-        const float StatueRich = 10f;         // 雕像：存款超过储备的这么多倍、再加 500 是满的
+        const float BarracksThreat = 0.5f, BarracksPeace = 0.1f;
+        const float StatueRich = 10f;
 
-        // 城里缺的材料按商队价买，钱流出本国（普通金属同军械）
         const int WoodPrice = 1, StonePrice = 1;
 
         static readonly string[] Types =
             { Buildings.Market, Buildings.Temple, Buildings.Barracks, Buildings.Tower, Buildings.Statue, Buildings.Windmill };
 
-        // kingdom.data：定下的项目
         const string KeyCity = "vd_works_city", KeyType = "vd_works_type", KeySince = "vd_works_since";
-        // kingdom.data：家族立场用的全国合计，每年营建打分时存
         const string KeyNeedTotal = "vd_works_need_total", KeySeatsTotal = "vd_works_seats_total", KeyFrontShare = "vd_works_front_share";
-        // city.data：本城的营建需要程度之和、是不是前线；找不到地方开工的那一类记下年份，键是名额的键加这个后缀
         const string KeyNeed = "vd_works_need", KeyFront = "vd_works_front";
         const string BlockedSuffix = "_blocked";
 
-        // 一年里一个国家打分要用的东西，每国算一次往下传
         class Context
         {
             public Kingdom kingdom;
             public int gold, reserve;
             public bool war;
             public Kingdom threat;
-            public bool threatened;   // 最强的邻国比本国强得多（同储备的判断）
-            public List<ParliamentClan> clans;   // 第一次营建时才建
+            public bool threatened;
+            public List<ParliamentClan> clans;
         }
 
         struct Candidate
@@ -105,7 +96,6 @@ namespace DiplomacyOverhaul
                         if (need < NeedMin || cost <= 0) continue;
                         int n = Buildings.Count(city, type);
                         float marginal = Buildings.Weight(n + 1) - Buildings.Weight(n);
-                        // 价钱不进分数：贵的项目照样挑，钱不够就攒
                         candidates.Add(new Candidate { city = city, type = type, need = need, cost = cost, score = need * marginal });
                     }
                 }
@@ -122,7 +112,7 @@ namespace DiplomacyOverhaul
                 Candidate? project = Project(pKingdom, candidates);
                 if (project == null) break;
                 Candidate c = project.Value;
-                if (c.cost > budget) break;   // 攒着，钱留在国库
+                if (c.cost > budget) break;
                 ClearProject(pKingdom);
                 if (Grant(ctx, c))
                 {
@@ -138,7 +128,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 营建能用的钱：储备以外的钱里，财政重心留给营建的那一份。军械今年已经先花了，两边合计不超过储备以外的钱
         static int Budget(Kingdom pKingdom, Context pCtx)
         {
             int surplus = pCtx.gold - pCtx.reserve;
@@ -148,7 +137,6 @@ namespace DiplomacyOverhaul
             return Mathf.Min(surplus, Mathf.FloorToInt((surplus + arms) * rate));
         }
 
-        // 定下的项目还成立就接着办，否则从今年的候选里挑分数最高的定下来
         static Candidate? Project(Kingdom pKingdom, List<Candidate> pCandidates)
         {
             pKingdom.data.get(KeyCity, out long cityId, -1L);
@@ -178,14 +166,10 @@ namespace DiplomacyOverhaul
             pKingdom.data.removeInt(KeySince);
         }
 
-        // ---------- 名额 ----------
-
-        // 城里没在盖别的（原版一次只盖一座），有仓库，没在被攻城，营建名额没满
         static bool Eligible(City pCity) =>
             pCity.under_construction_building == null && pCity.hasStockpiles() && !pCity.isGettingCaptured()
             && TotalGranted(pCity) < pCity.zones.Count / ZonesPerGrant;
 
-        // 这一类还能多给：名额没满，原版的前置条件满足（数量上限不算）
         static bool Open(City pCity, string pType, BuildOrder pOrder)
         {
             if (pOrder == null || Buildings.Granted(pCity, pType) >= MaxPerType) return false;
@@ -193,7 +177,7 @@ namespace DiplomacyOverhaul
             return Date.getCurrentYear() - blocked >= BlockedYears && Prerequisites(pCity, pOrder);
         }
 
-        // 照抄原版 CityBehBuild.canUseBuildAsset 里和数量上限无关的条件
+        // 沿用原版 CityBehBuild.canUseBuildAsset 中与数量上限无关的前置校验
         static bool Prerequisites(City pCity, BuildOrder pOrder)
         {
             if (pOrder.min_zones != 0 && pCity.zones.Count < pOrder.min_zones) return false;
@@ -209,8 +193,6 @@ namespace DiplomacyOverhaul
             foreach (string type in Types) n += Buildings.Granted(pCity, type);
             return n;
         }
-
-        // ---------- 需要程度 ----------
 
         static float Need(Context pCtx, City pCity, string pType, int pCost)
         {
@@ -251,7 +233,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 前线：挨着交战国的城
         static bool Front(City pCity)
         {
             Kingdom own = pCity.kingdom;
@@ -260,9 +241,6 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // ---------- 造价和拨款 ----------
-
-        // 这座城的种族盖各类建筑的原版建造项（不算升级），按 Types 的顺序；建造清单只翻一遍
         static BuildOrder[] OrdersOf(City pCity)
         {
             var result = new BuildOrder[Types.Length];
@@ -287,7 +265,6 @@ namespace DiplomacyOverhaul
             return i < 0 ? null : OrdersOf(pCity)[i]?.getBuildingAsset(pCity);
         }
 
-        // 原版造价里的金子，加上城里缺的材料按商队价买的钱
         static int Cost(City pCity, BuildingAsset asset)
         {
             if (asset == null) return -1;
@@ -300,8 +277,7 @@ namespace DiplomacyOverhaul
 
         static int Short(City pCity, string pResource, int pNeed) => Mathf.Max(0, pNeed - pCity.getResourcesAmount(pResource));
 
-        // 先放宽上限、把造价放进城市仓库，再用原版的 tryToBuild 选址开工（它会照原版扣掉造价）。
-        // 找不到地方就撤回，不花钱
+        // 预放宽上限并注入缺口材料后调用原版 tryToBuild（其内部扣减材料），选址失败则全额回滚
         static bool Grant(Context pCtx, Candidate pC)
         {
             Kingdom k = pCtx.kingdom;
@@ -342,7 +318,6 @@ namespace DiplomacyOverhaul
             if (pAmount > 0) pCity.addResourcesToRandomStockpile(pResource, pAmount);
         }
 
-        // 营建修在哪个家族的城里，那个家族欠掌权家族一份人情
         static void Owe(Context pCtx, City pCity)
         {
             if (!Settings.ParliamentEnabled || pCity.isCapitalCity()) return;
@@ -358,9 +333,6 @@ namespace DiplomacyOverhaul
 
         public static string NameKey(string pType) => Buildings.WorksKey(pType);
 
-        // ---------- 家族立场 ----------
-
-        // 自家各城的营建需要程度占全国的比例，减去议席比例：自家城缺得多的更想要营建
         public static float NeedGap(Kingdom pKingdom, ParliamentClan pClan)
         {
             pKingdom.data.get(KeyNeedTotal, out float total, 0f);
@@ -375,7 +347,6 @@ namespace DiplomacyOverhaul
             return need / total - (float)pClan.seats / seats;
         }
 
-        // 打仗时自家前线城市的比例；掌权家族看全国
         public static float FrontShare(Kingdom pKingdom, ParliamentClan pClan)
         {
             if (!World.world.wars.hasWars(pKingdom)) return 0f;
@@ -394,7 +365,6 @@ namespace DiplomacyOverhaul
             return (float)n / pClan.cities.Count;
         }
 
-        // 城市窗口：营建过的建筑
         public static string GrantedText(City pCity)
         {
             var names = new List<string>();

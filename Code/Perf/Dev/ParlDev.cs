@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 开发命令 parl：查看各国议会、让一个国家立即开一次议会、打开议会窗口和选举与任命窗口、预测执政选举
     static class ParlDev
     {
         public static void Run(string[] a)
@@ -33,7 +32,6 @@ namespace DiplomacyOverhaul.Perf
                 case "blocs": BlocList(a); break;
                 case "bloc":
                     {
-                        // parl bloc <国家> [序号]：打开这个国家的第几个集团（按议席从大到小，从 1 数）的集团窗口
                         Kingdom kb = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
                         var bs = Blocs.Of(kb, Parliament.Clans(kb)).OrderByDescending(x => x.seats).ToList();
                         int n = a.Length > 3 && int.TryParse(a[3], out int i) ? i - 1 : 0;
@@ -49,7 +47,6 @@ namespace DiplomacyOverhaul.Perf
                 case "found": Found(a); break;
                 case "court": Court(a); break;
                 case "courts":
-                    // parl courts [reset]：各国的拉拢发起、完成和结果（维系、入伙、结党、挖角；没成的差在入伙线、跳槽门槛、集团已满），差了多少好感
                     if (a.Length > 2 && a[2] == "reset") { Blocs.DevCourts.Clear(); break; }
                     foreach (Kingdom kk in World.world.kingdoms.Where(x => x.isAlive() && x.isCiv()).OrderByDescending(x => x.countCities()))
                     {
@@ -96,10 +93,8 @@ namespace DiplomacyOverhaul.Perf
 
         static void Trait(string[] a)
         {
-            // parl trait <国家> <氏族名的一部分> [特质 id|clear|open]：给议会里的一个氏族加政见特质，open 打开氏族窗口，不给就只看
             if (a.Length == 2)
             {
-                // 只写 parl trait：数一下所有议会里带政见特质的氏族
                 var count = new Dictionary<string, int>();
                 int total = 0;
                 foreach (Kingdom k in World.world.kingdoms.Where(k => k.isAlive() && k.isCiv()))
@@ -136,7 +131,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void Rel(string[] a)
         {
-            // parl rel [国家] [open <氏族名>]：各股势力两两之间的好感和明细；open 打开那个家族的窗口
             Kingdom target = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
             if (target == null) { Dev.Log("! 用法：parl rel [国家] [open <氏族名>]"); return; }
             var clans = Parliament.Clans(target);
@@ -163,7 +157,6 @@ namespace DiplomacyOverhaul.Perf
         static ParliamentClan Pick(List<ParliamentClan> pClans, string pName) =>
             pClans.FirstOrDefault(c => c.clan.name.Contains(pName) && !c.cadet) ?? pClans.FirstOrDefault(c => c.clan.name.Contains(pName));
 
-        // 集团两两之间：成员之间负好感按议席加权的平均，乘较小一方的议席占比，各对加起来
         static float Strife(List<Bloc> pBlocs, int pTotal)
         {
             float sum = 0f;
@@ -185,8 +178,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void BlocList(string[] a)
         {
-            // parl blocs [国家]：各集团的成员、成员对集团的好感；每股势力占主导的人眼下想拉拢谁、想不想脱离集团
-            // parl blocs all：每个有议会的国家一行：集团数、各集团的家数和议席占比、跨派系的个数
             if (a.Length > 2 && a[2] == "all")
             {
                 int kingdoms = 0, withBlocs = 0, count = 0, cross = 0;
@@ -197,7 +188,6 @@ namespace DiplomacyOverhaul.Perf
                     if (cs.Count < 2) continue;
                     kingdoms++;
                     var bs = Blocs.Of(kk, cs);
-                    // 全议会两两之间积怨的总和、按议席加权的平均负好感
                     float wsum = 0f, wneg = 0f;
                     foreach (ParliamentClan x in cs)
                         foreach (ParliamentClan y in cs)
@@ -222,7 +212,6 @@ namespace DiplomacyOverhaul.Perf
                         parts.Add($"{Blocs.Name(b)} {b.members.Count}家 {100f * b.seats / Mathf.Max(1, total):0}%{(mixed ? " 跨" : "")}");
                     }
                     Dev.Log($"  {kk.data.name}{(Government.IsRepublic(kk) ? "[共和]" : "")} ({cs.Count}家) 党争={Strife(bs, total):0.0}: {string.Join(" | ", parts)}");
-                    // 每对集团：议席占比、互相的好感（双向按议席加权）和其中的积怨
                     for (int i = 0; i < bs.Count; i++)
                         for (int j = i + 1; j < bs.Count; j++)
                         {
@@ -253,7 +242,6 @@ namespace DiplomacyOverhaul.Perf
                 Dev.Log($"  {Blocs.Name(b)} #{b.id} 魁首={Name(b.leader)} seats={b.seats} 立场=({b.x:0.00},{b.y:0.00}) {b.faction}");
                 foreach (ParliamentClan m in b.members) Dev.Log($"    {Name(m)} seats={m.seats} {m.faction} 好感={Blocs.Affinity(m, b):0.0}");
             }
-            // 两两集团之间：成员互相的好感（双向、按议席加权的平均）和其中的积怨
             for (int i = 0; i < blocs.Count; i++)
                 for (int j = i + 1; j < blocs.Count; j++)
                 {
@@ -278,7 +266,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void Found(string[] a)
         {
-            // parl found <国家> <氏族名> <氏族名>：两家直接结成集团（测界面用）
             Kingdom k = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
             if (k == null || a.Length < 5) { Dev.Log("! 用法：parl found <国家> <氏族名> <氏族名>"); return; }
             var clans = Parliament.Clans(k);
@@ -293,7 +280,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void Court(string[] a)
         {
-            // parl court <国家> <氏族名> <目标氏族名>：这一家占主导的人立即拉拢目标一次，打印前后的好感和集团
             Kingdom k = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
             if (k == null || a.Length < 5) { Dev.Log("! 用法：parl court <国家> <氏族名> <目标氏族名>"); return; }
             var clans = Parliament.Clans(k);
@@ -309,7 +295,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void LeaveBloc(string[] a)
         {
-            // parl leave <国家> <氏族名>：这一家立即脱离集团
             Kingdom k = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
             if (k == null || a.Length < 4) { Dev.Log("! 用法：parl leave <国家> <氏族名>"); return; }
             ParliamentClan x = Pick(Parliament.Clans(k), a[3]);
@@ -326,7 +311,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void Vote(string[] a)
         {
-            // parl vote [国家]：按眼下的议会选一次执政，只打印不生效
             Kingdom target = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
             Election e = target != null ? Regime.Vote(target) : null;
             if (e == null) { Dev.Log("  ! no candidates"); return; }
@@ -337,7 +321,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void Renown(string[] a)
         {
-            // parl renown：各国城主（和国王）的声望、能力分布
             var renown = new List<int>();
             var ability = new List<int>();
             foreach (City c in World.world.cities)
@@ -357,7 +340,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void TestBill(string[] a)
         {
-            // parl bill <国家> <政策 id> <选项>：按眼下的议会表决这份议案，只打印不生效
             Kingdom target = Dev.FindKingdom(a[2]);
             Policy policy = Policies.Get(a[3]);
             if (target == null || policy == null) { Dev.Log("  ! kingdom or policy not found"); return; }
@@ -372,14 +354,12 @@ namespace DiplomacyOverhaul.Perf
 
         static void Grievance(string[] a)
         {
-            // parl grievance <每 1 扣多少忠诚>：改削藩的系数，0 是关掉
             Parliament.GrievancePerUnit = float.Parse(a[2]);
             Dev.Log($"  grievance per unit = {Parliament.GrievancePerUnit}");
         }
 
         static void Loyalty(string[] a)
         {
-            // parl loyalty [标签]：全世界的议会政策分布、地方城市的削藩和政见不合、忠诚为负的城
             int kingdoms = 0, cities = 0, localCities = 0, negative = 0, negativeLocal = 0;
             float grievance = 0f, dissent = 0f;
             var dist = Policies.All.ToDictionary(p => p.id, p => new int[p.count]);
@@ -409,7 +389,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void SetPolicy(string[] a)
         {
-            // parl set <国家> <政策 id> <选项>
             Kingdom target = Dev.FindKingdom(a[2]);
             Policy policy = Policies.Get(a[3]);
             if (target == null || policy == null) { Dev.Log("  ! kingdom or policy not found"); return; }
@@ -419,7 +398,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void Boats(string[] a)
         {
-            // 各国港口里运输船的数量
             foreach (Kingdom k in World.world.kingdoms.OrderByDescending(k => k.countCities()).Take(a.Length > 2 ? int.Parse(a[2]) : 8))
             {
                 if (!k.isAlive() || !k.isCiv()) continue;
@@ -435,7 +413,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void Regimes(string[] a)
         {
-            // parl regime：各个政制名称有几个国家在用（国名后面是领袖的称呼），从来没人用的也列出来
             var used = new System.Collections.Generic.Dictionary<string, List<string>>();
             foreach (Kingdom k in World.world.kingdoms)
             {
@@ -479,7 +456,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void Sim(string[] a)
         {
-            // parl sim <轮数>：每个国家连开几轮议会（立场不变，不写世界日志），统计议案、各项政策停在哪一档、地方势力的忠诚修正，算完恢复原样
             int rounds = int.Parse(a[2]);
             Ledger.Muted = true;
             int bills = 0, passed = 0, none = 0;
@@ -527,7 +503,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void Draft(string[] a)
         {
-            // 每个国家每股势力：处境、意识形态、各项政策的理想位置、忠诚修正，和它当提案人时收益最高的几项
             foreach (Kingdom k in World.world.kingdoms.OrderByDescending(k => k.countCities()).Take(a.Length > 2 ? int.Parse(a[2]) : 20))
             {
                 if (!k.isAlive() || !k.isCiv() || !k.hasCities()) continue;

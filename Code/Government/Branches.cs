@@ -5,53 +5,38 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 支系：一个氏族在一个国家里的那一支（君主国的宗室单算一支），是政治上有记忆的主体。
-    // 攒下的立场、占主导的人、恩怨都在支系上；国家、氏族、是不是宗室只是它此刻的处境，变了支系还是那个支系
     public class Branch
     {
         public long id;
         public Clan clan;
-        // 所在国；支系的 id 只在这一国里被引用（集团、议案、局势、恩怨）
         public long kingdom;
         public bool cadet;
-        // 从哪个支系分出来，-1 是没有
         public long parent = -1;
-        // 从哪一年起没有城，-1 是现在有
         public int dormant = -1;
-        // 休眠时城归了哪个支系，-1 是没有
         public long into = -1;
-        // 有城时占的城数
         public int size;
-        // 占主导的人、他带来的那部分意识形态（几代人攒下来的）、从哪一年起占主导
         public long voice = -1;
         public float x, y;
         public int voiceSince = -1;
-        // 恩怨：对方支系 id → 恩情、积怨和记下的年份
         public readonly Dictionary<long, Relations.Memory> memories = new Dictionary<long, Relations.Memory>();
 
         public bool Active => dormant < 0;
         internal int Seq => (int)(id >> Branches.SeqShift);
     }
 
-    // 支系的认定：把每个氏族眼下的各股势力和已有的支系对应起来（BranchMatch），国家分裂、合并、城市易手，
-    // 宗室成形、归并，都是对应的结果。每月对一遍，议会里出现没认过的势力时当场对一遍
     public static class Branches
     {
-        // clan.data：「下一个序号|支系|支系…」；每个支系的恩怨单独一个键
         const string KeyList = "vd_branches", KeyMemories = "vd_rel_";
-        // city.data：这座城上次归哪个支系
         const string KeyCity = "vd_branch";
-        // 支系 id = 诞生的氏族 id + 序号 << 40。旧存档里王室和地方家族用氏族 id、宗室加 1 << 40，正好是序号 0 和 1
+        // 支系 id 编码：clan.id + (seq << 40)；序号 0、1 预留以兼容旧存档中按氏族 id 与 1 << 40 区分的主支与宗室
         internal const int SeqShift = 40;
         const int FirstSeq = 2;
-        // 没了城的支系留这么多年：城主空缺、王位空悬、拉锯的城、近畿和边远来回变，都不至于断了记忆
         internal const int Grace = 10;
 
         class Record
         {
             public ClanData data;
             public int next = FirstSeq;
-            // 没有存过支系：序号 0、1 留给第一个支系和第一个宗室，接上旧存档的数据
             public bool fresh, dirty;
             public readonly List<Branch> list = new List<Branch>();
         }
@@ -76,8 +61,6 @@ namespace DiplomacyOverhaul
             _loaded = false;
         }
 
-        // ---------- 查 ----------
-
         public static Branch Find(long pId)
         {
             if (pId < 0) return null;
@@ -85,7 +68,6 @@ namespace DiplomacyOverhaul
             return _byId.TryGetValue(pId, out Branch b) && ParliamentClan.Live(b.clan) ? b : null;
         }
 
-        // 一个氏族在一个国家里有城的那一支；没认过的当场认一遍。出错或停用时是空，势力照样有议席，只是没有记忆
         public static Branch Of(Clan pClan, Kingdom pKingdom, bool pCadet)
         {
             Branch b = Slot(Load(pClan), pKingdom.id, pCadet);
@@ -94,7 +76,6 @@ namespace DiplomacyOverhaul
             return Slot(Load(pClan), pKingdom.id, pCadet);
         }
 
-        // 没有议席的氏族在一个国家里的那一支；没有就立一个没有城的
         public static Branch Ensure(Clan pClan, Kingdom pKingdom)
         {
             LoadAll();
@@ -117,9 +98,7 @@ namespace DiplomacyOverhaul
             return null;
         }
 
-        // ---------- 认定 ----------
-
-        // pFull：每月那一遍，顺带合并、清理休眠到期的支系。议会里临时认的不做，免得调用的人手里的支系被并掉
+        // pFull=true 仅在月度结算执行合并与过期清理；议会按需补认时跳过，防止调用方持有的支系引用失效
         public static void Settle(bool pFull)
         {
             if (_settling || World.world?.kingdoms == null) return;
@@ -143,7 +122,7 @@ namespace DiplomacyOverhaul
                 if (!Unchanged(rec, own)) SettleClan(clan, rec, own ?? new List<Group>(), created);
             }
             Seed(created);
-            // 旧存档里同族在各国共用一个 id：集团、议案、局势里记着的换成本国这一支
+            // 兼容旧存档中同氏族跨国共用 id 的数据，将历史引用迁移至本国新建支系
             foreach (Branch b in created)
             {
                 long old = b.clan.id + (b.cadet ? 1L << SeqShift : 0L);
@@ -191,7 +170,7 @@ namespace DiplomacyOverhaul
             return id;
         }
 
-        // 绝大多数氏族每个月都没有变化：各股势力都有支系、城都记着它、没有多出来的支系
+        // 快速路径：多数月份各氏族无变动，跳过 BranchMatch 匹配与城市重计
         static bool Unchanged(Record pRecord, List<Group> pGroups)
         {
             int active = 0;
@@ -212,13 +191,11 @@ namespace DiplomacyOverhaul
 
         static void SettleClan(Clan pClan, Record pRecord, List<Group> pGroups, List<Branch> pCreated)
         {
-            // 新支系的编号按国家、王室在前定
             pGroups.Sort((a, b) =>
             {
                 int c = a.kingdom.id.CompareTo(b.kingdom.id);
                 return c != 0 ? c : a.match.cadet.CompareTo(b.match.cadet);
             });
-            // 重叠按议席算，只有要对应的氏族才数
             foreach (Group g in pGroups)
                 for (int i = 0; i < g.cities.Count; i++) g.match.cities[i] = (g.match.cities[i].stamp, Parliament.CitySeats(g.cities[i]));
             BranchMatch.Result r = BranchMatch.Run(pGroups.ConvertAll(g => g.match), Nodes(pRecord));
@@ -254,7 +231,7 @@ namespace DiplomacyOverhaul
                     b.dormant = year;
                     b.into = -1;
                 }
-                // 已经休眠的也记：国亡以后城空着，过一阵才有同族的人接手
+                // 已休眠支系仍需更新 into，覆盖亡国后城市空窗再被同族接管的情形
                 if (r.into[j] >= 0) b.into = pGroups[r.into[j]].branch.id;
             }
             foreach (Group g in pGroups)
@@ -268,7 +245,6 @@ namespace DiplomacyOverhaul
         static List<BranchMatch.Node> Nodes(Record pRecord) => pRecord.list.ConvertAll(b =>
             new BranchMatch.Node { id = b.id, kingdom = b.kingdom, cadet = b.cadet, active = b.Active });
 
-        // 城上看不出从哪个支系分出来：先看城原来所在国的同族支系（封到别家城里的王子），再看族长那一支，再看城最多的一支
         static Branch Main(Record pRecord, Clan pClan, Group pGroup)
         {
             if (pRecord.list.Count == 0) return null;
@@ -287,7 +263,6 @@ namespace DiplomacyOverhaul
             return lead;
         }
 
-        // 这一国的同族支系：有城的优先，再是王室、地方家族，宗室在后
         static Branch Kin(Record pRecord, long pKingdom)
         {
             Branch best = null;
@@ -320,7 +295,6 @@ namespace DiplomacyOverhaul
             return made;
         }
 
-        // 新分出来的支系抄一份母支的恩怨，只抄同一国里的：对方也是刚分出来的，按它的母支查
         static void Seed(List<Branch> pCreated)
         {
             if (pCreated.Count == 0) return;
@@ -356,8 +330,6 @@ namespace DiplomacyOverhaul
                 }
         }
 
-        // ---------- 休眠到期 ----------
-
         static void Expire()
         {
             int year = Date.getCurrentYear();
@@ -366,7 +338,7 @@ namespace DiplomacyOverhaul
                 Record rec = pair.Value;
                 Clan clan = rec.list.Count > 0 ? rec.list[0].clan : null;
                 if (clan == null) continue;
-                // 氏族灭了：原版会释放它
+                // 原版消亡氏族会被释放并清空 data，检测到失效即从缓存移除
                 if (!ParliamentClan.Live(clan) || clan.data != rec.data)
                 {
                     foreach (Branch b in rec.list) _byId.Remove(b.id);
@@ -380,16 +352,13 @@ namespace DiplomacyOverhaul
                     bool gone = home == null || home.data == null || !home.isAlive();
                     Branch into = Find(b.into);
                     if (into != null && (!into.Active || into == b)) into = null;
-                    // 国家没了、城都归了同族的另一支：不等期限
                     if (!(gone && into != null) && year - b.dormant < Grace) continue;
-                    // 国家没了的，跟着占主导的人走
                     Actor voice = gone && b.voice >= 0 ? World.world.units.get(b.voice) : null;
                     Branch heir = !gone ? Kin(rec, b.kingdom) : voice != null && voice.isAlive() && voice.kingdom != null ? Kin(rec, voice.kingdom.id) : null;
                     if (heir == null || heir == b || !heir.Active) heir = null;
                     if (heir != null) Merge(rec, b, heir);
                     else if (!gone && Parliament.HasMember(clan, home))
                     {
-                        // 族人还在，只是没有城：恩怨留着，集团不再留位子
                         b.dormant = year;
                         rec.dirty = true;
                         Blocs.Drop(home, b.id);
@@ -400,7 +369,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // pGone 并进 pKeep：立场按城数加权，恩怨按对象取较深的，本国里的引用改成 pKeep
         static void Merge(Record pRecord, Branch pGone, Branch pKeep)
         {
             if (pGone.voice >= 0 && pKeep.voice >= 0)
@@ -425,7 +393,7 @@ namespace DiplomacyOverhaul
             _byId.Remove(pBranch.id);
             pRecord.data.removeString(KeyMemories + pBranch.Seq);
             pRecord.dirty = true;
-            // 最后一个支系也没了：只剩序号
+            // 支系列表清空后仍保留 next 序号，防止后续新建支系复用已分配 id
             if (pRecord.list.Count == 0) pRecord.data.set(KeyList, pRecord.next.ToString());
         }
 
@@ -434,7 +402,6 @@ namespace DiplomacyOverhaul
             pBranch.memories[pTo] = pBranch.memories.TryGetValue(pTo, out Relations.Memory own) ? Relations.Deeper(own, pMemory) : pMemory;
         }
 
-        // 一国里对 pOld 的引用都改成 pNew：集团、议案、局势、同国支系的恩怨
         static void Rename(long pKingdom, long pOld, long pNew)
         {
             foreach (Branch b in _byId.Values)
@@ -455,8 +422,6 @@ namespace DiplomacyOverhaul
             Parliament.RenameProposer(k, pOld, pNew);
             Situations.RenameInitiator(k, pOld, pNew);
         }
-
-        // ---------- 存取 ----------
 
         static void LoadAll()
         {
@@ -534,15 +499,11 @@ namespace DiplomacyOverhaul
             else pBranch.clan.data.removeString(KeyMemories + pBranch.Seq);
         }
 
-        // 换了占主导的人之后记下
         public static void SaveVoice(Branch pBranch)
         {
             if (ParliamentClan.Live(pBranch.clan)) Save(pBranch.clan, Load(pBranch.clan));
         }
 
-        // ---------- 旧存档 ----------
-
-        // 支系之前，立场和恩怨直接记在氏族上：王室和地方家族一份、宗室一份，族长住在别国的那一支按国家另记
         static class Legacy
         {
             public static void Adopt(Branch pBranch, Kingdom pKingdom)
@@ -569,7 +530,6 @@ namespace DiplomacyOverhaul
                 SaveMemories(pBranch);
             }
 
-            // 各国的支系都接上以后，旧键不再用
             public static void Clear(ClanData pData)
             {
                 Remove(pData.custom_data_long, pData.removeLong);
@@ -587,8 +547,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // ---------- 开发用 ----------
-
         internal static IEnumerable<Branch> All()
         {
             LoadAll();
@@ -596,7 +554,6 @@ namespace DiplomacyOverhaul
                 if (ParliamentClan.Live(b.clan)) yield return b;
         }
 
-        // 自查：同一位置最多一支；每股势力都有支系、城都记着它；打乱输入对应结果不变；没有指向别国或不存在支系的引用。返回问题
         internal static List<string> Check(int pShuffles, System.Random pRandom)
         {
             LoadAll();

@@ -7,8 +7,6 @@ using UnityPools;
 
 namespace DiplomacyOverhaul
 {
-    // 入继大统：国王死后本国王室里没人能继位时，附庸里出身王室的国王也能继承，
-    // 挑法照原版（按年龄和文化的继承特质）；继位的人回宗主首都当国王，他的附庸国整个并入宗主
     public static class Succession
     {
         internal static Actor TryInherit(Kingdom pKingdom)
@@ -39,7 +37,6 @@ namespace DiplomacyOverhaul
             return heirs.Count > 0 ? heirs[0] : null;
         }
 
-        // 附庸里出身王室的国王，按原版挑继承人的方式排好
         public static List<Actor> VassalHeirs(Kingdom pKingdom)
         {
             var result = new List<Actor>();
@@ -61,7 +58,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 本国王室没人能继位时先看附庸里的宗室，再轮到原版的城主继位、绝嗣分裂
     [HarmonyPatch(typeof(KingdomBehCheckKing), "findKingFromRoyalClan")]
     static class Patch_FindKingFromRoyalClan
     {
@@ -80,10 +76,8 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 叛乱密谋在城市重新满意时中止。原版只在发起时看城市满不满意，
-    // 王位空缺时全国忠诚度骤降立起来的密谋，新君上任、人心安定后照样会执行。
-    // 原版 AI 发起的密谋也记作强制（tryStartPlot 默认 pForced = true），分不出玩家，
-    // 所以玩家在密谋编辑器里发起的另记一个标记，这种不中止
+    // 原版仅在发起时检查城市满意度，且 AI 密谋默认 pForced = true，无法区分玩家手动发起；
+    // 因此通过 KeyByPlayer 单独标记玩家密谋，非玩家叛乱密谋在城市恢复满意后中止
     [HarmonyPatch(typeof(BehCheckPlotBase), "isBasePlotCheckOk")]
     static class Patch_RebellionCalmed
     {
@@ -104,7 +98,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 玩家在密谋编辑器里给单位发起的密谋
     [HarmonyPatch(typeof(PlotsEditor), "addAugmentation")]
     static class Patch_PlotByPlayer
     {

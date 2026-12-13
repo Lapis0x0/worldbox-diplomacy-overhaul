@@ -8,13 +8,10 @@ using Debug = UnityEngine.Debug;
 
 namespace DiplomacyOverhaul
 {
-    // 原版每帧按任务、批次、单位三层循环更新世界，三层都没有异常保护：一个单位出错，它后面的单位、
-    // 后面的任务和这一帧剩下的更新全被跳过。出错的单位每帧都出错时，所有单位都停住不动，只有世界时间照走。
-    // 这里把异常关在出错的单位或任务里：单位的 AI 出错就停下手头的事，再出错就离开军队（任务和军队是
-    // 最常见的不一致来源）；其他任务出错只丢掉它这一帧。同一处错误只记一次日志
+    // 原版每帧模拟循环缺少异常隔离，单个对象持续抛异常会阻断同帧后续更新与渲染。
+    // 此处按任务与对象粒度隔离异常；重复失败的单位取消当前行为并移出军队
     public static class Isolation
     {
-        // 同一处 1 分钟内出错这么多次算持续出错：多半是某个对象卡在出错的状态里，每次更新都出错
         const int PersistCount = 10;
         const double PersistWindowSeconds = 60;
 
@@ -25,7 +22,7 @@ namespace DiplomacyOverhaul
             public bool persistent;
         }
 
-        // 按位置和异常类型记账，不取堆栈：持续出错时每次都取一遍堆栈，比抛异常本身还贵
+        // 按位置与异常类型去重，避免持续异常时频繁采集堆栈
         static readonly Dictionary<string, Spot> _spots = new Dictionary<string, Spot>();
         static readonly Dictionary<long, int> _failures = new Dictionary<long, int>();
         static readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -46,10 +43,7 @@ namespace DiplomacyOverhaul
             catch (Exception e) { Report($"单位 {pActor.asset?.id} 出错后的恢复", e); }
         }
 
-        // 每处错误第一次记完整堆栈；持续出错时再记一次，并在左上角提示玩家一次（每局一次），
-        // 免得某个系统悄悄停摆几百年没人察觉。pSubject 是出错的对象，只写进日志，不参与记账。
-        // 认得出出在原版或别的模组里的，日志里写上是谁，记成 Warning，也不提示：原版收到第一条 Error 会自动弹出控制台，
-        // 弹出来的是这条带「外交大修」的日志，像是本模组的错；拦下之后游戏照常运行，玩家自己打开控制台才看得到
+        // 首次与达到持续阈值时记录堆栈；归因到原版或其他模组的异常降级为 Warning 且不弹窗，避免触发原版控制台误报本模组
         public static void Report(string pWhere, Exception pError, string pSubject = null)
         {
             string key = pWhere + "|" + pError.GetType().Name;
@@ -90,7 +84,6 @@ namespace DiplomacyOverhaul
             if (persistent) log($"[外交大修] {pWhere}{subject} 持续出错，{from}{PersistWindowSeconds} 秒内 {count} 次：{pError}");
         }
 
-        // 每帧开头（主线程）
         public static void Tick()
         {
             lock (_spots)
@@ -98,12 +91,10 @@ namespace DiplomacyOverhaul
                 if (!_pendingTip) return;
                 _pendingTip = false;
             }
-            // 挂在原版每帧开头，弹日志出错也不能抛出去
             try { WorldLogs.Notice(WorldLogs.Isolation); }
             catch (Exception e) { Debug.LogError($"[外交大修] 异常保护的提示出错：{e}"); }
         }
 
-        // 读档、新建世界前
         public static void Reset()
         {
             lock (_spots)
@@ -115,11 +106,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 找出异常是从哪个模组的代码里抛出来的。只看抛出的那一帧：从栈顶往下跳过运行时和 Unity 的帧
-    // （它们只是在哪儿炸的，比如模组查字典查不到，栈顶是 Dictionary），落到的第一帧属于别的模组才算数；
-    // 落在原版上记为原版（只说明在哪儿抛的，状态可能是模组弄坏的）；落在本模组、NML 或认不出来的帧上就不说，
-    // 宁可不写也不冤枉别人。并行任务的异常包在 AggregateException 里，外层栈顶是原版的调度，要看里面那个。
-    // 只在第一次和判定持续出错时调用，那两次本来就要把堆栈拼成字符串
+    // 跳过运行时与框架栈帧，将异常归因到首个非本模组/NML 栈帧；AggregateException 解包至内部异常
     static class Culprit
     {
         static readonly Dictionary<Assembly, string> _names = new Dictionary<Assembly, string>();
@@ -134,7 +121,7 @@ namespace DiplomacyOverhaul
                 if (frames == null) return null;
                 foreach (StackFrame frame in frames)
                 {
-                    // 被 Harmony 补丁过的原版方法在栈里是一个动态方法，换回原方法才知道归谁
+                    // Harmony 补丁方法在栈中为动态方法，需还原为原始方法以识别归属程序集
                     MethodBase method = Harmony.GetMethodFromStackframe(frame);
                     Type type = method?.DeclaringType;
                     if (type == null) return null;
@@ -154,7 +141,6 @@ namespace DiplomacyOverhaul
             return null;
         }
 
-        // 运行时、Unity 和 Harmony 都是被调用的库，异常从它们里面出来，要算到调用它们的那一帧上
         static bool IsRuntime(string pName)
         {
             return pName == "mscorlib" || pName == "netstandard" || pName == "System" || pName.StartsWith("System.")
@@ -162,8 +148,7 @@ namespace DiplomacyOverhaul
                 || pName == "0Harmony" || pName.StartsWith("MonoMod");
         }
 
-        // NML 从源码编译的模组，程序集名就是模组的 UID；直接加载 dll 的模组按入口类所在的程序集认。
-        // 都对不上（比如 BepInEx 模组）就用命名空间，一般也认得出是哪个模组
+        // 依次按 NML 源码程序集名（UID）、入口程序集与命名空间识别来源模组
         static string NameOf(Assembly pAsm, Type pType)
         {
             lock (_names)
@@ -188,7 +173,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // Batch<T> 对引用类型共用一份代码，挂在 Batch<Actor> 上，单位、建筑、城市等的批次都生效，所以任务按 object 取
+    // Mono 泛型共享使 Batch<Actor> 补丁对所有引用类型 Batch<T> 生效
     [HarmonyPatch(typeof(Batch<Actor>), "runUpdater")]
     static class Patch_IsolateJob
     {
@@ -199,10 +184,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 原版每帧的更新没有异常保护：模拟里一个子系统抛异常，这一帧排在它后面的子系统、之后的玩家操作和渲染全被跳过，
-    // 条件不变就每帧如此，画面停住。这里给每一环兜底：出错只丢掉这一环这一帧的结果。
-    // 逐个对象更新的兜在对象上（见 Patch_IsolateObjects）；这里兜在子系统上；整个模拟步骤再兜一层，
-    // 模拟出错不影响之后的玩家操作和渲染
+    // 隔离原版帧级子系统更新，避免单环节异常中断后续模拟、输入与渲染
     [HarmonyPatch]
     static class Patch_IsolateFrame
     {
@@ -224,10 +206,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 原版逐个对象更新时也没有异常保护：一个对象出错，这一帧排在它后面的对象全被跳过；出错的条件不变就每帧如此，
-    // 排在后面的对象永远不再更新。这里兜在每个对象上，出错只丢掉这个对象这一帧的结果。
-    // 会卡在出错状态里的对象顺手停下：国家放弃 AI 当前的任务，歇几秒再重新挑（原版 AI 出错时不前进，
-    // 下一帧还是同一步，排在后面的国家永远不再检查国王）；密谋取消；状态效果结束
+    // 隔离逐对象更新并重置易卡死状态：王国结束当前 AI 任务并冷却（防止原版 AI 停滞），密谋取消，状态结束
     [HarmonyPatch]
     static class Patch_IsolateObjects
     {
@@ -284,9 +263,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 弹道更新没有异常保护：一支箭出错，这一帧它后面的弹道不再登记「还有箭在飞」也不再更新，之后的模拟和画面更新全被跳过；
-    // 出错的箭不移除，每帧都是如此。没登记上的箭所属的国家还会被当成可以移除，又造出新的出错的箭。
-    // 这里照原版逐支登记、更新，每支箭各自兜住异常，出错的箭直接移除
+    // 隔离逐弹道更新：原版单支弹道异常会中断后续弹道的王国登记与更新，导致王国被提前移除；异常弹道直接标记移除
     [HarmonyPatch(typeof(ProjectileManager), "updateProjectiles")]
     static class Patch_IsolateProjectiles
     {

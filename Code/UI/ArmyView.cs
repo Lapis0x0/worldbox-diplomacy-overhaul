@@ -4,14 +4,11 @@ using NeoModLoader.General;
 
 namespace DiplomacyOverhaul
 {
-    // 军队提示和军队窗口：玩家下过令的军队多一行「命令」，如「驻扎 王城」「扎营」「进攻 敌城」；
-    // 没有玩家命令的禁军编队在驻守都城、巡逻边境、换防时多一行「任务」
     static class ArmyOrderText
     {
         internal const string Key = "vd_army_order";
         const string DutyKey = "vd_army_duty";
 
-        // 两样都没有时返回 null
         internal static string Of(Army pArmy, out string pColor, out string pKey)
         {
             pColor = "#80FF8C";
@@ -33,7 +30,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 鼠标悬停的军队提示：「队长」一行后面接命令；没有队长就接在最后
     [HarmonyPatch(typeof(TooltipLibrary), "showArmy")]
     static class Patch_ArmyTooltip
     {

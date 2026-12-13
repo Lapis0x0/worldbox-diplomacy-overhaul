@@ -6,24 +6,19 @@ using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 家族窗口「概览」上面一行：同一个议会里交好的家族（左）和交恶的家族（右），照原版王国窗口「战争 / 外交」那一行。
-    // 那一行从原版王国窗口的预制件里复制，拆掉原版的外交组件，自己往两格里放家族旗帜。
-    // 悬停旗帜用自己的提示：原版家族提示的样子，只留标题和旗帜，下面是双方的好感和明细
     [HarmonyPatch(typeof(ClanWindow), "showStatsRows")]
     static class ClanRelationsView
     {
         const string RowName = "vd_clan_relations";
         const string TipId = "vd_clan_relation";
-        // 好感到这么多才算交好、交恶
         const int Threshold = 10;
         const string Good = "#43FF43", Bad = "#FB2C21";
 
-        // 正在悬停的旗帜：窗口里的家族、旗帜上的家族
         static ParliamentClan _tipSelf, _tipOther;
 
         public static void Init()
         {
-            // 原版按提示 id 各建一个实例，藏起这个实例里的图标和特质不影响原版的家族提示
+            // 原版按提示 ID 独立实例化预制件，隐藏本实例的图标与特质不影响原版氏族提示。
             Core.Upsert(AssetManager.tooltips, new TooltipAsset { id = TipId, prefab_id = "tooltips/tooltip_clan", callback = ShowTip });
         }
 
@@ -54,9 +49,7 @@ namespace DiplomacyOverhaul
             var rivals = new List<(ParliamentClan clan, int value)>();
             foreach (ParliamentClan other in clans)
             {
-                // 同一氏族的王室和宗室在议会里是两股，但家族窗口看的是整个家族，不列自己
                 if (other.clan == self.clan) continue;
-                // 按双方好感的平均分：恩怨多记在吃亏的一方，两家的窗口里看到的也一致
                 int v = (Relations.Value(self, other) + Relations.Value(other, self)) / 2;
                 if (v >= Threshold) friends.Add((other, v));
                 else if (v <= -Threshold) rivals.Add((other, v));
@@ -70,13 +63,12 @@ namespace DiplomacyOverhaul
             row.transform.SetSiblingIndex(anchor.GetSiblingIndex());
             Transform title = row.transform.Find("Title Diplomacy");
             title?.GetComponent<LocalizedText>()?.setKeyAndUpdate("vd_clan_relations");
-            // 原版左边是战争、右边是外交；这里左边交好、右边交恶
             Fill(row.transform.FindRecursive("RelationsWar"), "ContainerBannersWar", "vd_clan_friends", self, friends);
             Fill(row.transform.FindRecursive("Relations"), "ContainerBannersAllies", "vd_clan_rivals", self, rivals);
             row.SetActive(true);
         }
 
-        // 原版王国窗口预制件里的「外交」那一行，复制到一个没激活的节点下，原版组件不会初始化，拆掉后再挂进 pParent（附庸那一行也用）
+        // 先实例化到未激活容器下以阻止原版外交组件初始化，移除后再挂入父节点。
         internal static GameObject Template(Transform pParent)
         {
             var prefab = (ScrollWindow)Resources.Load("windows/kingdom", typeof(ScrollWindow));
@@ -103,7 +95,6 @@ namespace DiplomacyOverhaul
             if (title != null)
             {
                 title.GetComponent<LocalizedText>()?.setKeyAndUpdate(pTitle);
-                // 原版有旗帜时不显示这一格的标题
                 title.gameObject.SetActive(pList.Count == 0);
             }
             Transform grid = pBox.Find(pGrid);
@@ -139,8 +130,7 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 家族在哪个议会里：族人在几个国家占着城或王位时（比如附庸里也有），取议席最多的那个。
-        // 一个家族同时是王室和宗室时按王室算
+        // 跨国任职的氏族取议席最多的议会；同时兼任王室与宗室时按王室计。
         static (List<ParliamentClan> clans, ParliamentClan self) Faction(Clan pClan)
         {
             if (pClan == null || pClan.isRekt() || !Settings.ParliamentEnabled) return (null, null);
@@ -171,8 +161,6 @@ namespace DiplomacyOverhaul
                 if (c.leader != null && c.leader.clan == pClan) return true;
             return false;
         }
-
-        // ---------- 悬停提示 ----------
 
         static void ShowTip(Tooltip pTooltip, string pType, TooltipData pData)
         {

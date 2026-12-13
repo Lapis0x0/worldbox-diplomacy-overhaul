@@ -5,22 +5,14 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Borders
 {
-    // 攻城与战线：原版攻城只有整座城的进度（0~100），满了整城易手，进度画成从城中心按块铺开的方片。
-    // 这里把进度画成从进攻方那一侧推进的一条线：城里每格按「多晚被吃下」加一点噪声排好序，进度到哪，前面那么多格就画成进攻方的。
-    // 推进的方向和形状每座城记一阵子（战线记忆），反复争夺的城沿同一条轴来回推。
-    // 吃下的格子在图上直接归进攻方（国界跟着推进线走）；交战双方相接处（城市、王国、联盟图层）描成朱红色的战线
+    // 攻城推进线与战线：将原版城市占领进度映射为由进攻侧推进的格子排序；交战双方接壤处描红。
     internal static partial class BorderMap
     {
         const float WarInterval = 1f;
-        // 推进线的起伏：占城内纵深的比例
         const float FrontWobble = 0.12f;
-        // 战线记忆的有效期（游戏年），开打、收场时刷新
         const int FrontMemoryYears = 5;
-        // 记下的可信度低于这个（上一场是合围，方向近乎随机）不沿用
         const float MemoMinTrust = 0.35f;
-        // 这次接壤的可信度至少这么高、方向和记下的夹角余弦低于这个：打到了背面，重定方向
         const float ReaxisTrust = 0.5f, ReaxisDot = -0.2f;
-        // 退兵时推进线每秒至多退回全城的多少
         const float RetreatRate = 0.6f;
 
         sealed class Siege
@@ -28,21 +20,19 @@ namespace DiplomacyOverhaul.Borders
             public City City;
             public Kingdom By, Defender;
             public int Slot, Meta, Zones;
-            // 城里的格子按被吃下的先后排好；前 Shown 格已画成进攻方的
             public int[] Tiles;
             public float[] Keys;
             public int Shown;
             public float Progress;
             public bool Rebuild;
-            // 推进场：开打时定下，中途重建（城的地块变了、几何重算）只重排格子，场不变，没动的格子键不变
+            // 推进场在开战时锁定，中途因城块变动重建时保持不变，避免未动格子的排序跳变。
             public bool Aimed;
             public Vector2 Center, Dir;
             public float Trust, Radius, Min, Span;
-            // 新开的一场先按原版的攻城计数画，等原版的显示进度（上一场退兵的残影）降下来再跟它
+            // 新开攻城时先跟随原版实际计数，待上一场退兵残影的显示进度回落后再同步。
             public bool Fresh;
         }
 
-        // 战线记忆：每座城最近一场的推进方向、可信度和交战双方（宗主和阵营都记，打到一半结盟、退盟也认得出）
         sealed class FrontMemo
         {
             public Vector2 Dir;
@@ -57,7 +47,6 @@ namespace DiplomacyOverhaul.Borders
         static readonly HashSet<TileZone> _contact = new HashSet<TileZone>();
         static float _siegeAt;
 
-        // 各格被哪一次攻城吃下（编号 = 下标 + 1，0 没有）
         static ushort[] _cap = Array.Empty<ushort>();
         static readonly List<Siege> _sieges = new List<Siege>();
         static readonly Stack<int> _freeSieges = new Stack<int>();
@@ -65,14 +54,12 @@ namespace DiplomacyOverhaul.Borders
         static readonly List<City> _endedSieges = new List<City>();
         static readonly HashSet<int> _touched = new HashSet<int>();
 
-        // 交战的国家对（id 小的在前）
         static HashSet<(long, long)> _wars = new HashSet<(long, long)>(), _nextWars = new HashSet<(long, long)>();
         static readonly HashSet<long> _warChanged = new HashSet<long>();
         static float _warAt;
 
         static bool AtWar(Kingdom a, Kingdom b) => _wars.Contains(a.id < b.id ? (a.id, b.id) : (b.id, a.id));
 
-        // 换世界：编号全部作废
         static void ResetSieges()
         {
             _sieges.Clear();
@@ -83,7 +70,6 @@ namespace DiplomacyOverhaul.Borders
             _warAt = 0f;
         }
 
-        // 换图层：进攻方在新图层上是哪一方要重取，各次攻城重建
         static void ClearSieges()
         {
             if (_cap.Length > 0) Array.Clear(_cap, 0, _cap.Length);
@@ -92,7 +78,6 @@ namespace DiplomacyOverhaul.Borders
             _siegeOf.Clear();
         }
 
-        // 交战关系每秒对一遍；变了的国家，它挨着别国的块重判边
         static void UpdateWars()
         {
             float now = Time.unscaledTime;
@@ -122,12 +107,10 @@ namespace DiplomacyOverhaul.Borders
                 if (!(_slotKingdom[slot] is Kingdom kingdom) || !_warChanged.Contains(kingdom.id)) continue;
                 MarkFrontier(slot);
             }
-            // 攻城吃下的格子算进攻方的国家
             foreach (Siege siege in _sieges)
                 if (siege != null && _warChanged.Contains(siege.By.id)) MarkSlot(siege.Slot);
         }
 
-        // 交战关系变了：战线只出现在两国相接处，只有挨着另一个交战关系也变了的国家的块要重判边（连同四周重涂浅带），不重画整座城
         static void MarkFrontier(int pSlot)
         {
             object kingdom = _slotKingdom[pSlot];
@@ -139,7 +122,6 @@ namespace DiplomacyOverhaul.Borders
             }
         }
 
-        // 这块地连同周围一圈里，有没有格子归交战关系也变了的别国
         static bool TouchesChanged(int pZone, object pKingdom)
         {
             int zx = pZone % _zonesX, zy = pZone / _zonesX;
@@ -169,7 +151,6 @@ namespace DiplomacyOverhaul.Borders
             }
         }
 
-        // 只在城市、王国、联盟一类的图层上画（原版的攻城方片也只画在这几种图层上）
         static void UpdateSieges()
         {
             bool show = EnemyLayer;
@@ -212,7 +193,6 @@ namespace DiplomacyOverhaul.Borders
             }
         }
 
-        // 有敌国在攻这座城：开一场
         static bool Capturing(City pCity, out Kingdom pBy)
         {
             pBy = pCity.being_captured_by;
@@ -220,8 +200,6 @@ namespace DiplomacyOverhaul.Borders
                 && pCity.last_visual_capture_ticks > 0 && !pCity.isRekt() && pCity.hasZones();
         }
 
-        // 这一场的进度推到哪；返回 false 时收场。城易手、进攻方亡国、换了进攻方都当场收掉（换的进攻方另开一场）；
-        // 原版清掉了进攻方（守住了）跟着原版的显示进度退回，已停战的自己退回
         static bool Advance(Siege pSiege, float pDt)
         {
             City city = pSiege.City;
@@ -258,7 +236,6 @@ namespace DiplomacyOverhaul.Borders
             if (_fronts.TryGetValue(pCity.id, out FrontMemo memo)) memo.At = World.world.getCurWorldTime();
         }
 
-        // 已画的格数改成 pShown：多出的格子归进攻方，退回的格子还给城；只重画这些格子所在的块和四周
         static void Retreat(Siege pSiege, int pId, int pShown)
         {
             if (pSiege.Tiles == null) return;
@@ -267,7 +244,6 @@ namespace DiplomacyOverhaul.Borders
             for (int i = from; i < to; i++)
             {
                 int t = pSiege.Tiles[i];
-                // 几何重算过的格子可能已不归这座城
                 if (_tile[t] == pSiege.Slot) _cap[t] = i < pShown ? (ushort)pId : (ushort)0;
                 else if (_cap[t] == pId) _cap[t] = 0;
                 _touched.Add(t % _w / BorderGeometry.ZoneSize + t / _w / BorderGeometry.ZoneSize * _zonesX);
@@ -280,7 +256,6 @@ namespace DiplomacyOverhaul.Borders
             pSiege.Shown = pShown;
         }
 
-        // 城里的格子按被吃下的先后排序：键是推进场的深度归一到 0~1，加一点噪声
         static void Build(Siege pSiege)
         {
             City city = pSiege.City;
@@ -333,7 +308,6 @@ namespace DiplomacyOverhaul.Borders
             pSiege.Tiles = order;
             pSiege.Keys = keys;
 
-            // 进攻方在这一图层上是哪一方：按它的一座城取（和各城的取法一样）
             TileZone anchor = by.capital != null && by.capital.hasZones() ? by.capital.zones[0] : null;
             if (anchor == null)
                 foreach (City c in by.getCities())
@@ -343,16 +317,13 @@ namespace DiplomacyOverhaul.Borders
             if (pSiege.Meta != 0 && _metaAnchor[pSiege.Meta] == null) _metaAnchor[pSiege.Meta] = anchor;
         }
 
-        // 推进场的深度，越大越晚被吃下。u 是格子相对城中心的位置除以半径，d 是推进方向，c 是可信度：
-        // 最后陷落的点随 c 从城中心（c=0，四面往中心收）移到守方后门（c=0.5，两翼包抄）再移到无穷远（c=1，直线推进），
-        // 等深线是以它为圆心的圆弧；守方后门总在最后，不会从背后先塌
+        // 推进场深度（越大越晚陷落）：随可信度 c 从城中心（c=0）移向守方后侧（c=0.5）直至无穷远（c=1，直线推进），等深线为圆弧。
         static float Depth(Vector2 u, Vector2 d, float c)
         {
             float a = 1f - c;
             return (2f * c * Vector2.Dot(u, d) - a * u.sqrMagnitude) / (c + (a * u - c * d).magnitude + 1e-5f);
         }
 
-        // 定这一场的推进场：城中心、半径，方向和可信度先看战线记忆，用不上再按接壤估计，定下后记住
         static void Aim(Siege pSiege, List<int> pTiles)
         {
             City city = pSiege.City;
@@ -367,7 +338,6 @@ namespace DiplomacyOverhaul.Borders
             NanoObject atkCamp = Camp.Of(pSiege.By), defCamp = Camp.Of(pSiege.Defender);
             if (_fronts.TryGetValue(city.id, out FrontMemo memo) && Date.getYearsSince(memo.At) <= FrontMemoryYears && memo.Trust >= MemoMinTrust)
             {
-                // 同一方再攻沿用；原守方反攻取反方向；接壤明确且打到了背面才重定
                 int sign = memo.AtkRoot == atkRoot || memo.AtkCamp == atkCamp ? 1
                     : memo.DefRoot == atkRoot || memo.DefCamp == atkCamp ? -1 : 0;
                 Vector2 kept = memo.Dir * sign;
@@ -375,7 +345,7 @@ namespace DiplomacyOverhaul.Borders
                 {
                     dir = kept;
                     trust = memo.Trust;
-                    // 同一方接力（盟友换手、换图层后重开），接着上一场的进度画
+                    // 同方接力（如盟友换手或切换图层后重建）直接承接原进度。
                     if (sign > 0) pSiege.Fresh = false;
                 }
             }
@@ -395,8 +365,7 @@ namespace DiplomacyOverhaul.Borders
             memo.At = World.world.getCurWorldTime();
         }
 
-        // 按接壤估计：城中心指向各块接壤的进攻方阵营地块的单位向量取平均，反过来是推进方向，长短是可信度
-        // （一面受敌接近 1，四面合围接近 0）；不接壤（渡海来攻）从最近的一座同阵营的城推过来，算一面受敌
+        // 无接壤（跨海进攻）时以最近同阵营城市为起点，按单侧受敌处理。
         static void Estimate(City pCity, Kingdom pBy, Vector2 pCenter, out Vector2 pDir, out float pTrust)
         {
             NanoObject camp = Camp.Of(pBy);
@@ -431,7 +400,6 @@ namespace DiplomacyOverhaul.Borders
             pDir = dir.sqrMagnitude < 0.01f ? Vector2.right : dir.normalized;
         }
 
-        // 开发命令 borders sieges：各场攻城的推进场和进度，及战线记忆
         public static IEnumerable<string> DescribeSieges()
         {
             foreach (Siege siege in _sieges)
@@ -444,7 +412,6 @@ namespace DiplomacyOverhaul.Borders
                     yield return $"  front {city.name} dir=({m.Dir.x:F2},{m.Dir.y:F2}) trust={m.Trust:F2} atk={Name(m.AtkRoot)} def={Name(m.DefRoot)} years={Date.getYearsSince(m.At)}";
         }
 
-        // 开发命令 borders verify：全图重新判一遍边，和增量维护的结果逐格比（只在没有待重算、待判边的块时比）
         public static string VerifyEdges()
         {
             if (!_owned || _calc == null) return "! not owned";
@@ -464,7 +431,6 @@ namespace DiplomacyOverhaul.Borders
 
         static string Name(Kingdom pKingdom) => pKingdom == null || !pKingdom.isAlive() ? "-" : pKingdom.name;
 
-        // 过期的战线记忆每秒清一次
         static void PruneFronts()
         {
             if (_fronts.Count == 0) return;
@@ -474,7 +440,6 @@ namespace DiplomacyOverhaul.Borders
             foreach (long id in _staleFronts) _fronts.Remove(id);
         }
 
-        // 排好序的键里不超过 pProgress 的个数
         static int Count(float[] pKeys, float pProgress)
         {
             if (pKeys.Length == 0) return 0;
@@ -489,7 +454,6 @@ namespace DiplomacyOverhaul.Borders
             return lo;
         }
 
-        // 几何重算了一块地：块里的攻城标记清掉，牵涉的攻城下次重建
         static void ReshapedSieges(int pZone, int[] pOld, int[] pNew)
         {
             if (_siegeOf.Count == 0) return;
@@ -505,7 +469,7 @@ namespace DiplomacyOverhaul.Borders
         }
     }
 
-    // 原版攻城的方片：接手的图层上由平滑边界画成推进线
+    // 接管的图层上屏蔽原版攻城方片，由平滑边界绘制推进线。
     [HarmonyPatch(typeof(QuantumSpriteLibrary), "drawCapturingZones")]
     static class Patch_SmoothBorderCapture
     {

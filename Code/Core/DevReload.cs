@@ -7,9 +7,7 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 开发用热重载：tools/hot-reload.sh 编译出新 dll 并写入 bin/reload.signal，
-    // 这里发现信号后停掉当前版本的 Core，载入新 dll 并启动它的 Core。
-    // bin/ 不会被 NML 编译或上传，所以玩家那边永远不会触发。
+    // 开发热重载监视器：检测 bin/reload.signal 并替换 Core 程序集（bin/ 不随正式包分发）
     public class DevReload : MonoBehaviour
     {
         string _folder;
@@ -53,7 +51,6 @@ namespace DiplomacyOverhaul
                 }
                 catch
                 {
-                    // 新版本启动失败：恢复旧版本，游戏继续可用
                     Call(next, "Stop");
                     Call(_core, "Start", _config, _folder);
                     throw;

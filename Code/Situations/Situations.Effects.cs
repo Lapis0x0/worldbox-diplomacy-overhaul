@@ -1,27 +1,23 @@
 namespace DiplomacyOverhaul
 {
-    // 阶段效果：抽中的候选累加起来存进 kingdom.data，忠诚和单位属性结算时直接读。
-    // 单位属性在并行任务里重算，这里不用静态缓存
+    // 单位属性在并行任务中重算，不能使用静态缓存，阶段累加效果直接存于 kingdom.data
     public static partial class Situations
     {
         const string KeyLoyalty = "vd_sit_loyalty", KeyDamage = "vd_sit_damage";
         const string KeyEfficiency = "vd_sit_efficiency", KeyThreshold = "vd_sit_threshold";
 
-        // 行政效率的点数
         public static int EfficiencyShift(Kingdom pKingdom)
         {
             pKingdom.data.get(KeyEfficiency, out int value, 0);
             return value;
         }
 
-        // 议案通过线多要的比例
         public static float ThresholdShift(Kingdom pKingdom)
         {
             pKingdom.data.get(KeyThreshold, out int value, 0);
             return value / 100f;
         }
 
-        // 一场局势抽中的候选给行政效率加减的点数（悬停提示按局势分行）
         public static int EfficiencyOf(Kingdom pKingdom, SituationDef pDef)
         {
             if (!IsActive(pKingdom, pDef)) return 0;

@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 局势的开发命令，见 Dev.cs 顶部
     static class SituationDev
     {
         public static void Run(string[] a)
@@ -14,7 +13,6 @@ namespace DiplomacyOverhaul.Perf
                 case "open":
                 {
                     Kingdom k = Dev.FindKingdom(a[3]);
-                    // 兵变要记下领头的将领，走它自己的开局（不掷骰子）；第 5 个参数 unpaid 按欠饷开局，只看禁军的队长
                     SituationDef d = Def(a[2]);
                     Dev.Log($"@sit open {k.data.name} {(d == Mutiny.Def ? Mutiny.TryOpen(k, a.Length > 4 && a[4] == "unpaid") : d == Strife.Def ? (d.trigger(k) || Situations.IsActive(k, d)) : Situations.Open(k, d, Parliament.Clans(k)))}");
                     Show(k);
@@ -43,7 +41,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "mandate":
                 {
-                    // 直接设天命，衰落期同步一次王朝衰落的进度（截图、看各阶段用）
                     Kingdom k = Dev.FindKingdom(a[2]);
                     Cycle.SetMandate(k, float.Parse(a[3]));
                     if (Cycle.Get(k) == CyclePhase.Decline) Situations.Drive(k, Decline.Def, Decline.Position(Cycle.Mandate(k)));
@@ -53,7 +50,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "decline":
                 {
-                    // 把王朝周期推进到衰落期，再同步一次局势
                     Kingdom k = Dev.FindKingdom(a[2]);
                     for (int i = 0; i < 4 && Cycle.Get(k) != CyclePhase.Decline; i++) Cycle.Advance(k);
                     Situations.Tick(k);
@@ -63,7 +59,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "advance":
                 {
-                    // 王朝周期推进一个阶段（衰落期再推就是大叛乱）
                     Kingdom k = Dev.FindKingdom(a[2]);
                     Cycle.Advance(k);
                     Situations.Tick(k);
@@ -93,7 +88,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "mutiny":
                 {
-                    // 反复掷兵变直到开局（要在崩溃期或禁军欠饷）。outsider：先让战功最高的非王室将领脱离家族、杀敌数加到全国第一，测议会外的发起方
                     Kingdom k = Dev.FindKingdom(a[2]);
                     if (a.Length > 3 && a[3] == "outsider") Clanless(k);
                     int rolls = 0;
@@ -104,7 +98,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "vassal":
                 {
-                    // 测附庸的局势：把这个国家收为宗主的附庸，可以指定整合度
                     Kingdom k = Dev.FindKingdom(a[2]), lord = Dev.FindKingdom(a[3]);
                     float integration = a.Length > 4 ? float.Parse(a[4]) : Integration.Tribute;
                     string err = Vassals.GetOverlord(k) == lord ? null : Vassals.MakeVassal(lord, k, integration);
@@ -114,7 +107,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "regency":
                 {
-                    // 直接开王权旁落（不掷骰子、不看是不是新君），列出权臣的人选
                     Kingdom k = Dev.FindKingdom(a[2]);
                     Actor regent = Regency.PickRegent(k, Parliament.Clans(k));
                     Dev.Log($"@sit regency {k.data.name} king={k.king?.getName()} ability={(k.king != null ? k.king.stewardship + k.king.intelligence : 0)} weakness={Regency.Weakness(k.king):F2} regent={regent?.getName()} renown={regent?.renown} clan={regent?.clan?.name} open={Regency.TryOpen(k, true)} royal={Regency.RegentIsRoyal(k)}");
@@ -123,7 +115,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "arrears":
                 {
-                    // 把禁军的积欠设成几年的饷（可以是小数），涣散程度跟着重算
                     Kingdom k = Dev.FindKingdom(a[2]);
                     float years = float.Parse(a[3]);
                     Guard.SetArrears(k, Mathf.RoundToInt(years * Guard.KingdomMembers(k) * Treasury.PayPerWarrior));
@@ -132,7 +123,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "rebellion":
                 {
-                    // 大叛乱：先列出各家对王室的好感、名下的城和各城忠诚，再引发，列出起事的各方
                     Kingdom k = Dev.FindKingdom(a[2]);
                     List<ParliamentClan> clans = Parliament.Clans(k);
                     ParliamentClan crown = clans.Find(c => c.ruling);
@@ -155,7 +145,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "who":
                 {
-                    // 兵变会由谁领头：全国战功最高的将领、排除王室后会起事的将领（乱世）、禁军里的（欠饷）
                     Kingdom k = Dev.FindKingdom(a[2]);
                     List<ParliamentClan> clans = Parliament.Clans(k);
                     Actor top = Regime.TopGeneral(k), strong = Mutiny.Strongman(k), guard = Mutiny.Strongman(k, true);
@@ -166,7 +155,6 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "vacant":
                 {
-                    // 王室绝嗣：国王死去、撤销王室，等下一次检查国王时走绝嗣的流程
                     Kingdom k = Dev.FindKingdom(a[2]);
                     k.king?.die(true, AttackType.Other);
                     k.data.royal_clan_id = -1L;
@@ -182,7 +170,6 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 case "crown":
                 {
-                    // 直接开「帝制之议」：不是共和国时先改成共和国，执政出自原来的王室
                     Kingdom k = Dev.FindKingdom(a[2]);
                     if (!Government.IsRepublic(k)) Government.SetForm(k, GovForm.Republic);
                     Dev.Log($"@sit crown {k.data.name} open={Coronation.TryOpen(k)} form={Government.Form(k)} phase={Cycle.Get(k)} empire={Cycle.IsEmpire(k)}");
@@ -198,11 +185,6 @@ namespace DiplomacyOverhaul.Perf
             }
         }
 
-        // 每个国家按眼下的议会开局推演 pRuns 次：各方推力取开局时的值不变，大势按开局的情形，候选随机抽。
-        // 王位空悬按无王时的议会算；称帝只算够格的大国、假定一直在鼎盛期。
-        // 兵变（没有家族的将领会当场建族）：默认按乱世，假定一直在崩溃期、不欠饷；unpaid 按欠饷，禁军的队长领头、欠一年饷（涣散 0.5）、不在崩溃期。
-        // 兵变另外按开局时的推力算两头各结局的概率，各国平均
-        // 每个国家的党争：两党、进度、推力合计、行政效率和通过线的修正；再列开局和各结局的场数。reset 清零统计
         static void Strifes(bool pReset)
         {
             if (pReset)
@@ -244,7 +226,6 @@ namespace DiplomacyOverhaul.Perf
             foreach (Kingdom k in World.world.kingdoms.ToList())
             {
                 if (!k.isAlive() || !k.isCiv() || k.countCities() < 2) continue;
-                // 称帝只发生在大国（连同附庸 6 座城以上、不是附庸）
                 if (pDef == Coronation.Def && !Cycle.IsEmpire(k)) continue;
                 Actor king = k.king;
                 var cases = new List<(string by, float powers, float army)>();
@@ -254,7 +235,6 @@ namespace DiplomacyOverhaul.Perf
                     if (pDef == Vacancy.Def) k.king = null;
                     clans = Parliament.Clans(k);
                     if (clans.Count < 2) continue;
-                    // 王权旁落：只算君主国，按开局时挑权臣，假定新君管理 + 智力是 22
                     if (pDef == Regency.Def)
                     {
                         if (Government.IsRepublic(k)) continue;
@@ -268,7 +248,6 @@ namespace DiplomacyOverhaul.Perf
                         float[] lo = Norm(new[] { 1f - SimWeakness, Situations.OpposeShare(Situations.Tally(k, pDef, clans, rby)) });
                         Dev.Log($"  {k.data.name} regent={regent.getName()} royal={Regency.RegentIsRoyal(k)} ambitious={Regime.Ambitious(regent)} odds left(还政/罢黜)={string.Join("/", lo.Select(o => Mathf.RoundToInt(o * 100)))}");
                     }
-                    // 兵变：和开局时一样，没有家族的将领先自立门户（会留在世界里，测完重新读档）
                     Actor strong = pDef == Mutiny.Def && !pEach ? Mutiny.Strongman(k, _simUnpaid) : null;
                     if (pDef == Mutiny.Def && !pEach && strong == null) continue;
                     if (strong != null)
@@ -276,13 +255,11 @@ namespace DiplomacyOverhaul.Perf
                         Regime.EnsureClan(strong);
                         clans = Parliament.Clans(k);
                     }
-                    // each：每个不掌权、不是宗室的家族都假设成发起方算一遍
                     List<ParliamentClan> bys = pEach ? clans.FindAll(c => !c.ruling && !c.cadet)
                         : new List<ParliamentClan> { strong != null ? clans.Find(c => c.clan == strong.clan) ?? Parliament.Outsider(k, strong.clan, clans) : pDef.initiator(k, clans) };
                     foreach (ParliamentClan by in bys)
                     {
                         if (by == null) continue;
-                        // 拥兵自重：发起的队长带的兵；each 时取这一家战功最高的队长
                         Actor leader = pDef != Mutiny.Def ? null : pEach ? Regime.TopGeneral(k, g => g.clan == by.clan) : strong;
                         SituationTally tally = Situations.Tally(k, pDef, clans, by);
                         float share = Mutiny.ArmyShare(leader, k);
@@ -347,12 +324,10 @@ namespace DiplomacyOverhaul.Perf
         }
 
         static float _simArmy;
-        // 王权旁落的推演假定新君管理 + 智力是 22
         const float SimWeakness = (Cycle.RulerMid - 22f) / Cycle.RulerMid;
         static bool _simUnpaid;
         const float SimDisarray = 0.5f;
 
-        // 兵变两头各结局的概率，按推演假定的局面（同 Mutiny 里的分数）
         static float[][] SimOdds(Kingdom k, ParliamentClan by, SituationTally t, float share)
         {
             float d = _simUnpaid ? SimDisarray : 0f, chaos = _simUnpaid ? 0f : Mutiny.ChaosPressure;
@@ -420,7 +395,6 @@ namespace DiplomacyOverhaul.Perf
                     Actor l = World.world.units.get(lid), now = Mutiny.Leader(k);
                     Dev.Log($"    leader={l?.getName()} alive={l != null && l.isAlive()} kingdom={l?.kingdom?.data.name} captain={l != null && l.is_army_captain} army={l?.army?.countUnits()} warrior={l != null && l.isWarrior()} cityLeader={l != null && l.isCityLeader()} now={now?.getName()}");
                 }
-                // 王朝衰落的明细是应得天命，total 是天命每年的变化
                 SituationTally t = d == Decline.Def ? Decline.Tally(k) : by != null ? Situations.Tally(k, d, clans, by) : null;
                 if (t == null) continue;
                 foreach (var p in t.powers) Dev.Log($"    {p.clan.clan.name} seats={p.clan.seats} ruling={p.clan.ruling} attitude={p.attitude:F2} gain={p.gain:F2} favor={p.favor} push={p.push:F3}");

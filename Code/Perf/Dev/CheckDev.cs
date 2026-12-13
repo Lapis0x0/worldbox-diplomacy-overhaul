@@ -3,11 +3,8 @@ using System.Linq;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 开发命令 check：巡检对象之间的关系。这类问题不抛异常，只让游戏行为变怪（附庸莫名独立、军队不听指挥），
-    // 靠数日志里的异常发现不了。每条违规一行 @violation <类别> <详情>，最后一行 @check <条数>
     static class CheckDev
     {
-        // 每个类别最多列这么多条，其余只计数
         const int MaxListed = 5;
 
         static readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
@@ -31,7 +28,6 @@ namespace DiplomacyOverhaul.Perf
             foreach (Kingdom k in kingdoms)
             {
                 if (Gone(k) || !k.isCiv()) continue;
-                // 附庸：宗主还在，宗主自己不是附庸（不允许附庸链），不是自己
                 k.data.get(Vassals.KeyOverlord, out long lordId, -1L);
                 if (lordId >= 0)
                 {
@@ -44,9 +40,7 @@ namespace DiplomacyOverhaul.Perf
                         if (upper >= 0 && !Gone(World.world.kingdoms.getCivOrWildViaID(upper))) Violation("附庸链", $"{Name(k)} → {Name(lord)}");
                     }
                 }
-                // 国王属于这个国家
                 if (k.hasKing() && k.king.isAlive() && k.king.kingdom != k) Violation("国王不属于本国", $"{Name(k)} 的国王在 {Name(k.king.kingdom)}");
-                // 国家的城市都认这个国家
                 foreach (City c in k.getCities())
                     if (c.kingdom != k) Violation("城市归属不一致", $"{c.name} 在 {Name(k)} 的名单里，却属于 {Name(c.kingdom)}");
             }

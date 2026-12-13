@@ -3,12 +3,10 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Borders
 {
-    // 翻牌的绘制层：正在翻的地块画成一张张牌，盖在国界贴图上面一层。牌是一块地大小（8×8 格），牌面是这块地翻之前、之后的样子，
-    // 一格一像素存在一张图集里。按转过的角度带透视，逐列（上下翻是逐行）画成梯形，转到侧面时暗一些。拉得越远一张牌切得越少
+    // 翻牌绘制层：将翻转中的 8×8 地块写入图集，按透视切分为梯形条带覆盖于国界贴图之上。
     internal static class FlipOverlay
     {
         const int Zone = BorderGeometry.ZoneSize, AtlasSize = 1024, SlotsPerRow = AtlasSize / Zone, MaxSlots = SlotsPerRow * SlotsPerRow;
-        // 透视（视距是牌宽的几倍）、转到侧面时暗多少
         const float Perspective = 2.6f, SideShade = 0.38f;
 
         static GameObject _object;
@@ -23,7 +21,6 @@ namespace DiplomacyOverhaul.Borders
         {
             public int Old, Fresh;
             public Color32[] OldPixels, NewPixels;
-            // 预先写好、还没开翻的牌：没画也不收回
             public bool Reserved;
         }
 
@@ -40,7 +37,6 @@ namespace DiplomacyOverhaul.Borders
         static Vector2 _pivot;
         static Color _tint = Color.white;
 
-        // 镜头范围（格）：按国界贴图的摆放把镜头两角换成格坐标
         public static Rect CameraView()
         {
             SpriteRenderer source = World.world?.zone_calculator?.sprRnd;
@@ -54,7 +50,6 @@ namespace DiplomacyOverhaul.Borders
                 Mathf.Max(a.x, b.x) * ppu + sprite.pivot.x, Mathf.Max(a.y, b.y) * ppu + sprite.pivot.y);
         }
 
-        // 一帧开始：清空上一帧的牌
         public static void Begin()
         {
             _touched.Clear();
@@ -70,12 +65,11 @@ namespace DiplomacyOverhaul.Borders
                 _pivot = source.sprite.pivot;
                 _tint = source.color;
             }
-            // 一张牌在屏幕上多宽：宽的逐格切成八条，窄的少切几条（看不出透视）
             float pixels = camera == null || camera.orthographicSize <= 0f ? 8f : Screen.height / (2f * camera.orthographicSize) * Zone;
             _strips = pixels >= 24f ? Zone : pixels >= 8f ? 4 : 1;
         }
 
-        // 一批牌排好时预先写进图集：整批只上传一次图集，不在每圈开翻时各传一次。图集满了的留给开翻时再写
+        // 排期时预写入图集以合并上传，避免每圈开翻重复 Apply；图集满时延后至开翻再写。
         public static void Reserve(int pZone, Color32[] pOld, Color32[] pNew)
         {
             Entry entry = Slot(pZone);
@@ -85,7 +79,6 @@ namespace DiplomacyOverhaul.Borders
             if (!ReferenceEquals(entry.NewPixels, pNew)) Write(entry.Fresh, entry.NewPixels = pNew);
         }
 
-        // 一张牌翻完（卡顿时可能一帧都没画过）：解除预留，没在画的下一帧收回
         public static void Done(int pZone)
         {
             if (_entries.TryGetValue(pZone, out Entry entry)) entry.Reserved = false;
@@ -94,15 +87,12 @@ namespace DiplomacyOverhaul.Borders
         static Entry Slot(int pZone)
         {
             if (_entries.TryGetValue(pZone, out Entry entry)) return entry;
-            // 图集满了：这张不画（底下压暗的色块照样翻完）
             if (_free.Count + MaxSlots - _next < 2) return null;
             entry = new Entry { Old = Take(), Fresh = Take() };
             _entries[pZone] = entry;
             return entry;
         }
 
-        // 一张正在翻的牌：pProgress 0~1（过了一半是新样子）；pVertical 绕横轴上下翻；pLift 哪一边先翘起来（+1 坐标大的那边）
-        // 牌面按地块里的行优先排（第 ly 行第 lx 格在 ly * 8 + lx）
         public static void Card(int pZone, int pX0, int pY0, Color32[] pOld, Color32[] pNew, float pProgress, bool pVertical, float pLift)
         {
             Entry entry = Slot(pZone);
@@ -163,7 +153,6 @@ namespace DiplomacyOverhaul.Borders
             }
         }
 
-        // 一帧画完：这帧没翻的牌收回图集位置，上传图集、换网格
         public static void End()
         {
             if (_entries.Count > _touched.Count)
@@ -200,7 +189,6 @@ namespace DiplomacyOverhaul.Borders
             if (!_renderer.enabled) _renderer.enabled = true;
         }
 
-        // 没有在翻的牌：不画；pRelease 时连图集位置也全收回（换世界、换图层、交还原版）
         public static void Hide(bool pRelease = true)
         {
             if (_renderer != null && _renderer.enabled) _renderer.enabled = false;
@@ -231,10 +219,9 @@ namespace DiplomacyOverhaul.Borders
             };
         }
 
-        // 格坐标换成国界贴图下的本地坐标
         static Vector3 Local(float pX, float pY) => new Vector3((pX - _pivot.x) / _ppu, (pY - _pivot.y) / _ppu, 0f);
 
-        // 挂在国界贴图下面，用同一种材质（精灵着色器，乘顶点色），换上图集。热重载后旧的节点拆掉重建
+        // 挂载于国界贴图子节点并复用其精灵着色器（乘顶点色）；热重载时销毁旧节点重建。
         static void Ensure(SpriteRenderer pSource)
         {
             if (_atlas == null) CreateAtlas();

@@ -2,8 +2,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // hudspam：按指定频率往左上角事件提示里塞消息（不记进世界历史），每帧数一次同时存活的条目，
-    // 按 history_hud_cap 开和关分开统计，结束时打印。不阻塞后面的命令，可以中途切开关、接着 measure
     static class HudDev
     {
         class Stat
@@ -40,7 +38,6 @@ namespace DiplomacyOverhaul.Perf
                 Dev.Log($"@hud rate={_rate}/s sent={_sent} cap_off: {Describe(_off)} cap_on: {Describe(_on)}");
                 return;
             }
-            // 暂停时提示条不动，塞了也只是堆着
             if (Config.paused || HistoryHud.instance == null) return;
             _acc += _rate * Time.unscaledDeltaTime;
             while (_acc >= 1f)

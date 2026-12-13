@@ -6,14 +6,11 @@ using tools;
 
 namespace DiplomacyOverhaul
 {
-    // 跨海：每支军队单独一张打车单、单独一艘船，接人地点就在这支军队的队长脚下。
-    // 不用原版的拼单：原版会把同岛出发的军队并成一单，只在第一个人那里接人。
+    // 每支军队独立创建摆渡请求并定位至队长位置，避免原版同岛拼单仅在首人处接载
     public static class Transport
     {
-        // 国家 AI 调兵时不弹"没有运输船"的提示
         internal static bool Quiet;
 
-        // 设置里关掉「跨海运兵」时不派船，军队留在本岛
         public static void Dispatch(Army pArmy, WorldTile pTarget)
         {
             if (!Tune.Transport.On) return;
@@ -26,12 +23,12 @@ namespace DiplomacyOverhaul
             }
             if (units.Count == 0) return;
 
-            // 把这些士兵从原来的单子里移出来
             foreach (Actor unit in units)
             {
                 TaxiRequest old = TaxiManager.getRequestForActor(unit);
                 if (old == null || old.isState(TaxiRequestState.Transporting)) continue;
-                old.embarkToBoat(unit); // 原版用它把已上船的人从名单里移除，这里借来做移除
+                // 借用原版 embarkToBoat 将单位从旧请求名单中移除
+                old.embarkToBoat(unit);
                 if (old.countActors() == 0 && old.isState(TaxiRequestState.Pending)) TaxiManager.cancelRequest(old);
             }
 
@@ -52,8 +49,7 @@ namespace DiplomacyOverhaul
             boat.actor.setTask("boat_transport_go_load", true, false, true);
         }
 
-        // 驻扎、扎营的目的地在海对面：原版只在有进攻目标时让士兵执行上船的任务，这里替他们上已经派来的船；
-        // 单子没了（没派到船、被取消）就重新派，同一支军队一个月最多派一次
+        // 原版仅在有进攻目标时让士兵上船；此处为跨海驻扎/扎营代为触发登船，单支军队每月最多重派一次
         static readonly Dictionary<long, double> _boarded = new Dictionary<long, double>();
 
         internal static void Board(Army pArmy, WorldTile pTarget)
@@ -92,7 +88,6 @@ namespace DiplomacyOverhaul
             return pBoat != null && pBoat.taxi_request == null && !pBoat.hasPassengers();
         }
 
-        // 港口所在水域能否开到目标岛边上
         static WorldTile OceanTileTowards(Docks pDocks, WorldTile pTarget)
         {
             if (pDocks.tiles_ocean.Count == 0) pDocks.recalculateOceanTiles();
@@ -102,8 +97,7 @@ namespace DiplomacyOverhaul
             return landing != null && landing.isSameIsland(ocean) ? ocean : null;
         }
 
-        // 原版规则：船的母港和军队在同一块大陆时，士兵要走到母港上船。
-        // 所以先选离军队最近、能开到目标的港口，再给这个港口配一艘船。
+        // 原版规则：船只母港与军队同大陆时士兵会步行至母港登船，故优先为最近可达港口配船
         static Boat PickBoat(Kingdom pKingdom, WorldTile pArmy, WorldTile pTarget)
         {
             Docks port = null;
@@ -117,7 +111,7 @@ namespace DiplomacyOverhaul
                     Docks docks = b.component_docks;
                     if (docks == null || b.isRekt()) continue;
                     allDocks.Add(docks);
-                    // 港口建在水面上，按原版的 Docks.getIsland 看它所在城市的大陆
+                    // 港口位于水面，须用 Docks.getIsland() 获取其所属城市的大陆
                     if (docks.getIsland() != pArmy.region.island) continue;
                     WorldTile ocean = OceanTileTowards(docks, pTarget);
                     if (ocean == null) continue;
@@ -133,7 +127,6 @@ namespace DiplomacyOverhaul
 
             if (port == null)
             {
-                // 军队所在大陆没有合适的港口：船会直接开到军队附近的海岸接人
                 return NearestIdleBoat(pKingdom, pArmy, null) ?? Spawn(allDocks.Count > 0 ? allDocks.GetRandom() : null);
             }
 
@@ -143,7 +136,6 @@ namespace DiplomacyOverhaul
             return boat;
         }
 
-        // pSameWater 不为空时，只找这片水域里的船（船能自己开过来）
         static Boat NearestIdleBoat(Kingdom pKingdom, WorldTile pNear, WorldTile pSameWater)
         {
             Boat best = null;
@@ -180,7 +172,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 士兵已经在一张有效的单子里时，不让原版 AI 再把他拼进别的单子
+    // 阻止原版 AI 将已有有效摆渡请求的单位并入其他请求
     [HarmonyPatch(typeof(TaxiManager), nameof(TaxiManager.newRequest))]
     static class Patch_TaxiNewRequest
     {

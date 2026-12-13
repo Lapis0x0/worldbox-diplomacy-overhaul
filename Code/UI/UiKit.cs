@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace DiplomacyOverhaul
 {
-    // 用原版贴图拼界面的小工具：坐标都从父节点左上角算，y 向下
+    // UGUI 辅助工具：所有坐标均以父节点左上角为原点、y 轴向下。
     public static class UiKit
     {
         public static readonly Color Ink = Hex("#f4f1e8");
@@ -23,9 +23,7 @@ namespace DiplomacyOverhaul
 
         public static string Tag(Color pColor) => "#" + ColorUtility.ToHtmlStringRGB(pColor);
 
-        // 建一个空窗口，照原版建窗口的路子（ScrollWindow.checkWindowExist）。不用 NML 的 WindowCreator：
-        // 它建完会走原版的收起，而原版收起任何窗口都会清掉「当前窗口」的记录，正开着的窗口从此切不走。
-        // 这里建好直接藏起来，等 showWindow 正式打开
+        // 沿用原版建窗流程而非 NML WindowCreator：后者建完会调用收起并清空当前窗口记录，导致已打开窗口无法切换。
         public static ScrollWindow CreateEmptyWindow(string pId, string pTitleKey)
         {
             if (ScrollWindow._all_windows.TryGetValue(pId, out ScrollWindow existing) && existing != null) return existing;
@@ -36,7 +34,7 @@ namespace DiplomacyOverhaul
             title.key = pTitleKey;
             if (!title.autoField) LocalizedTextManager.addTextField(title);
             ScrollWindow._all_windows[pId] = window;
-            // 原版的返回按钮按窗口 id 查这条资源
+            // 原版返回按钮按窗口 ID 索引 window_library。
             if (!AssetManager.window_library.dict.ContainsKey(pId))
                 AssetManager.window_library.add(new WindowAsset { id = pId, icon_path = "iconAye" });
             window.create();
@@ -75,7 +73,6 @@ namespace DiplomacyOverhaul
             return rt;
         }
 
-        // 带深色描边的色块：议席、氏族的派系色
         public static RectTransform Swatch(Transform pParent, float pX, float pY, float pSize, Color pColor, float pAlpha)
         {
             RectTransform rt = Rect(pParent, pX, pY, pSize, pSize, new Color(pColor.r, pColor.g, pColor.b, pAlpha));
@@ -98,7 +95,6 @@ namespace DiplomacyOverhaul
             return rt;
         }
 
-        // 单位头像：原版界面里头像用的同一张贴图，深色底框；点一下打开这个人的单位窗口
         public static RectTransform Avatar(Transform pParent, Actor pActor, float pX, float pY, float pSize)
         {
             RectTransform frame = Rect(pParent, pX, pY, pSize, pSize, Hex("#2c2f29"));
@@ -134,7 +130,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 家族旗帜：和原版家族旗帜一样，底图染副色，图案染旗色
         public static RectTransform ClanBanner(Transform pParent, Clan pClan, float pX, float pY, float pW, float pH)
         {
             RectTransform rt = Box(pParent, pX, pY, pW, pH, "banner");
@@ -147,7 +142,6 @@ namespace DiplomacyOverhaul
 
         public static Color ClanColor(Clan pClan) => pClan != null ? pClan.getColor().getColorMain() : Muted;
 
-        // 写字用的家族色：太暗的颜色在深色底上看不清，往白里提亮
         public static Color ClanText(Clan pClan)
         {
             Color c = ClanColor(pClan);
@@ -155,7 +149,6 @@ namespace DiplomacyOverhaul
             return luma < 0.45f ? Color.Lerp(c, Color.white, (0.45f - luma) / 0.45f * 0.7f) : c;
         }
 
-        // 选中的黄框
         public static RectTransform Frame(RectTransform pTarget, float pInset)
         {
             RectTransform rt = Sliced(pTarget, "ui/special/buttonSelected", 0f, 0f, 0f, 0f);
@@ -215,7 +208,6 @@ namespace DiplomacyOverhaul
             return w;
         }
 
-        // 放不下时截短，末尾加省略号
         public static string Fit(string pText, int pSize, float pWidth)
         {
             if (Measure(pText, pSize) <= pWidth) return pText;
@@ -227,7 +219,6 @@ namespace DiplomacyOverhaul
             return "…";
         }
 
-        // 分区标题条：原版的标签页底图，两端各一个图标
         public static void Header(Transform pParent, float pX, float pY, float pW, string pText, string pIcon)
         {
             RectTransform bar = Sliced(pParent, "ui/special/background_tab_content", pX, pY, pW, 20f);
@@ -236,7 +227,6 @@ namespace DiplomacyOverhaul
             Text(bar, pText, 0f, 0f, pW, 18f, 9, HeaderGold, TextAnchor.MiddleCenter);
         }
 
-        // 能滚动的列表，返回内容节点
         public static RectTransform Scroll(Transform pParent, string pName, float pX, float pY, float pW, float pH, float pContentH)
         {
             RectTransform view = Box(pParent, pX, pY, pW, pH, pName);
@@ -253,9 +243,6 @@ namespace DiplomacyOverhaul
             return content;
         }
 
-        // 半圆的排法：试 1–16 排，挑方块沿弧和沿半径的间距最接近的那种；每排的席位数和半径成正比。
-        // 内径固定；席位够密就铺满，每席平均占的环面积超过 400 时外径往里收，不把几个方块撒满整块地方。
-        // 返回的位置从左到右、同一角度从内到外
         public static System.Collections.Generic.List<Vector3> SeatLayout(int pCount, float pW, float pH, out float pSize) =>
             SeatLayout(pCount, pW, pH, 0f, out pSize, out _);
 
@@ -264,13 +251,10 @@ namespace DiplomacyOverhaul
             public float cx, cy, rIn, rOut;
         }
 
-        // pReserve：外径的上限再往里收这么多，给外环上的字留地方
         public static System.Collections.Generic.List<Vector3> SeatLayout(int pCount, float pW, float pH, float pReserve, out float pSize, out Ring pRing) =>
             SeatLayout(new[] { pCount }, pW, pH, pReserve, out pSize, out pRing, out _);
 
-        // 分块排：先按席位数把半圆切成几块扇形（pSegments 从左到右），每块里单独排，每排两头和相邻块各隔半个座位，
-        // 块与块的边界在每一排都落在两个座位中间。pBounds 是各块左右边界的角度（弧度，π 在左），共 块数 + 1 个。
-        // 只有一块时和整个半圆一起排一样。返回的位置一块一块从左到右、同一角度从内到外
+        // 分段半圆席位排布：按 pSegments 从左至右切分扇区，相邻段间各留半格使边界落于席位间隙；pBounds 为各段边界弧度（π 在左），返回点按从左至右、同角由内向外排序。
         public static System.Collections.Generic.List<Vector3> SeatLayout(int[] pSegments, float pW, float pH, float pReserve, out float pSize, out Ring pRing, out float[] pBounds)
         {
             var result = new System.Collections.Generic.List<Vector3>();
@@ -304,7 +288,6 @@ namespace DiplomacyOverhaul
                     pSize = Mathf.Clamp(Mathf.Min(along, radial) * 0.74f, 3.5f, 9f);
                 }
             }
-            // 沿弧的位置 u 从 0（左端）到 1（右端）；两端的座位压在端点上，块与块的边界在前后两个座位中间
             int before = 0;
             for (int si = 0; si < pSegments.Length; si++)
             {
@@ -324,7 +307,6 @@ namespace DiplomacyOverhaul
                     int k = counts[ri];
                     if (k == 0) continue;
                     float r = bestRadii[ri];
-                    // 挨着端点的一头不留空，挨着别的块的一头留半格
                     float padL = u1 > 0f ? 0.5f : 0f, padR = u2 < 1f ? 0.5f : 0f;
                     float steps = k - 1 + padL + padR;
                     for (int j = 0; j < k; j++)
@@ -340,7 +322,6 @@ namespace DiplomacyOverhaul
             return result;
         }
 
-        // 每排的席位数和半径成正比，余数按最大余数补齐
         static int[] RowCounts(int pCount, float[] pRadii)
         {
             float total = 0f;

@@ -10,7 +10,6 @@ using Debug = UnityEngine.Debug;
 
 namespace DiplomacyOverhaul
 {
-    // 模组的各个系统。补丁出错按系统记账（见 Safety）
     public enum Sys
     {
         Vassal,
@@ -24,20 +23,7 @@ namespace DiplomacyOverhaul
         Situation
     }
 
-    // 补丁和原版之间的边界：模组的代码不能把异常抛进原版。原版的每帧更新没有异常保护，
-    // 抛进去的异常会跳过这一帧剩下的更新，条件不变就每帧如此（见 docs/dev/isolation.md）。
-    //
-    // 补丁的写法：先问 Safety.On，系统停用了就照原版；自己的逻辑包在 try 里，出错交给 Safety.Fail 并照原版：
-    //
-    //   static bool Prefix(City __instance)
-    //   {
-    //       if (!Safety.On(Sys.Military)) return true;
-    //       try { ... }
-    //       catch (Exception e) { Safety.Fail(Sys.Military, "破城", e); return true; }
-    //   }
-    //
-    // 同一个系统 30 秒内出错 5 次就熔断：本局停用这个系统的补丁，全部照原版，提示玩家一次；读档或新建世界后恢复。
-    // 同一个 bug 通常会反复触发，开开停停反而容易留下做了一半的状态
+    // 系统级熔断：单系统在窗口内失败达阈值后本局停用并回退原版逻辑，读档或新建世界后恢复
     public static class Safety
     {
         const int TripCount = 5;
@@ -46,7 +32,7 @@ namespace DiplomacyOverhaul
         static readonly int Count = Enum.GetValues(typeof(Sys)).Length;
         static readonly bool[] _off = new bool[Count];
         static readonly Queue<double>[] _recent = Enumerable.Range(0, Count).Select(_ => new Queue<double>()).ToArray();
-        // 熔断可能发生在并行线程（属性重算）上，提示留到主线程的下一帧再弹
+        // 熔断可能触发于并行属性重算线程，通知延后至主线程帧首发送
         static readonly Queue<Sys> _pendingTips = new Queue<Sys>();
         static readonly Stopwatch _clock = Stopwatch.StartNew();
         static readonly object _lock = new object();
@@ -70,12 +56,10 @@ namespace DiplomacyOverhaul
             Debug.LogError($"[外交大修] {Name(pSys)} {TripWindowSeconds} 秒内出错 {TripCount} 次，本局已停用，改走原版逻辑");
         }
 
-        // 每帧开头（主线程）
         public static void Tick()
         {
             lock (_lock)
             {
-                // 挂在原版每帧开头，弹日志出错也不能抛出去
                 try
                 {
                     while (_pendingTips.Count > 0) WorldLogs.Notice(WorldLogs.SafetyOff, Name(_pendingTips.Dequeue()));
@@ -84,7 +68,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 读档、新建世界前
         public static void Reset()
         {
             lock (_lock)
@@ -113,8 +96,7 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 开发时启动后检查：模组的每个前缀、后缀补丁都要自己兜住异常（方法体里有 catch；foreach、using 生成的 finally 不算），
-        // 或者标上 [SafeBy] 说明为什么不需要。不合格的写进日志
+        // 审计所有 Prefix/Postfix 是否包含异常捕获或 [SafeBy] 标记（foreach/using 生成的 finally 不计）
         public static void Audit(Harmony pHarmony)
         {
             var bad = new List<string>();
@@ -132,15 +114,13 @@ namespace DiplomacyOverhaul
             Perf.Dev.Log($"@audit {bad.Count} 个补丁没有兜住异常");
         }
 
-        // 交给原版调用的忠诚度、好感计算：和补丁一样兜住异常、受熔断控制。
-        // 替换原版计算的传 pVanilla，出错或系统停用时照原版；新加的条目照 0
         public static LoyaltyDelegateCalc Loyalty(Sys pSys, string pWhere, LoyaltyDelegateCalc pCalc, LoyaltyDelegateCalc pVanilla = null) =>
             new GuardedLoyalty { Sys = pSys, Where = pWhere, Calc = pCalc, Vanilla = VanillaOf(pVanilla) }.Run;
 
         public static OpinionDelegateCalc Opinion(Sys pSys, string pWhere, OpinionDelegateCalc pCalc, OpinionDelegateCalc pVanilla = null) =>
             new GuardedOpinion { Sys = pSys, Where = pWhere, Calc = pCalc, Vanilla = VanillaOf(pVanilla) }.Run;
 
-        // 热重载后资源上挂的是上一版模组包过的计算，从里面取回原版的
+        // 热重载时剥离上一版包装委托，还原原版委托引用
         internal static T VanillaOf<T>(T pCalc) where T : Delegate
         {
             object target = pCalc?.Target;
@@ -189,7 +169,6 @@ namespace DiplomacyOverhaul
             || (pMethod.GetMethodBody()?.ExceptionHandlingClauses.Any(c => c.Flags == ExceptionHandlingClauseOptions.Clause) ?? false);
     }
 
-    // 补丁不需要自己兜住异常的理由：异常在它调用的地方已经兜住，或者它只读一两个字段不会出错
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
     public sealed class SafeByAttribute : Attribute
     {

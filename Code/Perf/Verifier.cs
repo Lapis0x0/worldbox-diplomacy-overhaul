@@ -2,7 +2,6 @@ using System.Collections.Generic;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 对照验证的结果汇总：每项优化累计比较了多少次、不一致多少次，measure 结束时打印
     public static class Verifier
     {
         class Stat

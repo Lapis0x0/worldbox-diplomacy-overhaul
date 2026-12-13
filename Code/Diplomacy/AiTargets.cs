@@ -5,8 +5,7 @@ using UnityPools;
 
 namespace DiplomacyOverhaul
 {
-    // 同一阵营（见 Camp：宗主、附庸、宗主的盟友和盟友的附庸）互不作为 AI 的战争目标和结盟对象。
-    // getNeutralKingdoms 也被王国窗口的「关系」栏使用，所以只在 AI 挑目标期间过滤。
+    // getNeutralKingdoms 同时用于王国窗口关系栏，仅在 AI 挑选目标期间按阵营过滤
     static class BlocFilter
     {
         public static int Depth;
@@ -30,9 +29,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 挑战争目标：照抄原版，改了三处：同阵营不算；双方兵力都按整个阵营算（原版只算联盟，附庸挨打时宗主、
-    // 宗主的盟友都会来救）；敢挑的对手强弱按政体（见 Government.WarStrengthRatio），
-    // "对手兵力不超过自己"换成"不超过自己的若干倍"
+    // 沿用原版选敌逻辑，改为按阵营核算兵力、按政体比例放宽强弱阈值，并排除同阵营
     [HarmonyPatch(typeof(DiplomacyHelpers), nameof(DiplomacyHelpers.getWarTarget))]
     static class Patch_WarTarget
     {
@@ -75,7 +72,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 要不要开战：附庸国不能自己发动战争；停战年限按政体（见 Government.WarTimeout），其余照抄原版
     [HarmonyPatch(typeof(DiplomacyHelpers), nameof(DiplomacyHelpers.isWarNeeded))]
     static class Patch_IsWarNeeded
     {
@@ -109,7 +105,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 附庸国不能发起结盟，也不能被选为结盟对象
     [HarmonyPatch(typeof(DiplomacyHelpers), nameof(DiplomacyHelpers.getAllianceTarget))]
     static class Patch_AllianceTarget
     {

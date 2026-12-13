@@ -7,7 +7,6 @@ using UnityEngine.UI;
 
 namespace DiplomacyOverhaul
 {
-    // 神力栏里模组的 Tab
     public static class ModTab
     {
         const string TabId = "vd_tab";
@@ -35,7 +34,7 @@ namespace DiplomacyOverhaul
             }
             else
             {
-                // 热重载：只清掉我们自己的按钮（id 都以 vd_ 开头，改名删掉的旧按钮也算）和分隔线再重建，NML 从原版复制来的返回按钮等要保留
+                // 热重载仅移除本模组按钮（vd_ 前缀）与分隔线，保留 NML 复制的原版返回按钮
                 foreach (PowerButton button in new List<PowerButton>(tab._power_buttons))
                 {
                     if (button == null || !button.name.StartsWith("vd_")) continue;
@@ -52,7 +51,6 @@ namespace DiplomacyOverhaul
                 }
             }
 
-            // 设置 | 附庸 | 战争与和平 | 城镇管理
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton(
                 "vd_settings", () => SettingsWindow.Open(),
                 SpriteTextureLoader.getSprite("ui/Icons/iconOptions")), tab);
@@ -62,7 +60,6 @@ namespace DiplomacyOverhaul
             AddPower(tab, Powers.GreatRebellion, "ui/Icons/iconFireSkull");
             AddPower(tab, Powers.Mandate, "ui/Icons/vd_power_mandate");
             AddPower(tab, Powers.ReleaseCity, "ui/Icons/vd_power_release_city");
-            // 军队大修关掉时没有指挥军队这一组
             if (Military.On)
             {
                 AddSeparator(tab);
@@ -74,11 +71,11 @@ namespace DiplomacyOverhaul
             AddPower(tab, Powers.TransferCity, "ui/Icons/vd_power_transfer_city");
             AddPower(tab, Powers.Annex, "ui/Icons/vd_power_annex");
 
-            // PowersTab 只在激活的子节点个数变化时才重新排版；热重载换按钮后个数可能不变，强制它重排
+            // PowersTab 仅在激活子节点数变化时重排；置 -1 强制热重载后重排
             tab._children = -1;
         }
 
-        // 原版分组用的竖线；PowersTab.sortButtons 会把名字以 _line 开头的子节点当作分隔线排版
+        // PowersTab.sortButtons 将名称以 _line 开头的子节点识别为分隔线
         static void AddSeparator(PowersTab pTab)
         {
             Image prefab = ResourcesFinder.FindResource<GameObject>("_line").GetComponent<Image>();

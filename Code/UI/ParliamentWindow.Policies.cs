@@ -7,12 +7,10 @@ using static DiplomacyOverhaul.UiKit;
 
 namespace DiplomacyOverhaul
 {
-    // 议会窗口右边：政策和议案
     public static partial class ParliamentWindow
     {
         static void BuildPolicies(Bill bill)
         {
-            // 页签：只显示有政策的
             var tabs = new List<PolicyTab>();
             foreach (PolicyTab t in new[] { PolicyTab.Domestic, PolicyTab.Military, PolicyTab.Diplomacy })
             {
@@ -32,7 +30,6 @@ namespace DiplomacyOverhaul
                 Text(tab, LM.Get("vd_policy_tab_" + t.ToString().ToLowerInvariant()), 0f, 0f, tw, 16f, 7, Color.white, TextAnchor.MiddleCenter);
             }
 
-            // 政策列表
             var shown = Policies.All.FindAll(p => p.tab == _tab && p.shown(_kingdom));
             float contentH = 0f;
             foreach (Policy p in shown) contentH += (p.id == _open ? 42f : 22f) + 3f;
@@ -44,7 +41,6 @@ namespace DiplomacyOverhaul
                 bool open = p.id == _open;
                 float h = open ? 42f : 22f;
                 RectTransform slot = Sliced(content, "ui/special/windowInnerSlicedRound", 0f, y, RightW - 8f, h);
-                // 还没有效果的政策灰着，不能点开
                 RectTransform head = p.active
                     ? Button(slot, 0f, 0f, RightW - 8f, 22f, null, () =>
                     {
@@ -59,7 +55,6 @@ namespace DiplomacyOverhaul
                 int current = p.Get(_kingdom);
                 string currentName = LM.Get(p.OptionName(_kingdom, current));
                 bool locked = Parliament.Locked(_kingdom, p);
-                // 写入宪章的政策，名字后面跟卷轴图标和金色小字
                 if (locked)
                 {
                     float cx = 23f + Measure(policyName, 7) + 3f;
@@ -74,7 +69,6 @@ namespace DiplomacyOverhaul
                 if (p.active) Text(head, open ? "▲" : "▼", RightW - 24f, 0f, 12f, 22f, 6, Muted, TextAnchor.MiddleCenter);
                 if (open)
                 {
-                    // 锁跟着玩家选中的那一档：这项政策上有玩家的议案就在议案那一档，否则在现行那一档
                     int lockOption = bill != null && bill.player && bill.policy == p ? bill.option : current;
                     float ow = (RightW - 8f - 23f - 6f - 4f * (p.count - 1)) / p.count;
                     for (int o = 0; o < p.count; o++)
@@ -101,8 +95,7 @@ namespace DiplomacyOverhaul
         const string CharterIcon = "ui/Icons/vd_charter";
         const float LockW = 9f, LockH = 9f;
 
-        // 写入宪章的现行选项换成原版红底金包角按钮（special_buttonRedGodly 裁成长条）。
-        // NML 载入的图没有九宫格边距，照原版的像素密度补上
+        // NML 加载的贴图不含九宫格边距，按原版红底按钮的像素密度重建带边距的 Sprite。
         static Sprite _charter;
         static void Charter(RectTransform pButton)
         {
@@ -122,7 +115,6 @@ namespace DiplomacyOverhaul
         static void LockIconAt(RectTransform pParent, string pSprite, float pX, float pY) =>
             UiKit.Picture(pParent, SpriteTextureLoader.getSprite(pSprite), pX, pY, LockW, LockH);
 
-        // 选中的那一档右端的锁：锁上就是写入宪章，议会不再提议改这项政策。点议案那一档上的锁，直接颁布再写入
         static void LockButton(RectTransform pOption, Policy pPolicy, int pOptionIndex, float pW, bool pLocked)
         {
             bool enact = pPolicy.Get(_kingdom) != pOptionIndex;
@@ -138,8 +130,7 @@ namespace DiplomacyOverhaul
                 new TooltipData { tip_name = pLocked ? "vd_policy_unlock" : "vd_policy_lock", tip_description = enact ? "vd_policy_lock_enact_info" : "vd_policy_lock_info" }));
         }
 
-        // 鼠标移上去时显示提示，移开时收起。不用 EventTrigger：它把拖动和滚轮也吃掉，放在滚动列表里列表就滚不动了
-        // UiKit 画的色块默认不接射线，透明的悬停区要打开
+        // 使用自定义 HoverPointer 而非 EventTrigger，避免拦截拖拽与滚轮事件导致滚动列表失效；透明悬停区须开启 raycastTarget。
         static void HoverTip(RectTransform pTarget, Action pShow)
         {
             Graphic graphic = pTarget.GetComponent<Graphic>();
@@ -163,7 +154,6 @@ namespace DiplomacyOverhaul
             HoverTip(hover, () => VoteTip(hover, pClans, pBill, pClan, pProposer, pResult));
         }
 
-        // 一行右边的议席和赞成、反对
         static void VoteCells(RectTransform pParent, int pSeats, bool pYes, float pY)
         {
             Text(pParent, pSeats.ToString(), RightW - 82f, pY, 28f, VoteRowH, 6, Gold, TextAnchor.MiddleRight);
@@ -171,8 +161,6 @@ namespace DiplomacyOverhaul
             Text(pParent, LM.Get(pYes ? "vd_parliament_yes" : "vd_parliament_no"), RightW - 40f, pY, 30f, VoteRowH, 6, pYes ? YesText : NoText, TextAnchor.MiddleRight);
         }
 
-        // 一股势力为什么这样投：政见、掌权家族顾虑的地方稳定、对提案人的好感，减去维持现状的惯性，合计大于 0 就赞成。都乘 100 取整。
-        // 在集团里的再列一行集团合计：成员都按它投
         static void VoteTip(RectTransform pTarget, List<ParliamentClan> pClans, Bill pBill, ParliamentClan pClan, ParliamentClan pProposer, VoteResult pResult)
         {
             int current = pBill.policy.Get(_kingdom);
@@ -208,7 +196,6 @@ namespace DiplomacyOverhaul
             return (pKey, v > 0 ? "+" + v : v.ToString(), v > 0 ? "#8FE07A" : v < 0 ? "#FF8F7A" : null);
         }
 
-        // 共和国的说明里没有王冠，换成国库
         static string DescriptionKey(Policy pPolicy, int pOption)
         {
             string key = pPolicy.OptionKey(pOption) + "_info";
@@ -216,7 +203,6 @@ namespace DiplomacyOverhaul
             return key;
         }
 
-        // 点选项：提出议案，顶替原来的议案；点现行选项撤回这项政策上的议案
         static void Pick(Policy pPolicy, int pOption)
         {
             if (!pPolicy.CanPropose(_kingdom)) return;
@@ -242,7 +228,6 @@ namespace DiplomacyOverhaul
             return clan != null && !clan.isRekt() ? clan : null;
         }
 
-        // 标题右边：哪个氏族提的（玩家提的不写）、离表决还有几年
         static string BillWhen(Bill pBill)
         {
             int years = Mathf.Max(0, Parliament.NextSession(_kingdom) - Date.getCurrentYear());
@@ -285,7 +270,6 @@ namespace DiplomacyOverhaul
             ParliamentClan proposer = Parliament.Proposer(pClans, pBill);
             int rows = 0;
             foreach (Unit u in units) rows += 1 + (u.bloc != null && _expanded.Contains(u.bloc.Key) ? u.members.Count : 0);
-            // 按钮贴着窗口底部，名单占满中间
             float buttonsY = H - 30f;
             RectTransform votes = Scroll("scroll_votes", RightX, y, RightW, buttonsY - 3f - y, rows * VoteRowH);
             float ry = 0f;
@@ -297,7 +281,6 @@ namespace DiplomacyOverhaul
                     ry += VoteRowH;
                     continue;
                 }
-                // 集团收成一行，点开看成员；成员都跟着集团投，集团的票就是魁首的票
                 Bloc b = u.bloc;
                 long key = b.Key;
                 bool open = _expanded.Contains(key);

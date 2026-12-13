@@ -6,8 +6,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 原版建筑盖完基本没有作用。这里在原版已有的环节上给几类建筑加效果，建设流程（选址、施工、一次建一座）照原版。
-    // 同类建筑多盖的效果递减（见 Weight），国家营建多盖出来的建筑直接套用
     public static class Buildings
     {
         public const string Market = "type_market";
@@ -17,12 +15,11 @@ namespace DiplomacyOverhaul
         public const string Statue = "type_statue";
         public const string Windmill = "type_windmill";
 
-        // 以下三项是设置项
-        public static float MarketShare => Tune.MarketShare.Share;     // 市场：回家生钱多拿房子等级的几成
+        public static float MarketShare => Tune.MarketShare.Share;
         public static int TempleLoyalty => Tune.TempleLoyalty.Int;
-        public static float BarracksArmy => Tune.BarracksArmy.Share;   // 兵营：兵额多几成
-        public const int TowerArrowsPerTier = 2;   // 箭塔：本国军械每高一档，一轮多射几支
-        public const int StatueRenown = 1;         // 首都的雕像：国王每年的声望
+        public static float BarracksArmy => Tune.BarracksArmy.Share;
+        public const int TowerArrowsPerTier = 2;
+        public const int StatueRenown = 1;
 
         public static bool On => Settings.BuildingsEnabled;
 
@@ -37,7 +34,6 @@ namespace DiplomacyOverhaul
             });
         }
 
-        // 本城这类建筑建成、能用的座数
         public static int Count(City pCity, string pType)
         {
             List<Building> list = pCity.getBuildingListOfType(pType);
@@ -50,14 +46,12 @@ namespace DiplomacyOverhaul
             return n;
         }
 
-        // 效果倍数：第一座 1，之后每座是前一座的一半（1、1.5、1.75……）
         public static float Weight(int pCount) => pCount <= 0 ? 0f : 2f - 2f / (1 << Mathf.Min(pCount, 16));
 
         public static float Weight(City pCity, string pType) => On ? Weight(Count(pCity, pType)) : 0f;
 
         static int TempleLoyaltyOf(City pCity) => Mathf.RoundToInt(TempleLoyalty * Weight(pCity, Temple));
 
-        // 同化：有神庙的城转化得快
         public static float AssimilationFactor(City pCity) => 1f + Weight(pCity, Temple);
 
         public static void UpdateAll()
@@ -71,9 +65,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // ---------- 营建：国家放宽的数量上限 ----------
-
-        // 营建多给的名额，按建筑类型存在 city.data
         public static string WorksKey(string pType)
         {
             switch (pType)
@@ -97,7 +88,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 市场：居民回家生钱时多拿一份。直接加到身上的钱里，不再播一次钱币特效
+    // 直接写入 actor.data.loot，避免重复触发原版金币特效
     [HarmonyPatch(typeof(BehGenerateLootFromHouse), nameof(BehGenerateLootFromHouse.execute))]
     static class Patch_MarketLoot
     {
@@ -119,7 +110,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 兵营：兵额 = 成年人口 × 这个倍数
     [HarmonyPatch(typeof(City), nameof(City.getArmyMaxMultiplier))]
     static class Patch_BarracksArmy
     {
@@ -135,7 +125,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 箭塔：一轮射几支箭按本国军械的档次增加。原版每次锁定目标时从建筑资料读这个数
     [HarmonyPatch(typeof(BuildingTower), "checkTargets")]
     static class Patch_TowerArrows
     {
@@ -154,7 +143,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 风车：原版只在城里第一座风车附近开农田，这里认所有风车。原版集合自己去重
+    // 原版仅检查城内首座风车周边区域；此处遍历全部可用风车，由原版集合去重
     [HarmonyPatch(typeof(CityBehCheckFarms), "behFindTileForFarm")]
     static class Patch_Windmills
     {
@@ -182,7 +171,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 营建：国家放宽的数量上限。原版上限 0 表示不限，不动
+    // 原版返回 0 表示无上限，保持不变
     [HarmonyPatch(typeof(City), nameof(City.getLimitOfBuildingsType))]
     static class Patch_WorksLimit
     {

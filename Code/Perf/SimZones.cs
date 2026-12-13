@@ -4,12 +4,7 @@ using HarmonyLib;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 区块的建筑名单（chunk.objects）：原版 sim_zones 每次重算，只要有一个区块的建筑变了，
-    // 就遍历全部建筑（大地图两万多栋，含每一棵树），把落在有变动区块里的可用建筑重新登记。
-    // 一次重算通常只有约 20 个区块有变动（共 1296 个）。
-    // 这里按区块维护一份全部建筑的索引，只取有变动区块里的建筑。
-    // 登记顺序影响找建筑、找敌人时「先找到哪个」，必须和原版一致：原版的顺序是建筑总名单内部
-    // 哈希表的槽位顺序（扩容不改变槽位号），所以按槽位号排序即可得到同样的顺序
+    // 登记顺序影响目标检索结果，须与建筑总集 HashSet 内部槽位顺序一致
     static class SimZones
     {
         static readonly Dictionary<MapChunk, List<Building>> _by_chunk = new Dictionary<MapChunk, List<Building>>();
@@ -21,8 +16,7 @@ namespace DiplomacyOverhaul.Perf
         static readonly List<Building> _vanilla = new List<Building>();
         static readonly Comparison<(int slot, Building building)> BySlot = (a, b) => a.slot.CompareTo(b.slot);
 
-        // 槽位号来自 Mono 的 HashSet 私有方法，换了运行时可能不存在。用到时才取：拿不到就在调用处抛出，
-        // 只关掉这一项；不能放在静态初始化里，否则类型初始化失败后每次访问本类都会再抛，异常会漏进原版
+        // 依赖 Mono HashSet.InternalIndexOf，须延迟获取以避免静态构造失败导致类型不可用及异常泄漏
         static Func<HashSet<Building>, Building, int> _slot_of;
 
         static int SlotOf(HashSet<Building> pSet, Building pBuilding)
@@ -40,11 +34,9 @@ namespace DiplomacyOverhaul.Perf
 
         static ObjectContainer<Building> Container => World.world.buildings._container;
 
-        // 建筑总名单的增删在 checkAddRemove 里才真正生效，在这里同步索引
         public static void OnFlush(ObjectContainer<Building> pContainer)
         {
             if (!ReferenceEquals(pContainer, Container)) return;
-            // 开关关着时不跟踪，重新打开后整体重建
             if (!Opt.sim_zones_buildings) _invalid = true;
             if (_invalid) return;
             foreach (Building building in pContainer._to_add) Track(building);
@@ -95,7 +87,6 @@ namespace DiplomacyOverhaul.Perf
                 Perf.Fail(nameof(Opt.sim_zones_buildings), e);
                 return true;
             }
-            // 以下和原版 checkBuildings 对每栋建筑做的事相同
             for (int i = 0; i < _todo.Count; i++)
             {
                 Building building = _todo[i].building;
@@ -126,7 +117,6 @@ namespace DiplomacyOverhaul.Perf
             if (Opt.verify) Verify();
         }
 
-        // 原版的筛选：按总名单顺序，可用且所在区块有变动
         static void Verify()
         {
             _vanilla.Clear();

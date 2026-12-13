@@ -4,40 +4,29 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 整合度：附庸在「自立」和「归化」之间的位置，0–100，每年随宗主的周期阶段和两国的结构因素变动。
-    // 涨到 ProvinceAt 成为行省，跌破 ProvinceUntil 退回自治领或公国。附庸国王和宗主国王同一家族时是世袭行省，
-    // 保留君主制和王室；否则是普通行省，按共和国的规则推举执政。世袭行省的家族和宗主王室不再一致，就改成普通行省。
-    // 所在的档次显示成王国特质（特质组「整合度」），玩家在特质编辑器里换一档，整合度就设到那一档的中间
     public static class Integration
     {
         const string Key = "vd_integration";
         const string KeyProvince = "vd_province";
         const string KeyHereditary = "vd_hereditary";
-        // 最近一次自动显示的档次；和当前特质不一致说明玩家手动改过
+        // 记录上次自动同步的档次，用于识别玩家在特质编辑器中的手动修改
         const string KeyShown = "vd_integration_shown";
 
         public const string GroupId = "vd_integration";
-        // 积怨、离心、归附、一体
         static readonly string[] TraitIds = { "vd_integ_grudge", "vd_integ_drift", "vd_integ_loyal", "vd_integ_unity" };
-        // 最高一档的起点就是行省门槛，在 Tier 里单独判断
         static readonly float[] TierFloor = { 0f, 30f, 50f };
         static readonly float[] TierMid = { 15f, 40f, 70f, 95f };
 
-        // 成为附庸时的起点
-        public const float Granted = 95f;     // 分封宗室、攻城改分封、神力分封附庸：一出来就是行省
-        public const float Feudal = 70f;      // 叛乱改分封：和叛军妥协，先自治
-        public const float Tribute = 35f;     // 威逼称臣、神力册封
-        public const float Conquered = 0f;    // 投降、独立失败
+        public const float Granted = 95f;
+        public const float Feudal = 70f;
+        public const float Tribute = 35f;
+        public const float Conquered = 0f;
 
-        // 行省门槛（设置项）
         static float ProvinceAt => Tune.ProvinceAt.Value;
         const float ProvinceUntil = 50f;
-        // 低于这个值时心存旧怨，上升速度减半
         const float GrudgeBelow = 30f;
         const float WarSwing = 5f;
-        // 附庸打下的城被宗主拿走或分给别人
         const float SpoilsTaken = 3f;
-        // 宗主主动开的仗，附庸至少有这么大的概率参战
         static int MinJoinChance => Tune.MinJoinChance.Int;
 
         public static void Init()
@@ -56,7 +45,6 @@ namespace DiplomacyOverhaul
             return 0;
         }
 
-        // 当前显示的档次，没有特质时是 -1
         static int TraitTier(Kingdom pKingdom)
         {
             foreach (KingdomTrait t in pKingdom.getTraits())
@@ -81,7 +69,6 @@ namespace DiplomacyOverhaul
             pKingdom.data.removeInt(KeyShown);
         }
 
-        // 玩家在特质编辑器里换了档次：整合度设到那一档的中间
         static bool CheckManual(Kingdom pVassal, Kingdom pLord)
         {
             int shown = TraitTier(pVassal);
@@ -98,7 +85,6 @@ namespace DiplomacyOverhaul
             return value < 0f ? Tribute : value;
         }
 
-        // 整合度所在档次的特质 id
         public static string TraitId(Kingdom pKingdom) => TraitIds[Tier(Get(pKingdom))];
 
         public static bool IsHereditary(Kingdom pKingdom)
@@ -115,7 +101,6 @@ namespace DiplomacyOverhaul
             return province;
         }
 
-        // 成为附庸时设定起点；转给新宗主、独立未遂恢复时沿用原值
         public static void Set(Kingdom pVassal, float pValue)
         {
             pVassal.data.set(Key, Mathf.Clamp(pValue, 0f, 100f));
@@ -138,7 +123,6 @@ namespace DiplomacyOverhaul
             UpdateStatus(pVassal, pLord);
         }
 
-        // 越过门槛时改变档次；pLord 为 null 时不记世界日志
         static void UpdateStatus(Kingdom pVassal, Kingdom pLord)
         {
             SyncTrait(pVassal);
@@ -147,7 +131,6 @@ namespace DiplomacyOverhaul
             if (!province && value >= ProvinceAt && Tune.Province.On)
             {
                 pVassal.data.set(KeyProvince, true);
-                // 成为附庸时 pLord 是 null，关系已经记下了
                 Kingdom lord = pLord ?? Vassals.GetOverlord(pVassal);
                 bool hereditary = lord != null && SameHouse(pVassal, lord);
                 if (hereditary) pVassal.data.set(KeyHereditary, true);
@@ -163,12 +146,9 @@ namespace DiplomacyOverhaul
             }
             else return;
             if (Settings.GovernmentAutoEnabled) Government.Update(pVassal);
-            // 行省在王国地图上用宗主的颜色，重画一遍
             World.world.zone_calculator.dirtyAndClear();
         }
 
-        // 玩家在特质编辑器里给附庸选了政体：选行省、世袭行省就成为行省，选公国、自治领就退出行省，
-        // 整合度挪到对应的位置，政体大类照自动成为这一档时的规则
         public static void ApplyTitle(Kingdom pVassal, string pGov)
         {
             if (!Vassals.IsVassal(pVassal)) return;
@@ -205,8 +185,6 @@ namespace DiplomacyOverhaul
                 new[] { pVassal.data.name, pLord.data.name }, new[] { pVassal, pLord });
         }
 
-        // ---------- 每年 ----------
-
         public static void UpdateAll()
         {
             foreach (Kingdom k in Clock.Settling())
@@ -224,8 +202,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 世袭行省的统治家族和宗主王室不再一致（宗主改朝换代、行省绝嗣），改成普通行省。
-        // 王位空着时不判断，等新君即位
         static void CheckHouse(Kingdom pVassal, Kingdom pLord)
         {
             if (!IsHereditary(pVassal)) return;
@@ -236,7 +212,6 @@ namespace DiplomacyOverhaul
             Log(WorldLogs.HereditaryLost, pVassal, pLord);
         }
 
-        // 宗主的阶段决定方向，结构因素决定快慢。衰落期 -3，天命每低于 50 五点再 -1；崩溃期再 -1
         static float Drift(Kingdom pVassal, Kingdom pLord)
         {
             float d;
@@ -255,14 +230,12 @@ namespace DiplomacyOverhaul
             if (pVassal.getSpecies() != pLord.getSpecies()) d -= 1f;
             if (SameHouse(pVassal, pLord)) d += 1f;
             if (pVassal.countCities() * 2 >= pLord.countCities()) d -= 1f;
-            // 宗主自己不到 6 座城，每少一座再 -1
             d -= Cycle.Shortfall(pLord);
             return d;
         }
 
         static float DeclineDrift(Kingdom pLord) => -3f - Mathf.Max(0f, 50f - Cycle.Mandate(pLord)) / 5f;
 
-        // 两国国王出自同一家族
         static bool SameHouse(Kingdom pVassal, Kingdom pLord) =>
             pVassal.hasKing() && pLord.hasKing() && pVassal.king.hasClan() && pVassal.king.clan == pLord.king.clan;
 
@@ -278,10 +251,7 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        // ---------- 战争 ----------
-
-        // 宗主主动开的仗（宗主在攻方）：按整合度的概率参战，行省一定参战。附庸平叛时宗主出不出兵也用它。
-        // 每个附庸对每场战争的结果固定，不会反复进出
+        // 按 (warId, vassalId) 确定性哈希，保证同一场战争中参战判定幂等，不会在同步时反复进出
         public static bool JoinsOffensive(War pWar, Kingdom pVassal)
         {
             if (IsProvince(pVassal)) return true;
@@ -291,10 +261,8 @@ namespace DiplomacyOverhaul
             return (int)(h % 100UL) < chance;
         }
 
-        // 附庸打下的城没留给自己（归了宗主、别的附庸或新封的附庸）
         public static void OnSpoilsTaken(Kingdom pVassal, Kingdom pLord) => Add(pVassal, pLord, -SpoilsTaken);
 
-        // 跟着宗主打赢的附庸整合度上升，宗主打输则所有附庸下降
         public static void OnWarEnded(War pWar, WarWinner pWinner)
         {
             if (pWinner != WarWinner.Attackers && pWinner != WarWinner.Defenders) return;
@@ -313,7 +281,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 整合度特质的提示：在原版属性栏里显示具体数字，只在打开的王国正是这一档时
     static class IntegrationTooltip
     {
         internal static void Show(Tooltip pTooltip, TooltipData pData)

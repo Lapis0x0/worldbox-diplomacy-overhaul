@@ -9,9 +9,6 @@ using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 局势窗口：从王国窗口左侧页签栏或右下角的局势按钮打开。左边是局势卡片（进行中的在前，落幕 20 年内的调暗排在后面），
-    // 右边是选中那一个的起因、进度条、三个阶段的候选、趋势（落幕后是结局）和两边对垒。
-    // 局势一年只变一次：数据指纹没变就不重建，推力明细只在重建时算
     public static class SituationWindow
     {
         const string WindowId = "vd_situation";
@@ -37,7 +34,6 @@ namespace DiplomacyOverhaul
         static RectTransform _body;
         static string _key, _selected;
 
-        // 一张卡片：进行中的局势，或者 20 年内落幕的那一次
         class Entry
         {
             public SituationDef def;
@@ -48,12 +44,9 @@ namespace DiplomacyOverhaul
             public string byName;
             public SituationTally tally;
             public readonly SituationPick[] picks = new SituationPick[Situations.StageCount];
-            // 王朝衰落：进度条画天命，数值是应得天命的组成，往左头（维系王朝）为正
             public bool decline;
             public float mandate;
-            // 每年的变化：一般局势是进度，王朝衰落是天命；toward 统一换算成每年往右头走多少进度
             public float per, toward;
-            // 大势、抽中的候选、各方；各方悬停看对谁的好感
             public readonly List<Row> trends = new List<Row>();
             public List<SituationPower> powers = new List<SituationPower>();
             public ParliamentClan favorTo;
@@ -62,7 +55,6 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            // 排在选举与任命后面，藏起原版家族上面的空位，页签栏保持原来的长度
             _shell = new KingdomTabWindow(WindowId, Situations.IconPath, 3, W, H, Open, Tick) { enabled = () => Settings.ParliamentEnabled, spacer = "space" };
             _shell.Init();
             _body = null;
@@ -92,7 +84,6 @@ namespace DiplomacyOverhaul
             Refresh();
         }
 
-        // 进度、抽中的候选、落幕记录、年份变了才重建
         static void Refresh()
         {
             if (_shell.root == null || _kingdom == null) return;
@@ -116,8 +107,7 @@ namespace DiplomacyOverhaul
             Build();
         }
 
-        // 原版绸带贴图的九宫格边距是坏的（比贴图还大），拉伸时会画出图集里别的东西：
-        // 用同一块像素重建一个，左右各留 40 像素的花纹，中间横向拉伸
+        // 原版绸带贴图的九宫格边距异常（超出贴图尺寸），直接拉伸会采样到图集邻域；按原纹理区域重建并设置左右 40px 边距。
         static Sprite _ribbon;
 
         static Sprite RibbonSprite()
@@ -168,8 +158,6 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        // 王朝衰落的明细是应得天命（Decline.Tally）：大势不到 0.05 的不列，没有各方，
-        // 每年的变化是天命，往下走就是往右头（大叛乱）走，按眼下这一段的比例换算成进度
         static void GenericRows(Entry pEntry, SituationTally pTally)
         {
             pEntry.tally = pTally;
@@ -186,7 +174,6 @@ namespace DiplomacyOverhaul
         static void Build()
         {
             List<Entry> entries = Entries();
-            // 和议会窗口一样，国名下面一行写政制名称
             ParliamentWindow.RegimeLine(_body, _kingdom, RegimeNames.Of(_kingdom), W);
             Header(_body, LX, Top, LW, LM.Get("vd_situation"), Situations.IconPath);
             if (entries.Count == 0)
@@ -204,8 +191,6 @@ namespace DiplomacyOverhaul
             }
             Detail(sel);
         }
-
-        // ---------- 左边的卡片 ----------
 
         static void Card(Entry pEntry, float pY, bool pSelected)
         {
@@ -229,19 +214,15 @@ namespace DiplomacyOverhaul
             if (pSelected) Frame(card, -2f);
         }
 
-        // 卡片右上角：约几年（按月推进的局势是几个月）走到一头、僵持，或者落幕几年前
         static (string, Color) Short(Entry pEntry)
         {
             if (pEntry.ended != null) return (Ago(pEntry.ended.year), Muted);
             float per = pEntry.toward;
             if (Mathf.Abs(per) < 0.05f) return (LM.Get("vd_sit_stalemate"), Muted);
             if (pEntry.decline && per < 0f) return (LM.Get("vd_sit_rising"), Away);
-            // 王朝衰落的进度条各段比例不同，按天命算还要几年跌到 20
             float years = pEntry.decline ? (pEntry.mandate - Decline.Bottom) / Mathf.Abs(pEntry.per) : (per > 0f ? 100f - pEntry.progress : pEntry.progress) / Mathf.Abs(per);
             return (LM.Get(pEntry.def.monthly ? "vd_sit_about_month" : "vd_sit_about").Replace("$n$", Mathf.Max(1, Mathf.CeilToInt(years)).ToString()), per > 0f ? Toward : Away);
         }
-
-        // ---------- 右边的详情 ----------
 
         static void Detail(Entry pEntry)
         {
@@ -251,7 +232,6 @@ namespace DiplomacyOverhaul
             RectTransform head = Sliced(_body, Slot, RX, HeadY, RW, 20f);
             string age = pEntry.ended != null ? Ago(pEntry.ended.year) : LM.Get(pEntry.def.monthly ? "vd_sit_month" : "vd_sit_year").Replace("$n$", (pEntry.years + 1).ToString());
             Text(head, age, 8f, 0f, RW - 16f, 20f, 7, Muted, TextAnchor.MiddleRight);
-            // 旧存档的落幕记录没存说明，退回按眼下的国情现取
             string desc = !string.IsNullOrEmpty(pEntry.ended?.desc) ? pEntry.ended.desc : Situations.Desc(_kingdom, d);
             desc = desc.Replace("$clan$", pEntry.byName).Replace("$kingdom$", _kingdom.data.name);
             Text(head, Fit(desc, 7, RW - 30f - Measure(age, 7)), 8f, 0f, RW - 16f, 20f, 7, Ink, TextAnchor.MiddleLeft);
@@ -272,7 +252,7 @@ namespace DiplomacyOverhaul
             {
                 SituationPick[] picks = d.stages[k];
                 if (picks == null) continue;
-                // 候选总是三等分排，进度条上的阶段宽窄不等时也不挤
+                // 候选项固定按三等分列宽排布，不受进度条非均匀阶段宽度的挤压。
                 float[] cols = Situations.ThirdEdges;
                 float cx = RX + 6f + inner * cols[k] / 100f, cw = inner * (cols[k + 1] - cols[k]) / 100f;
                 if (k > 0) Rect(_body, cx, PickY, 1f, 3f * PickRow, Line);
@@ -292,14 +272,12 @@ namespace DiplomacyOverhaul
                 ? LM.Get("vd_sit_mandate").Replace("$n$", Mathf.RoundToInt(pEntry.mandate).ToString())
                 : LM.Get("vd_sit_progress").Replace("$n$", Mathf.RoundToInt(pEntry.progress).ToString());
             Text(trend, progressText, 8f, 0f, 80f, 18f, 7, Ink, TextAnchor.MiddleLeft);
-            // 每年的变化紧跟在进度后面
             Text(trend, perText, 8f + Measure(progressText, 7) + 6f, 0f, 120f, 18f, 7, Mathf.Abs(toward) < 0.05f ? Muted : toward > 0f ? Toward : Away, TextAnchor.MiddleLeft);
             Text(trend, Eta(pEntry, toward), 8f, 0f, RW - 16f, 18f, 7, Gold, TextAnchor.MiddleRight);
 
             if (pEntry.trends.Count > 0 || pEntry.powers.Count > 0) Camps(pEntry);
         }
 
-        // 进度条：按阶段从琥珀到红，走过的部分实色、没走到的压暗，白色竖线是现在的位置；详情里（pArrow）标记旁边画往哪边走
         static void Bar(RectTransform pParent, Entry pEntry, float pX, float pY, float pW, float pH, float pMark, bool pArrow = false)
         {
             Rect(pParent, pX, pY, pW, pH, BarBack);
@@ -319,8 +297,6 @@ namespace DiplomacyOverhaul
             mark.gameObject.AddComponent<Outline>().effectColor = Edge;
         }
 
-        // 往哪边走：紧贴标记、朝走的方向嵌进条里的一块箭匣，和条一样高，尖头用一格深色线和条切开（和阶段分隔线一样）。
-        // 往右头红、往左头蓝，匣里按每年走多远放 1–3 个白色人字。条按 12 格画，一格是条高的 1/12。只画在详情里，僵持和落幕不画
         static readonly Color ArrowRight = Color.Lerp(EndRight, Toward, 0.25f);
         const int ArrowRows = 12, ArrowHalf = 5;
 
@@ -333,7 +309,6 @@ namespace DiplomacyOverhaul
             int body = 5 + 4 * (tiers - 1);
             float u = pH / ArrowRows, start = pAt + d * (pMark / 2f + 1f);
             Color fill = d > 0 ? ArrowRight : EndLeft;
-            // 第 pRow 行、离标记 pFrom 格起画 pCount 格，超出条的部分剪掉
             void Cells(int pRow, int pFrom, int pCount, Color pColor)
             {
                 float a = d > 0 ? start + pFrom * u : start - (pFrom + pCount) * u;
@@ -341,7 +316,6 @@ namespace DiplomacyOverhaul
                 a = Mathf.Max(a, pX);
                 if (b > a) Rect(pParent, a, pY + pRow * u, b - a, u, pColor);
             }
-            // 离中线的行数：中间两行是 0
             int Dist(int pRow) => Mathf.Min(Mathf.Abs(pRow - ArrowHalf), Mathf.Abs(pRow - (ArrowRows - 1 - ArrowHalf)));
             for (int r = 0; r < ArrowRows; r++)
             {
@@ -349,13 +323,11 @@ namespace DiplomacyOverhaul
                 Cells(r, 0, span, fill);
                 Cells(r, span, 1, Edge);
             }
-            // 人字：中间 6 行、2 格粗，尖头在中间两行
             for (int i = 0; i < tiers; i++)
                 for (int r = ArrowHalf - 2; r <= ArrowRows - ArrowHalf + 1; r++)
                     Cells(r, 2 + 4 * i + 2 - Dist(r), 2, Color.white);
         }
 
-        // 一个阶段的一个候选：抽中的点亮并写出效果，其余调暗；悬停看效果
         static void PickRow3(SituationPick pPick, bool pOn, float pX, float pY, float pW)
         {
             Color c = pPick.turn ? EndLeft : EndRight;
@@ -367,7 +339,6 @@ namespace DiplomacyOverhaul
             Hover(Box(_body, pX, pY, pW, PickRow, "pick_hover"), Situations.Text(_kingdom, pPick.id), new List<(string, string, string)> { (effect, "", Tag(EffectColor(pPick))) });
         }
 
-        // 落幕后的结局：走到的那一头和抽中的结局（一头只有一种结局时是这一头的说明）
         static void Result(Entry pEntry)
         {
             SituationDef d = pEntry.def;
@@ -383,7 +354,6 @@ namespace DiplomacyOverhaul
             string name = Situations.Text(_kingdom, d.id + (right ? "_right" : "_left"));
             Text(slot, name, x, 0f, 100f, 18f, 7, Light(right ? EndRight : EndLeft), TextAnchor.MiddleLeft);
             x += Measure(name, 7) + 8f;
-            // 结局实际发生的事；没记下（旧存档、执行时什么也没发生）时只写结局名，一头只有一种结局时写这一头的通用说明
             SituationOutcome o = Situations.EndedOutcome(d, pEntry.ended);
             string result = pEntry.ended.result;
             string what = o != null
@@ -392,9 +362,6 @@ namespace DiplomacyOverhaul
             Text(slot, Fit(what, 7, RW - x - 8f), x, 0f, RW - x - 8f, 18f, 7, Ink, TextAnchor.MiddleLeft);
         }
 
-        // ---------- 两边对垒 ----------
-
-        // 一行：一股势力、一个集团、一项大势或一个抽中的候选
         class Row
         {
             public string name, tag;
@@ -421,7 +388,6 @@ namespace DiplomacyOverhaul
                 float x = RX + side * (colW + 6f);
                 RectTransform box = Sliced(_body, Slot, x, CampY, colW, h);
                 box.name = "camp_" + side;
-                // 栏头是原版的绸带，上面写立场
                 RectTransform ribbon = Box(box, 6f, 3f, colW - 12f, 16f, "ribbon");
                 Image rimg = ribbon.gameObject.AddComponent<Image>();
                 rimg.sprite = RibbonSprite();
@@ -476,7 +442,6 @@ namespace DiplomacyOverhaul
             return pY;
         }
 
-        // 各方：王室第一，宗室第二，发起方第三，其余按推力排；同一个集团的成员收成一行
         static List<Row> Powers(Entry pEntry)
         {
             List<SituationPower> all = pEntry.powers;
@@ -523,7 +488,6 @@ namespace DiplomacyOverhaul
             return null;
         }
 
-        // 悬停：议席、政见得失、对发起方的好感
         static List<(string, string, string)> PowerTip(Entry pEntry, SituationPower pPower)
         {
             var lines = new List<(string, string, string)> { (LM.Get("vd_sit_tip_seats"), pPower.clan.seats.ToString(), null) };
@@ -533,8 +497,6 @@ namespace DiplomacyOverhaul
             return lines;
         }
 
-        // ---------- 小工具 ----------
-
         static void Hover(RectTransform pTarget, string pName, List<(string, string, string)> pLines)
         {
             Image hit = pTarget.gameObject.AddComponent<Image>();
@@ -542,7 +504,7 @@ namespace DiplomacyOverhaul
             hit.raycastTarget = true;
             pTarget.gameObject.AddComponent<HoverPointer>().show = () =>
             {
-                // 原版把提示的标题和每行的名字都当语言 key 查，查不到会报错：先把文字注册成 key
+                // 原版 Tooltip 按语言键查找标题与行名，缺键会报错，故临时注册至当前语言表。
                 LM.AddToCurrentLocale(TipKey, pName);
                 var lines = new List<(string, string, string)>();
                 for (int i = 0; i < pLines.Count; i++)
@@ -559,8 +521,6 @@ namespace DiplomacyOverhaul
             };
         }
 
-
-        // 趋势行右边：往右头推时说多久进入下一阶段或走到右头，往左头拉时说多久走到左头
         static string Eta(Entry pEntry, float pPer)
         {
             if (Mathf.Abs(pPer) < 0.05f) return "";
@@ -583,7 +543,6 @@ namespace DiplomacyOverhaul
             return n > 0 ? LM.Get("vd_sit_ago").Replace("$n$", n.ToString()) : LM.Get("vd_sit_this_year");
         }
 
-        // 走到哪一头：右头 1，左头 -1，进行中 0
         static int EndOf(Entry pEntry) => pEntry.ended == null ? 0 : pEntry.ended.right ? 1 : -1;
 
         static Color StageColor(int pStage) => Color.Lerp(StageFrom, StageTo, pStage / (float)(Situations.StageCount - 1));
@@ -601,7 +560,7 @@ namespace DiplomacyOverhaul
             return "";
         }
 
-        // 通过线往上是坏事，其余往上是好事
+        // 提案通过门槛升高为负面效果，其余各项升高为正面效果。
         static Color EffectColor(SituationPick pPick) => pPick.loyalty + pPick.damage + pPick.efficiency - pPick.threshold >= 0 ? Away : Toward;
 
         static string SignedInt(int pValue) => (pValue > 0 ? "+" : pValue < 0 ? "−" : "") + Mathf.Abs(pValue);

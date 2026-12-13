@@ -4,16 +4,11 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Borders
 {
-    // 翻牌：城换了国家、在图上显示的那一方也变了时，这座城的地块不当帧换色，而是像一张张牌原地翻过去（牌的画法见 FlipOverlay）。
-    //   · 从新主人那一侧一圈圈翻过来：挨着新主人地盘的块先翻，每圈 SweepStep 秒，整片至多 MaxSweep 秒；
-    //     每张牌挨着新主人（上一圈）的那一边先翘起来。挨不上新主人（渡海归降）就从离新主人都城最近的一块翻起
-    //   · 翻到一半之前牌面是旧样子，过了一半是新样子；翻的时候底下的色块压暗（牌翘起来的缝）
-    //   · 平滑的边伸进邻块：邻块不画牌，等挨着的牌翻到一半时直接换成新样子
-    //   · 只翻镜头里的块；新旧一样的块不翻；攻城推进线已把整城画成进攻方的（打满后易手）不再翻
+    // 城市易主时的地块翻转动画：按 BFS 距新归属地由近及远逐圈翻转；平滑边界伸入的邻块不绘牌面，随邻近牌过半切换。
     internal static partial class BorderMap
     {
         const float SweepStep = 0.18f, MaxSweep = 4f, SlotShade = 0.55f;
-        const float FlipSeconds = 0.32f;   // 单张牌翻转的时长
+        const float FlipSeconds = 0.32f;
         const int ZoneTiles = BorderGeometry.ZoneSize * BorderGeometry.ZoneSize;
 
         sealed class Flip
@@ -22,12 +17,11 @@ namespace DiplomacyOverhaul.Borders
             public float At;
             public bool Vertical, Follow;
             public float Lift = 1f;
-            // 画到哪一步：0 旧样子，1 翻前半（压暗的旧样子），2 翻后半（压暗的新样子），3 翻完
+            // 0=旧面，1=前半程压暗旧面，2=后半程压暗新面，3=完成。
             public int Phase = -1;
         }
 
         static readonly Dictionary<int, Flip> _flips = new Dictionary<int, Flip>();
-        // 这一轮要翻的城和它的新主人；它们（连同四周）上色前的样子
         static readonly Dictionary<City, Kingdom> _flipCities = new Dictionary<City, Kingdom>();
         static readonly Dictionary<int, Color32[]> _oldFaces = new Dictionary<int, Color32[]>();
         static readonly List<int> _flipDone = new List<int>();
@@ -41,11 +35,10 @@ namespace DiplomacyOverhaul.Borders
             FlipOverlay.Hide();
         }
 
-        // Remap 发现城换了国家、显示的一方也变了
         static void NoteFlip(int pSlot, City pCity, Kingdom pBy)
         {
             if (_whole || pCity == null || pBy == null) return;
-            // 攻城推进线已把（几乎）整城画成进攻方的：易手时不再翻
+            // 攻城推进线已覆盖 90% 以上时易主不再触发翻转。
             if (_siegeOf.TryGetValue(pCity, out int id))
             {
                 Siege siege = _sieges[id - 1];
@@ -54,7 +47,6 @@ namespace DiplomacyOverhaul.Borders
             _flipCities[pCity] = pBy;
         }
 
-        // 上色前：记下要翻的城连同四周、镜头里的块眼下的样子（正在翻的取眼下看到的那一面）
         static void CaptureOldFaces()
         {
             _oldFaces.Clear();
@@ -80,7 +72,6 @@ namespace DiplomacyOverhaul.Borders
                    y0 + BorderGeometry.ZoneSize + 2 >= pView.yMin && y0 - 2 <= pView.yMax;
         }
 
-        // 一块地眼下贴图上的样子，行优先
         static Color32[] Face(int pZone)
         {
             var face = new Color32[ZoneTiles];
@@ -99,7 +90,6 @@ namespace DiplomacyOverhaul.Borders
             return true;
         }
 
-        // 上色后：正在翻的块又重画了（高亮、选中脉动……）：新样子换成刚画的，照眼下这一步重写；再给这一轮换主的块排好翻的时刻
         static void PlanFlips(float pNow, HashSet<int> pPainted)
         {
             foreach (int id in pPainted)
@@ -110,7 +100,6 @@ namespace DiplomacyOverhaul.Borders
             }
             if (_flipCities.Count == 0) return;
 
-            // 按新主人分批，每批一道从新主人那边扫过来的波
             var batches = new Dictionary<Kingdom, HashSet<int>>();
             foreach (KeyValuePair<City, Kingdom> pair in _flipCities)
             {
@@ -139,7 +128,6 @@ namespace DiplomacyOverhaul.Borders
                 };
                 FlipOverlay.Reserve(id, old, fresh);
             }
-            // 邻块：挨着的牌翻到一半时直接换
             foreach (KeyValuePair<int, Color32[]> pair in _oldFaces)
             {
                 int id = pair.Key;
@@ -162,7 +150,6 @@ namespace DiplomacyOverhaul.Borders
             _oldFaces.Clear();
         }
 
-        // 一批块按圈排：挨着新主人地盘（不在这批里）的块是第 0 圈，往里一圈圈扩；记下每块是从哪个方向的邻块翻过来的
         static void Sweep(Kingdom pBy, HashSet<int> pBatch, Dictionary<int, int> pDistance, Dictionary<int, (int, int)> pParent)
         {
             if (pBatch.Count == 0) return;
@@ -182,7 +169,6 @@ namespace DiplomacyOverhaul.Borders
             }
             if (_bfs.Count == 0)
             {
-                // 挨不上新主人：从离它都城最近的一块翻起
                 WorldTile capital = pBy.capital?.getTile();
                 int best = -1;
                 float bestDistance = float.MaxValue;
@@ -209,7 +195,6 @@ namespace DiplomacyOverhaul.Borders
                     int n = x + y * _zonesX;
                     if (!pBatch.Contains(n) || pDistance.ContainsKey(n)) continue;
                     pDistance[n] = pDistance[id] + 1;
-                    // 上一圈在 (-dx, -dy) 那边：那一边先翘起来
                     pParent[n] = (-dx, -dy);
                     _bfs.Enqueue(n);
                 }
@@ -218,7 +203,6 @@ namespace DiplomacyOverhaul.Borders
 
         static readonly (int, int)[] Dirs = { (1, 0), (-1, 0), (0, 1), (0, -1) };
 
-        // 每帧：各块按眼下这一步写底下的色块，正在翻的画牌；返回色块有没有改
         static bool Animate(float pNow)
         {
             if (_flips.Count == 0) return false;

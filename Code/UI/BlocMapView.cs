@@ -7,17 +7,11 @@ using UnityEngine.UI;
 
 namespace DiplomacyOverhaul
 {
-    // 集团地图视图：底栏「智域与生命」页签里「氏族图层」旁边多一个「集团图层」开关，打开后地图按集团给城上色。
-    // 一座城属于城主家族所在的集团，颜色和边界取魁首家族（原版氏族的颜色），不在集团里的城不上色。
-    // 悬停显示国家和集团名；点一下打开那个国家的议会窗口并选中这个集团；名牌写国家和集团名、合计议席。
-    //
-    // 原版的地图视图是 MetaTypeLibrary 里的一项，按开关挑出当前那一项。这一项不登记进库（库里的每一项还牵涉窗口、列表、
-    // 历史等），只在挑当前视图时换成它；它借用氏族的 map_mode，名牌走原版氏族名牌那条路，在那里换成集团的
+    // 不注册进 MetaTypeLibrary（避免牵连原版窗口/列表/历史），仅在选取当前地图视图时替换，并借用氏族 map_mode 复写名牌。
     public static class BlocMapView
     {
         public const string PowerId = "vd_bloc_layer";
         const string OptionId = "vd_map_bloc_layer";
-        // 旧版本在集团图层上格放的空位，热重载时一并清掉
         const string SpaceName = "_space_vd_bloc";
 
         static MetaTypeAsset _asset;
@@ -27,7 +21,7 @@ namespace DiplomacyOverhaul
         public static void Init()
         {
             OptionAsset option = Core.Upsert(AssetManager.options_library, new OptionAsset { id = OptionId, type = OptionType.Bool });
-            // 开关只记在内存里，不写进原版的玩家设置文件：重启后默认关着
+            // 开关仅驻留内存而不写入原版配置，重启后默认关闭。
             if (!PlayerConfig.dict.ContainsKey(OptionId)) PlayerConfig.dict[OptionId] = new PlayerOptionData(OptionId) { boolVal = false };
 
             Core.Upsert(AssetManager.powers, new GodPower
@@ -40,7 +34,6 @@ namespace DiplomacyOverhaul
                 toggle_action = Toggle
             });
 
-            // 集团的悬停面板：借用原版氏族面板的版式，原版按种类各建一个面板，改它不影响氏族的
             Core.Upsert(AssetManager.tooltips, new TooltipAsset { id = TipId, prefab_id = "tooltips/tooltip_clan", callback = FillTip });
 
             _asset = new MetaTypeAsset
@@ -60,7 +53,6 @@ namespace DiplomacyOverhaul
             Borders.BorderMap.Register(_asset, _metaOf);
         }
 
-        // 和原版的地图视图开关一样：打开时关掉其他视图
         static void Toggle(string pPower)
         {
             if (!Safety.On(Sys.Interface)) return;
@@ -76,7 +68,6 @@ namespace DiplomacyOverhaul
             catch (Exception e) { Safety.Fail(Sys.Interface, "集团视图开关", e); }
         }
 
-        // 按钮：复制原版氏族视图的按钮（带开关图标），放在它后面一列的下格，和其他视图的按钮排在同一行；上格是集团列表
         public static void BuildButton()
         {
             PowerButton clan = PowerButton.get("clan_layer");
@@ -100,14 +91,13 @@ namespace DiplomacyOverhaul
             int at = clan.transform.GetSiblingIndex() + 1;
             BlocListWindow.BuildButton(tab, at);
 
-            // 先放进一个关着的节点里复制，改好名字再挂上去：按钮在启用时按名字找神力
+            // 先在未激活容器下实例化并重命名再挂入父节点：PowerButton 启用时按节点名检索 GodPower。
             var holder = new GameObject("vd_holder");
             holder.SetActive(false);
             GameObject button = UnityEngine.Object.Instantiate(clan.gameObject, holder.transform);
             button.name = PowerId;
             Image icon = button.transform.Find("Icon")?.GetComponent<Image>();
             if (icon != null) icon.sprite = SpriteTextureLoader.getSprite(ParliamentWindow.IconPath);
-            // 氏族图层有三种显示方式，按钮底下三个小图标标出当前那种；集团图层只有开关，去掉
             for (int i = 0; i < 3; i++)
             {
                 Transform dot = button.transform.Find("toggle_" + i);
@@ -122,10 +112,7 @@ namespace DiplomacyOverhaul
             if (powers != null) powers._children = -1;
         }
 
-        // 原版挑当前地图视图：集团视图开着时换成它
         internal static MetaTypeAsset Current(MetaTypeAsset pVanilla) => pVanilla == null && Active ? _asset : pVanilla;
-
-        // ---------- 城属于哪个集团 ----------
 
         internal class Entry
         {
@@ -146,8 +133,7 @@ namespace DiplomacyOverhaul
         static readonly Dictionary<long, Cache> _caches = new Dictionary<long, Cache>();
         static int _refreshed = -1;
 
-        // 每帧最多核对一次：集团或年份变了的国家要重建（议会的势力一年一变，城换手跟着年份走）。
-        // 重建要算整个议会，一帧只重建一个国家，其余的先用旧的，免得年初所有国家挤在同一帧
+        // 每帧至多重建一个国家的集团缓存，错峰分散年初全图议会重算开销。
         static void Refresh()
         {
             if (_refreshed == Time.frameCount) return;
@@ -201,8 +187,6 @@ namespace DiplomacyOverhaul
                 foreach (Entry e in c.blocs) yield return e;
         }
 
-        // ---------- 原版视图的几个回调 ----------
-
         static T Guard<T>(string pWhere, Func<T> pBody)
         {
             if (!Safety.On(Sys.Interface)) return default;
@@ -215,7 +199,6 @@ namespace DiplomacyOverhaul
         }
 
         static IMetaObject MetaOf(TileZone pZone) => Of(pZone?.city)?.clan;
-        // 上色时每块地和它四周都要问一次，委托只建一次
         static readonly MetaZoneGetMetaSimple _metaOf = MetaOf;
 
         static void Draw(MetaTypeAsset pAsset) => Guard("集团视图上色", () =>
@@ -241,16 +224,12 @@ namespace DiplomacyOverhaul
             return true;
         });
 
-        // 地图上的集团名前面带上国家名：各国的集团都以城命名，光看集团名分不出是哪国的
         internal static string PlateName(Entry pEntry) =>
             LM.Get("vd_bloc_plate").Replace("$kingdom$", pEntry.kingdom.data.name).Replace("$bloc$", Blocs.Name(pEntry.bloc));
-
-        // ---------- 悬停面板 ----------
 
         const string TipId = "vd_bloc", TipKingdom = "vd_bloc_tip_kingdom";
         static Entry _tip;
 
-        // 停在集团的城上、或者集团的名牌上，都弹这个面板
         internal static void ShowTip(Entry pEntry)
         {
             _tip = pEntry;
@@ -258,7 +237,6 @@ namespace DiplomacyOverhaul
             global::Tooltip.show(pEntry.clan, TipId, new TooltipData { clan = pEntry.clan, tooltip_scale = 0.7f, is_sim_tooltip = true });
         }
 
-        // 顶部：魁首家族的族徽，集团名，下面一行国家名；图标：议席、几家；明细：魁首、立场，空一行后各家和议席
         static void FillTip(global::Tooltip pTooltip, string pType, TooltipData pData)
         {
             if (!Safety.On(Sys.Interface)) return;
@@ -289,7 +267,6 @@ namespace DiplomacyOverhaul
             catch (Exception ex) { Safety.Fail(Sys.Interface, "集团面板", ex); }
         }
 
-        // 面板顶上的图标：换图（不换就用原版的）、数值和悬停说明
         static void Icon(global::Tooltip pTooltip, string pName, string pSprite, string pTip, int pValue)
         {
             Transform icon = pTooltip.transform.FindRecursive(pName);
@@ -307,7 +284,6 @@ namespace DiplomacyOverhaul
             return true;
         });
 
-        // 名牌：哪块名牌是哪个集团的，每帧挂名牌时重记
         internal static readonly Dictionary<NameplateText, Entry> _plates = new Dictionary<NameplateText, Entry>();
 
         internal static Entry PlateUnderCursor()
@@ -325,7 +301,6 @@ namespace DiplomacyOverhaul
         });
     }
 
-    // 原版挑当前地图视图：所有原版视图都关着、集团视图开着时，换成集团视图
     [HarmonyPatch(typeof(Zones), nameof(Zones.getMapMetaAsset))]
     static class Patch_BlocMapAsset
     {
@@ -337,7 +312,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // Z、X 轮换地图图层：原版按一张写死的图层表轮换，集团图层不在表里会被跳过。轮换时把它排在氏族图层后面
+    // 原版 Z/X 轮换依赖固定数组 _meta_zones，将集团图层动态插入氏族图层之后。
     [HarmonyPatch(typeof(HotkeyLibrary), "switchZones")]
     static class Patch_BlocMapHotkey
     {
@@ -349,7 +324,6 @@ namespace DiplomacyOverhaul
                 MetaType[] vanilla = __instance._meta_zones;
                 int ours = Array.IndexOf(vanilla, MetaType.Clan) + 1;
                 if (ours <= 0) return true;
-                // 轮换表：原版的图层，氏族后面插一格集团图层（用 -1 表示）
                 int count = vanilla.Length + 1;
                 int at;
                 if (BlocMapView.Active) at = ours;
@@ -376,7 +350,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 鼠标停在集团的名牌上：名牌挂在魁首家族上，原版会弹家族的面板，换成集团的
     [HarmonyPatch(typeof(NameplateManager), "findObjectForTooltip")]
     static class Patch_BlocPlateTooltip
     {
@@ -393,7 +366,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 点集团的名牌：原版会打开魁首家族的窗口，换成打开议会窗口并选中这个集团，和点集团的城一样
     [HarmonyPatch(typeof(MetaTypeAsset), nameof(MetaTypeAsset.selectAndInspect))]
     static class Patch_BlocPlateClick
     {
@@ -414,7 +386,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 名牌：集团视图借用氏族的名牌
     [HarmonyPatch(typeof(NameplateManager), "getCurrentMode")]
     static class Patch_BlocMapNameplateMode
     {
@@ -429,7 +400,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 每个集团一个名牌，挂在视野内它议席最多的城上，写集团名和合计议席
     [HarmonyPatch(typeof(NameplateLibrary), "actionClan")]
     static class Patch_BlocMapNameplates
     {

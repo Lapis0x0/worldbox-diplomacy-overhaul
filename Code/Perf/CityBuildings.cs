@@ -3,10 +3,6 @@ using HarmonyLib;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 城市建筑名单（City.buildings）：原版 CityManager.setDirtyBuildings(city) 忽略传入的城市，
-    // 下一个 tick 把所有城市的名单从各自区域里全部重建一遍；城市区域里任何建筑（包括树）增减都会触发。
-    // 这里只重建记下来的城市。原版靠全量重建掩盖了几处没有通知的变化，这里补上：
-    // 区域划给新城市（原版只通知旧城市）、城市换王国、城市建筑的状态变化（遗迹、拆除、死亡）
     static class CityBuildings
     {
         static readonly HashSet<City> _dirty = new HashSet<City>();
@@ -40,7 +36,7 @@ namespace DiplomacyOverhaul.Perf
             if (first != null) World.world.cities.setDirtyBuildings(first);
         }
 
-        // 区域的 _dirty 字段不管 setDirty 被内联到哪里都会被设上，扫它比拦截方法调用可靠
+        // TileZone.setDirty 可能被内联，直接扫描 _dirty 字段比拦截方法调用更可靠
         public static void ScanDirtyZones()
         {
             List<TileZone> zones = World.world.zone_calculator.zones;
@@ -60,7 +56,7 @@ namespace DiplomacyOverhaul.Perf
                 _dirty.Clear();
                 return true;
             }
-            // 重建中 setKingdomCiv 会连锁标脏；原版重建完把脏标记清零，这些标记也一并丢弃
+            // setKingdomCiv 会连锁标脏；沿用原版行为，在重建结束后统一清空脏标记
             _snapshot.Clear();
             _snapshot.AddRange(_dirty);
             foreach (City city in _snapshot)
@@ -84,7 +80,6 @@ namespace DiplomacyOverhaul.Perf
             return false;
         }
 
-        // 验证：先按增量方式重建并记下结果，再让原版全量重建，逐个城市比较
         static readonly Dictionary<City, List<Building>> _ours = new Dictionary<City, List<Building>>();
 
         public static void VerifyBefore(CityManager pManager)
@@ -194,7 +189,6 @@ namespace DiplomacyOverhaul.Perf
                 CityBuildings.VerifyBefore(__instance);
                 return true;
             }
-            // 出错时让原版全量重建，结果仍然正确
             try { return CityBuildings.Rebuild(__instance); }
             catch (System.Exception e) { Perf.Fail(nameof(Opt.city_buildings_partial), e); return true; }
         }
@@ -217,7 +211,7 @@ namespace DiplomacyOverhaul.Perf
         }
     }
 
-    // BuildingZonesSystem 会清掉区域的脏标记，先把脏区域所属的城市记下来
+    // BuildingZonesSystem.update 会清空区域脏标记，需在此前记录受影响的城市
     [HarmonyPatch(typeof(BuildingZonesSystem), nameof(BuildingZonesSystem.update))]
     static class CityBuildings_ZoneSystem
     {
@@ -229,7 +223,7 @@ namespace DiplomacyOverhaul.Perf
         }
     }
 
-    // 原版只通知被划走区域的旧城市
+    // 原版仅通知旧城市，此处补全对新城市的标脏
     [HarmonyPatch(typeof(TileZone), nameof(TileZone.setCity))]
     static class CityBuildings_ZoneCity
     {
@@ -251,8 +245,7 @@ namespace DiplomacyOverhaul.Perf
         }
     }
 
-    // 城市状态刷新时会按到市中心的距离重排区域（List.Sort 不稳定，距离相同的区域先后会变），
-    // 原版下一次全量重建就会得到不同顺序的名单；为了顺序一致，这里也记下
+    // updateCityStatus 的不稳定排序会改变区域顺序，需标脏以保持建筑列表顺序与原版一致
     [HarmonyPatch(typeof(City), "updateCityStatus")]
     static class CityBuildings_CityStatus
     {
@@ -298,7 +291,7 @@ namespace DiplomacyOverhaul.Perf
         }
     }
 
-    // kill 会先清空 zones 再 setAlive(false)，所以在 kill 之前记下
+    // Building.kill 会先清空 zones 再置非存活，需在 Prefix 记录所属城市
     [HarmonyPatch(typeof(Building), nameof(Building.kill))]
     static class CityBuildings_Kill
     {

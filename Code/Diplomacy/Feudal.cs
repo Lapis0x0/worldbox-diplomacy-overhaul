@@ -5,20 +5,10 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // AI 分封：大国不是只会吞并和镇压，也会把城市分出去做附庸。
-    // 1. 偏远城市密谋叛乱成功时，宗主有概率把它分封出去，换来附庸而不是敌人
-    // 2. 已到治理上限还在打仗，攻下的城市大概率分封出去，有接壤的小附庸就并给那个附庸
-    // 3. 威逼称臣：强国国王发起密谋，实力悬殊、对强国不怀恨的邻国不打仗直接称臣
-    // 宗主自己是附庸时不分封（不允许附庸链）
     public static class Feudal
     {
-        // 超出治理上限时，攻下的城市分封出去的概率（设置：攻城改分封概率）
         static float ConquestChance => Tune.ConquestGrantChance.Share;
-
-        // 附庸靠打仗最多长到这么多座城：到了这个数，打下的城不再归它或并给它（设置：附庸扩城上限）
         static int VassalMaxCities => Tune.VassalMaxCities.Int;
-
-        // 威逼称臣：强国实力至少是对方的这么多倍（设置：称臣实力门槛）；帝国威名在外，门槛低一倍
         static float TributePowerRatio => Tune.TributeRatio.Value;
         static float TributePowerRatioEmpire => Mathf.Max(1f, Tune.TributeRatio.Value - 1f);
 
@@ -27,7 +17,6 @@ namespace DiplomacyOverhaul
         internal static bool CanGrant(Kingdom pLord) =>
             Settings.FeudalEnabled && pLord != null && pLord.isAlive() && pLord.isCiv() && !Vassals.IsVassal(pLord);
 
-        // 密谋叛乱时分封的概率：鼎盛时愿意分权，衰落时宁可镇压
         static float RebellionChance(Kingdom pLord)
         {
             switch (Cycle.Get(pLord))
@@ -39,7 +28,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 首都和与首都相邻的城市不分封
         internal static bool NearCapital(City pCity)
         {
             City capital = pCity.kingdom?.capital;
@@ -49,7 +37,6 @@ namespace DiplomacyOverhaul
             return capital.neighbours_cities.Contains(pCity);
         }
 
-        // 原版叛乱成功：城主带着密谋者所在的城市自立并开战。返回 true 表示改成了分封
         public static bool TryRebellion(Actor pActor, Plot pPlot)
         {
             City city = pActor.city;
@@ -65,7 +52,6 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 同原版叛乱，参与密谋的其他城市一起归入新国家，但只带走和起事城一座接一座连着的，免得新附庸一出来就是几块飞地
         static List<City> JoinedCities(City pCity, Plot pPlot, Kingdom pLord)
         {
             var plotters = new HashSet<City>();
@@ -91,15 +77,13 @@ namespace DiplomacyOverhaul
             return joined;
         }
 
-        // 原版攻下城市、正要并入 pConqueror。返回 true 表示已分封给新附庸，原版不必再并入；
-        // 返回 false 时 pConqueror 可能被换成了宗主或附近的附庸，交给原版并入
+        // 返回 true 表示已另立新附庸，跳过原版并入；返回 false 时可能已改写 pConqueror
         public static bool TryConquest(City pCity, ref Kingdom pConqueror)
         {
             if (!Tune.ConquestGrant.On) return false;
             Kingdom overlord = Vassals.GetOverlord(pConqueror);
             if (overlord != null)
             {
-                // 附庸打下的城最后没留给自己：战果被夺，整合度下降
                 Kingdom vassal = pConqueror;
                 bool granted = VassalConquest(pCity, ref pConqueror, overlord);
                 if (granted || pConqueror != vassal) Integration.OnSpoilsTaken(vassal, overlord);
@@ -108,16 +92,12 @@ namespace DiplomacyOverhaul
 
             Kingdom lord = pConqueror;
             if (!CanGrant(lord) || Vassals.SameBloc(lord, pCity.kingdom)) return false;
-            // 军事共和国打下的城自己吞
             if (Government.IsMilitary(lord)) return false;
             if (lord.countCities() < lord.getMaxCities()) return false;
             if (!Randy.randomChance(ConquestChance * Policies.FeudalChance(lord))) return false;
             return Redistribute(pCity, ref pConqueror, lord);
         }
 
-        // 附庸随宗主出征打下的城：和自己领土接壤、自己不到 3 座城时照原版归自己。
-        // 否则（已经够大，或是隔着别国的飞地）宗主没到上限、又和这座城接壤就归宗主，
-        // 不然给附近的小附庸或另封新附庸，附庸不会靠打仗越滚越大
         static bool VassalConquest(City pCity, ref Kingdom pConqueror, Kingdom pLord)
         {
             if (Touches(pCity, pConqueror) && pConqueror.countCities() < VassalMaxCities) return false;
@@ -130,8 +110,6 @@ namespace DiplomacyOverhaul
             return Redistribute(pCity, ref pConqueror, pLord);
         }
 
-        // 宗主不收的城：有接壤的小附庸就并给接壤城市最多的那个，免得连打几座城冒出一串一城小国、版图犬牙交错；
-        // 没有就从城里挑一个居民另封新附庸；空城没人可封，归宗主
         static bool Redistribute(City pCity, ref Kingdom pConqueror, Kingdom pLord)
         {
             Kingdom nearest = null;
@@ -173,7 +151,6 @@ namespace DiplomacyOverhaul
 
         static bool Touches(City pCity, Kingdom pKingdom) => Territory.Touches(pCity, pKingdom);
 
-        // 威逼称臣密谋：强国国王遣使威逼最近的一个弱小邻国。衰落、崩溃中的国家没人怕
         public static void Init()
         {
             plot_tribute = Core.Upsert(AssetManager.plots_library, new PlotAsset
@@ -229,7 +206,6 @@ namespace DiplomacyOverhaul
             return phase != CyclePhase.Decline && phase != CyclePhase.Collapse;
         }
 
-        // 接壤的邻国里最近的、愿意称臣的那个
         static Kingdom FindTarget(Kingdom pLord)
         {
             Kingdom best = null;
@@ -250,18 +226,15 @@ namespace DiplomacyOverhaul
         static float RequiredRatio(Kingdom pLord) =>
             Government.Current(pLord)?.id == Government.Empire ? TributePowerRatioEmpire : TributePowerRatio;
 
-        // 实力比：强国这边算它和它的附庸，对方算整个阵营，盟友撑腰的国家不容易被吓住；同一联盟的国家不会互相逼迫称臣
         static bool WillSubmit(Kingdom pTarget, Kingdom pLord)
         {
             if (!pTarget.isAlive() || !pTarget.isCiv() || pTarget.countCities() == 0) return false;
             if (Vassals.IsVassal(pTarget) || Vassals.HasVassals(pTarget)) return false;
-            // 正在打仗的国家顾不上别人的威逼
             if (World.world.wars.hasWars(pTarget)) return false;
             if (Vassals.BlocPower(pLord) < Camp.Power(Camp.Of(pTarget)) * RequiredRatio(pLord)) return false;
             return World.world.diplomacy.getOpinion(pTarget, pLord).total >= 0;
         }
 
-        // 威逼称臣的动机：实力差距 × 性格。刚够门槛是 0.3，每多一倍门槛 +1，最多 2
         static float TributeMotive(Actor pActor)
         {
             Kingdom lord = pActor.kingdom;
@@ -286,8 +259,7 @@ namespace DiplomacyOverhaul
             return result;
         }
 
-        // 能不能带着城市自立为国。原版建国不做检查：物种没有文明王国、或身上挂着已销毁的王国，建到一半就会抛异常，
-        // 留下一个没有王国类型的空国家，之后每帧清理它都报错，整个模拟卡死。原版自己建城前也查文明王国（CityManager）
+        // 原版建国不做前置校验：物种无文明王国或单位仍挂已销毁王国时，建国中途将抛异常，残留无 asset 的空王国并导致后续每帧清理崩溃
         internal static bool CanFound(Actor pActor)
         {
             if (pActor == null || !pActor.isAlive() || pActor.asset == null || !pActor.asset.canBecomeSapient()) return false;
@@ -296,7 +268,6 @@ namespace DiplomacyOverhaul
             return !pActor.hasKingdom() || pActor.kingdom.asset != null;
         }
 
-        // 城里第一个能自立为国的成年居民，国王除外
         internal static Actor PickFounder(City pCity)
         {
             foreach (Actor unit in pCity.getUnits())
@@ -306,7 +277,6 @@ namespace DiplomacyOverhaul
             return null;
         }
 
-        // 城市自立为国，由 pRuler 当国王，成为 pLord 的附庸
         internal static Kingdom Grant(City pCity, Actor pRuler, Kingdom pLord, float pIntegration)
         {
             if (!CanFound(pRuler)) return null;

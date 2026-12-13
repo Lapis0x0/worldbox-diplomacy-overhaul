@@ -4,9 +4,6 @@ using HarmonyLib;
 
 namespace DiplomacyOverhaul
 {
-    // 宗主参战 → 附庸跟随同一方（宗主在攻方时按整合度决定）；附庸被打 → 宗主加入防守方；
-    // 附庸平叛 → 宗主按整合度加入攻方
-    // 宗主和附庸出现在同一场战争的对立两边时，附庸关系立即解除（神力宣战、背叛、附庸互攻……）
     static class Betrayal
     {
         static bool Opposite(War pWar, Kingdom a, Kingdom b) =>
@@ -26,7 +23,6 @@ namespace DiplomacyOverhaul
 
     static class VassalWars
     {
-        // 加入攻方：附庸按整合度跟随；附庸平叛时宗主按整合度支援
         public static void OnJoinAttackers(War pWar, Kingdom pKingdom)
         {
             Betrayal.Check(pWar, pKingdom);
@@ -38,10 +34,9 @@ namespace DiplomacyOverhaul
             if (lord != null && Vassals.IsOwnRebellion(pWar, pKingdom)) Vassals.SupportSuppression(pWar, pKingdom, lord);
         }
 
-        // 加入守方：宗主和附庸一起防守
         public static void OnJoinDefenders(War pWar, Kingdom pKingdom)
         {
-            if (!pWar.isDefender(pKingdom)) return; // 总体战等情况下 joinDefenders 不生效
+            if (!pWar.isDefender(pKingdom)) return; // 总体战等场景下 joinDefenders 不生效
             Betrayal.Check(pWar, pKingdom);
             foreach (Kingdom v in Vassals.GetVassals(pKingdom))
             {
@@ -52,7 +47,6 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 宗主退出一场战争（议和、战败、联盟调整……）时，附庸跟着以同样方式退出
     [HarmonyPatch(typeof(War), "removeFromWar")]
     static class Patch_RemoveFromWar
     {

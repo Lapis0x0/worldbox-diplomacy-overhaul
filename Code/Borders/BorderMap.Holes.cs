@@ -3,27 +3,21 @@ using System.Collections.Generic;
 
 namespace DiplomacyOverhaul.Borders
 {
-    // 版图连片：王国内部零星的无主地（多是山地、湖岸）不留成一个个描了边的洞，在显示上并给四周的城。
-    //   · 一片：相连（八邻）的无主块，水面块也算进片里
-    //   · 并入的条件：不碰地图边；四周的有主块在当前图层上颜色相同（颜色键一样，行省和宗主算同色）；陆地块不超过 HoleCap
-    //   · 并给四周挨着块数最多的那座城；只参与几何投票，不改归属
-    //   · 颜色键随图层变，所以每次上色后对一遍；输入（各块的城、城对应的一方、颜色键、水陆）变了才重算
+    // 版图空洞填补：不触及边界、被同色键环绕且陆地块 <= HoleCap 的八连通无主区域，仅在几何投票中并入邻接最多的城市，不改实际归属。
     internal static partial class BorderMap
     {
-        // 五个存档里同色围住的空洞最大 11 块；几国交界的整条山脉是异色围住，本来就不并
+        // 实测存档中同色环绕空洞最大 11 块；多国交界山脉因异色不会并入。
         const int HoleCap = 12;
-        // 提示、点击：并入的空洞里找并给的城的地块，最多找这么多圈
         const int HoleReach = 6;
 
-        static int[] _holeFill = Array.Empty<int>();    // 每块并给哪个编号，0 不并
-        static int[] _zoneVote = Array.Empty<int>();    // 几何投票用：有主是自己的城，并入的空洞是并给的城
-        static bool[] _zoneLand = Array.Empty<bool>();  // 块里有没有陆地格
+        static int[] _holeFill = Array.Empty<int>();
+        static int[] _zoneVote = Array.Empty<int>();
+        static bool[] _zoneLand = Array.Empty<bool>();
         static int[] _holeMark = Array.Empty<int>(), _holeQueue = Array.Empty<int>();
         static int _holeStamp;
         static bool _holesDirty;
         static readonly Dictionary<int, int> _holeTouch = new Dictionary<int, int>();
 
-        // 开发命令 borders holes 读：并入的片，（起点块, 块数, 陆地块数, 并给的编号）
         static readonly List<(int zone, int size, int land, int slot)> _holeList = new List<(int, int, int, int)>();
 
         static void ResetHoles(int pZones)
@@ -38,7 +32,6 @@ namespace DiplomacyOverhaul.Borders
             _holeList.Clear();
         }
 
-        // 一块地的城变了（Scan）：有主就按自己的城投票，空出来的块等重新判定
         static void SetZoneSlot(int pZone, int pSlot)
         {
             _zoneSlot[pZone] = pSlot;
@@ -72,7 +65,6 @@ namespace DiplomacyOverhaul.Borders
             for (int start = 0; start < zones; start++)
             {
                 if (_zoneSlot[start] != 0 || _holeMark[start] == _holeStamp) continue;
-                // 宽度优先走完这一片，记下大小、陆地块数、是否碰边、四周的颜色键和各城挨着的块数
                 int head = 0, tail = 0, land = 0, key = int.MinValue;
                 bool edge = false, mixed = false;
                 _holeTouch.Clear();

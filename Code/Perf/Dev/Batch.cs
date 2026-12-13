@@ -6,12 +6,6 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 一批开发命令的执行（命令见 Dev.cs）。世界默认停着，只有推进类命令（years、run、measure、watch）让它走，走完就停；
-    // 速度跟着那一条命令，不跨命令保留。一条命令失败，整批中止；跑完、失败、取消都把世界停住、速度还原成批次开始前的那一档。
-    //
-    // 批次写在 bin/dev/cmd.txt：第一行 batch <编号>，之后每行一条命令，由 tools/dev.sh 写。
-    // 结束时写 @done <编号>，中止写 @failed <编号> <原因>；已有批次在跑时拒绝，写 @busy <编号>。
-    // 调用方每秒碰一下 bin/dev/alive，10 秒没动静就取消；bin/dev/cancel 里写编号是立即取消
     static class Batch
     {
         const float HeartbeatSeconds = 10f, StuckSeconds = 10f;
@@ -24,7 +18,6 @@ namespace DiplomacyOverhaul.Perf
         static readonly Queue<string> _queue = new Queue<string>();
 
         static Func<bool> _blocker;
-        // 正在让世界走：只在推进类命令期间
         static bool _running;
         static int _resumed;
         static double _lastTime;
@@ -44,27 +37,21 @@ namespace DiplomacyOverhaul.Perf
             _running = false;
         }
 
-        // 热重载、退出
         public static void Stop()
         {
             if (_token != null) End("热重载，剩下的命令没跑");
         }
 
-        // ---------- 给命令用 ----------
-
-        // 命令失败：这一条跑完（或这一帧）后整批中止
         public static void Fail(string pReason)
         {
             if (_token != null && _failure == null) _failure = pReason;
         }
 
-        // 世界停着，等到条件成立（等界面、截图、读档）
         public static void Wait(Func<bool> pDone)
         {
             _blocker = pDone;
         }
 
-        // 让世界按这个速度走，直到条件成立
         public static void Run(string pSpeed, Func<bool> pDone)
         {
             SetSpeed(pSpeed);
@@ -84,8 +71,6 @@ namespace DiplomacyOverhaul.Perf
 
         static void SetSpeed(string pSpeed) => Config.setWorldSpeed(CheckSpeed(pSpeed));
 
-        // ---------- 每帧 ----------
-
         public static void Update(bool pReady)
         {
             _poll += Time.unscaledDeltaTime;
@@ -95,7 +80,7 @@ namespace DiplomacyOverhaul.Perf
                 Poll(pReady);
             }
             if (_token == null) return;
-            // 读档时原版自己管暂停
+            // 读档期间暂停状态由原版控制，不可覆盖
             if (!SmoothLoader.isLoading())
             {
                 if (_running && Config.paused) _resumed++;
@@ -121,7 +106,6 @@ namespace DiplomacyOverhaul.Perf
             }
         }
 
-        // 一条推进类命令走完：世界停住
         static void Settle()
         {
             _blocker = null;
@@ -139,15 +123,13 @@ namespace DiplomacyOverhaul.Perf
                 _stuck = 0f;
                 return;
             }
-            // 一帧卡很久不算世界停着
+            // 钳制单帧步长，避免单帧长卡顿误触发停滞超时
             _stuck += Mathf.Min(Time.unscaledDeltaTime, 1f);
             if (_stuck < StuckSeconds) return;
             string why = SmoothLoader.isLoading() ? "正在读档" : ScrollWindow.isWindowActive() ? "有窗口开着（" + string.Join(" ", ScrollWindow._all_windows
                 .Where(kv => kv.Value != null && kv.Value.gameObject.activeInHierarchy).Select(kv => kv.Key)) + "）" : Config.paused ? "一直被暂停" : "原因不明";
             Fail($"{_line}：世界 {StuckSeconds:0} 秒没有走，{why}");
         }
-
-        // ---------- 收命令 ----------
 
         static void Poll(bool pReady)
         {
@@ -168,7 +150,7 @@ namespace DiplomacyOverhaul.Perf
                 File.Delete(P("cancel"));
                 if (target == _token) { End("已取消"); return; }
             }
-            // 按游戏自己的时间数：电脑睡眠、一帧卡很久都不会误判
+            // 按固定轮询步长累计静默时间，避免系统休眠或单帧长卡顿误判心跳超时
             DateTime alive = File.Exists(P("alive")) ? File.GetLastWriteTimeUtc(P("alive")) : default;
             if (alive != _alive)
             {

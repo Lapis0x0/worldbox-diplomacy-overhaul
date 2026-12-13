@@ -3,16 +3,13 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 氏族的政见特质：保守、激进、集权、分权，保守和激进互斥，集权和分权互斥。
-    // 只由玩家在氏族特质编辑器里加。带了哪个，家族在那条轴上就站在那一边，离中线至少 Floor；
-    // 门第、族长这些只决定它站多深
     public static class Politics
     {
         public const string GroupId = "vd_politics";
         public const string Conservative = "vd_conservative", Radical = "vd_radical";
         public const string Central = "vd_central", Local = "vd_local";
 
-        // 0.5 时三档政策里也会投自己这一边的那一档，不只是反对另一头
+        // 0.5 足以使氏族在三档政策中偏向己方对应档位，而非仅反对对立档
         const float Floor = 0.5f;
 
         public static void Init()
@@ -23,12 +20,11 @@ namespace DiplomacyOverhaul
                 name = "trait_group_" + GroupId,
                 color = "#FFD27F"
             });
-            // 编辑器按 priority 从大到小排：保守、激进、集权、分权
             Add(Conservative, "ui/Icons/iconBooks", 4);
             Add(Radical, "ui/Icons/iconFire", 3);
             Add(Central, "ui/Icons/iconKingdom", 2);
             Add(Local, "ui/Icons/iconVillages", 1);
-            // 特质库在模组加载前已经 link 过，互斥关系要自己补上
+            // 原版特质库在模组加载前已完成 link，需手动建立互斥引用
             Oppose(Conservative, Radical);
             Oppose(Central, Local);
         }
@@ -46,7 +42,7 @@ namespace DiplomacyOverhaul
                 has_description_2 = false,
                 rarity = Rarity.R0_Normal
             });
-            // 热重载时图标可能换了，清掉缓存的旧图
+            // 清空缓存以防热重载后残留旧图标
             trait.cached_sprite = null;
         }
 
@@ -59,7 +55,6 @@ namespace DiplomacyOverhaul
             b.opposite_traits = new HashSet<ClanTrait> { a };
         }
 
-        // 保守在负、激进在正；分权在负、集权在正
         internal static void Apply(Clan pClan, ref float pX, ref float pY)
         {
             if (pClan.hasTrait(Conservative)) pX = Mathf.Min(pX, -Floor);

@@ -5,15 +5,10 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 远程对射的测试场面和行为统计，测改战斗 AI、视线一类的东西用（自家的或别的模组）。
-    //   bench battle <每边人数>：城市最多的两个国家开战，在两国首都之间找一块 64×48 的平地，
-    //     正中造一道南北向的山脊（两端和中间留缺口），两边各放一批拿铁弓的战士，每人记下阵营，存档后还认得
-    //   watch <标签> <游戏秒>：按游戏时间每秒把这批兵统计一遍，结束时写一行 @watch。
-    //     帧率不同的写法同样的真实时间里游戏走得不一样多，所以按游戏时间算
     static class BattleDev
     {
-        const string KeySide = "vd_dev_battle";      // 1 西边，2 东边
-        const string KeyRidge = "vd_dev_battle_x";   // 山脊所在的 x
+        const string KeySide = "vd_dev_battle";
+        const string KeyRidge = "vd_dev_battle_x";
 
         public static void Battle(int pPerSide)
         {
@@ -84,8 +79,6 @@ namespace DiplomacyOverhaul.Perf
             return n;
         }
 
-        // ---------- watch ----------
-
         public static bool Running { get; private set; }
         static string _label;
         static double _start, _end, _lastSample;
@@ -93,7 +86,6 @@ namespace DiplomacyOverhaul.Perf
 
         static int _samples, _alive0A, _alive0B, _aliveA, _aliveB;
         static int _shots, _crossShots, _hits;
-        // 各状态的「人·秒」累计
         static long _units, _shooting, _blocked, _blockedFallback, _approach, _idle, _stuck, _crossed, _crowd3, _ignore;
         static int _maxTile;
         static readonly Dictionary<long, int> _lastTile = new Dictionary<long, int>();
@@ -160,7 +152,7 @@ namespace DiplomacyOverhaul.Perf
 
         static void Sample()
         {
-            // 刚生成或刚读档的单位要过一个 tick 才进单位名单，开局人数在第一次采样时记
+            // 新生成或刚读档的单位在下一 tick 才加入单位列表，开局人数延迟至首次采样记录
             if (_alive0A < 0) Count(out _alive0A, out _alive0B);
             _samples++;
             _perTile.Clear();
@@ -175,7 +167,6 @@ namespace DiplomacyOverhaul.Perf
                 _perTile.TryGetValue(tile.tile_id, out int c);
                 _perTile[tile.tile_id] = c + 1;
             }
-            // 测高山屏障时：被挡住的兵里，有多少拿的是「一个都看不见时兜底锁定」的目标
             var fallback = AccessTools.TypeByName("mountain_barrier.barrier_fast") is System.Type fb
                 ? AccessTools.Field(fb, "_fallback")?.GetValue(null) as Dictionary<long, long> : null;
             foreach (Actor a in seen)
@@ -195,7 +186,6 @@ namespace DiplomacyOverhaul.Perf
                 if (t == null || !t.isAlive()) _idle++;
                 else
                 {
-                    // 原版的射程公式，不经过任何补丁
                     float range = a.getAttackRange() + t.stats["size"];
                     bool inRange = Toolbox.SquaredDistVec2Float(a.current_position, t.current_position) < range * range;
                     if (!inRange) _approach++;
@@ -212,7 +202,6 @@ namespace DiplomacyOverhaul.Perf
             }
         }
 
-        // 统计用的视线：中间格是高峰就挡；是山也挡，除非射手站在丘陵上。起点终点不算
         static bool Blocked(WorldTile pFrom, WorldTile pTo)
         {
             bool hill = pFrom.Type == TileLibrary.hills;

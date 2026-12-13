@@ -3,17 +3,13 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 附庸政策的好感修正和强制同化，教化政策的忠诚修正和国内同化。
-    // 原版城市的文化跟城主走，国家的文化跟国王走，所以同化只转化居民：
-    // 城主转化了城市跟着变，国王转化了整个附庸跟着变
+    // 原版城市文化随城主、国家文化随国王，因此同化仅需转化居民
     public static class Assimilation
     {
         public const int AutonomyOpinion = 15;
         public const int ResentOpinion = -30;
-        // 每年转化的比例：每座城里文化、宗教（国内同化还有语言）不一样的居民；插手附庸内政比国内同化慢
         public const float VassalYearlyShare = 0.05f;
         public const float DomesticYearlyShare = 0.1f;
-        // 比例再乘城里已经同化的居民占比：混居的城越转越快，整座异族城起步慢；占比不足这个数按这个数算
         public const float MinAssimilatedShare = 0.1f;
 
         public static void Init()
@@ -31,7 +27,6 @@ namespace DiplomacyOverhaul
                 translation_key = "opinion_vd_assimilation",
                 calc = Safety.Opinion(Sys.Vassal, "同化好感", (pMain, pTarget) => Vassals.GetOverlord(pMain) == pTarget && Resents(pMain, pTarget) ? ResentOpinion : 0)
             });
-            // 原版的文化、语言、宗教：扣的部分按教化政策变
             SetLoyalty("culture", CultureLoyalty);
             SetLoyalty("language", LanguageLoyalty);
             SetLoyalty("religion", ReligionLoyalty);
@@ -43,7 +38,6 @@ namespace DiplomacyOverhaul
             if (asset != null) asset.calc = Safety.Loyalty(Sys.Vassal, pId + "忠诚", pCalc, asset.calc);
         }
 
-        // 宗主在强制同化，附庸的文化或宗教还和宗主不同
         public static bool Resents(Kingdom pVassal, Kingdom pLord) =>
             Policies.Value(pLord, Policies.Vassals) == Policies.Assimilation && Differs(pVassal, pLord);
 
@@ -60,7 +54,6 @@ namespace DiplomacyOverhaul
                 if (Policies.Value(lord, Policies.Vassals) != Policies.Assimilation) continue;
                 foreach (Kingdom v in Vassals.GetVassals(lord)) Convert(v, lord.culture, lord.religion, null, VassalYearlyShare);
             }
-            // 同文同教：国内各城的居民改用国家的文化、宗教和语言
             foreach (Kingdom k in Clock.Settling())
             {
                 if (!k.isAlive() || !k.isCiv()) continue;
@@ -86,7 +79,7 @@ namespace DiplomacyOverhaul
                 }
                 if (pending.Count == 0) continue;
                 float assimilated = Mathf.Max(MinAssimilatedShare, (float)(total - pending.Count) / total);
-                // 按概率取整：小城和大城的比例一样，不会因为每年至少一人而转得飞快
+                // 期望值的小数部分按概率取整，避免小城因保底 1 人导致同化过快
                 float expected = pending.Count * pShare * Buildings.AssimilationFactor(city) * assimilated;
                 int count = Mathf.FloorToInt(expected);
                 if (Randy.randomChance(expected - count)) count++;
@@ -102,9 +95,6 @@ namespace DiplomacyOverhaul
                 }
             }
         }
-
-        // ---------- 原版忠诚里的文化、语言、宗教 ----------
-        // 照抄原版：和首都一样加忠诚，不一样扣忠诚；扣的部分乘上教化政策的倍数
 
         public static int CultureLoyalty(City pCity) =>
             pCity.hasCulture() ? Foreign(pCity, pCity.kingdom.capital?.culture == pCity.culture, 15, -25) : 0;

@@ -1,7 +1,6 @@
 
 namespace DiplomacyOverhaul.Perf
 {
-    // 开发命令 treasury：查看国库的账本和账簿、打开国库窗口、立即结年账
     static class TreasuryDev
     {
         public static void Run(string[] a)
@@ -52,7 +51,6 @@ namespace DiplomacyOverhaul.Perf
             foreach (Ledger.Entry e in Ledger.Entries(k)) Dev.Log($"    log {e.year} {e.key} {e.name} {e.amount}");
         }
 
-        // 两城以上各国的行政效率：选官制度、领地制度、效率和档位、城数和上限（含加成）、损耗、花费倍数、治理一项、去年上缴和收不上来的
         static void Eff()
         {
             var list = new System.Collections.Generic.List<Kingdom>();
@@ -71,7 +69,6 @@ namespace DiplomacyOverhaul.Perf
             return n;
         }
 
-        // 各国的国库、禁军军饷和欠饷，按城数排；账簿里禁军欠饷、付清的记录（每国最近 20 条）
         static void All()
         {
             var list = new System.Collections.Generic.List<Kingdom>();
