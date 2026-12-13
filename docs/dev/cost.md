@@ -32,8 +32,9 @@
 | `City.getArmyMaxMultiplier`、`City.getLimitOfBuildingsType`、`CityBehCheckFarms.behFindTileForFarm`、`BuildingTower.checkTargets` | `Buildings.cs` | 城市的征兵和建造判定（建造每城 5 秒 × 约 15 项）、城市状态重算、每座箭塔装填；兵额倍数还被屏幕上的城市名牌读 |
 | `ArmyManager.update` | `Guard.cs` | 每帧；`Guard.Tick` 每秒一次，所有军队在同一帧 |
 | `ZoneCalculator.checkFadeAndSelectionColors`、`TileZone.getAllianceOnZone` | `KingdomView.cs`、`AllianceView.cs` | 地图染色时每个区块一次（不管要不要重画） |
-| `ZoneCalculator.redrawZones` | `BorderMap.cs` | 每帧；接手的图层自己画：每 0.1 秒比一遍各块的城，至多每 0.05 秒对一遍各城（含攻城进度）和各方的颜色，交战关系每秒一遍，只重画变了的块 |
+| `ZoneCalculator.redrawZones` | `BorderMap.cs` | 每帧；接手的图层自己画：每 0.1 秒比一遍各块的城，至多每 0.05 秒对一遍各城（含攻城进度）和各方的颜色，交战关系每秒一遍，只重画变了的块。地图国名：国界有重画时每 0.5 秒、否则每 2 秒对一遍网格（约 0.7ms），重排每次至多 4ms |
 | `NameplateText.getStringForNameplate`、`NameplateLibrary.actionAlliance` | `KingdomView.cs`、`AllianceView.cs` | 屏幕上每个名牌 |
+| `NameplateLibrary.actionKingdom` | `BorderMap.Labels.cs` | 每帧；王国图层写着地图国名时跳过原版名牌，只读开关和图层 |
 
 ### 计算回调
 
@@ -96,6 +97,7 @@
 | `Tally(` | 重建集团，每股势力算一次得失和好感；`Decline.Tally` 另算一次治理（遍历全国的城和附庸） | 每个进行中的局势每年一次；界面用时按刷新缓存，不放进按势力的循环 |
 | `Affinity(` | 对集团里每个成员各算一次家族好感 | 循环里要用时先取一次；密谋检查用集团快照里的好感表（`Blocs.SnapshotOf`） |
 | `SnapshotOf(` | 第一次取时重建议会和两两好感（`Clans` 加 `Matrix`），之后每个国家每年一次 | 只给密谋的条件和动机用；执行密谋时按眼下的议会现算 |
+| `LayoutLabels(` | 一方的地图国名：每一片建距离场，试 17 个方向，每个方向二分字号；最大的一方 6～11ms | 只在 `Relayout` 里调，受每次刷新 4ms 的预算约束 |
 | `GetVassals(` | 遍历全部王国，分配一个列表 | 循环里要用时先取一次 |
 | `HasVassals(` | 遍历全部王国 | 同上 |
 | `BlocPower(` | `GetVassals` 加每个附庸的实力 | 同上 |

@@ -33,6 +33,8 @@ namespace DiplomacyOverhaul.Perf
     //   burst <名字> <张数> <间隔秒> [速度]   连拍（写了速度时世界走着拍）到 bin/dev/shots/<名字>_000.png……
     //   pref <原版设置名> [on|off] 查看或改一项原版开关（如 tooltip_units、marks_plots）
     //   record <名字> <秒数> [每秒帧数=30] | record wait   在后台录屏（后面的命令照常执行），缩到宽 1280 的 jpg 存进 bin/dev/shots/<名字>/，用 ffmpeg 合成视频；wait 等录完
+    //   rename <国家> <新名>     给国家改名
+    //   layers                   各排序层上正开着的渲染器（按层、层内序号、名字归类计数），查谁压在谁上面
     //   fav <items|units> <数量>  随机设一些收藏（走玩家切换收藏的同一个方法）
     //   hudspam <每秒条数> <秒>  往左上角事件提示里塞消息，结束时打印同时存活的条目数；不阻塞，可以接着 measure
     //   uitree <窗口 id|res:资源路径> [深度]   打印窗口或预制件的节点层级：名字、是否激活、组件、位置和尺寸、文字
@@ -104,6 +106,7 @@ namespace DiplomacyOverhaul.Perf
     //                           palette 列出当前图层各方的填充、墨线、浅带和原版颜色；sieges 列出正在被攻的城、进攻方、进度和城中心坐标，各场推进线的方向、可信度和战线记忆；
     //                           siege <城名> <秒> [国名] 挑一个邻国（或给定的国家）宣战，在给定秒数内把这座城的攻城进度推到 99%，然后放手（不易手，见 SiegeDev.cs）；
     //                           annex <城名> [国名] 把这座城划给这个国家（不给就是挨着的一个别国）；wars <对数> 让若干对接壤、不属同一宗藩的国家开战（测打仗时的开销）；verify 全图重新判边，和增量维护的结果逐格比；
+    //                           labels 地图国名：各处标注的字号、屏幕上多高、首尾位置，最近一次刷新和最慢一次重排的耗时（并清零）；
     //                           lift on|off 截图时关掉悬停、外交高亮；mouse <国家>|<x> <y>|off 把鼠标所在格钉在这个国家首都（或这一格）；holes 并入的空洞（块数、并给哪座城、位置）；probe <x> <y> <格数> 一行格子的显示归属、边、贴图颜色
     //   mark <文字>              原样写一行，脚本分段用
     //   执行规则（世界默认停着、出错整批中止、取消）见 Batch.cs
@@ -510,6 +513,7 @@ namespace DiplomacyOverhaul.Perf
                     }
                     else if (a[1] == "lift") Borders.BorderMap.NoLift = a[2] == "off";
                     else if (a[1] == "holes") foreach (string line in Borders.BorderMap.DescribeHoles()) Log(line);
+                    else if (a[1] == "labels") foreach (string line in Borders.BorderMap.DescribeLabels()) Log(line);
                     else if (a[1] == "mouse")
                     {
                         // mouse <国家> | mouse <x> <y> | mouse off：把鼠标所在格钉在这个国家首都（或这一格），不管真实鼠标；测悬停
@@ -562,6 +566,31 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 case "uihideall":
                     ScrollWindow.hideAllEvent(false);
+                    break;
+                case "layers":
+                    // layers：各绘制层（排序层的先后、层内序号）上正开着的渲染器，按名字归类计数；看谁压在谁上面
+                    {
+                        foreach (SortingLayer layer in SortingLayer.layers) Log($"  layer {layer.value} {layer.name}");
+                        var groups = new SortedDictionary<string, int>();
+                        foreach (Renderer r in UnityEngine.Object.FindObjectsOfType<Renderer>())
+                        {
+                            if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                            string n = System.Text.RegularExpressions.Regex.Replace(r.gameObject.name, @"[\s\d()]+$", "");
+                            string parent = r.transform.parent != null ? r.transform.parent.name : "-";
+                            string k = $"{SortingLayer.GetLayerValueFromID(r.sortingLayerID),3} {r.sortingLayerName,-12} order={r.sortingOrder,4} {r.GetType().Name,-14} {parent}/{n}";
+                            groups[k] = groups.TryGetValue(k, out int c) ? c + 1 : 1;
+                        }
+                        foreach (var g in groups) Log($"  {g.Key} ×{g.Value}");
+                    }
+                    break;
+                case "rename":
+                    // rename <国家> <新名>：给国家改名（走原版的改名，记入改名历史）
+                    {
+                        Kingdom k = FindKingdom(a[1]);
+                        string old = k.name;
+                        k.setName(a[2]);
+                        Log($"  {old} → {k.name}");
+                    }
                     break;
                 case "uiselect":
                     // uiselect <国家>：和在地图上点选一个王国一样

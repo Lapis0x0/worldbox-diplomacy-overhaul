@@ -74,6 +74,7 @@ namespace DiplomacyOverhaul.Borders
             Tune.Warp.changed = Reset;
             Tune.FrontLine.changed = Tune.ProvinceLine.changed = Tune.SiegeLine.changed = () => _whole = true;
             Tune.FillHoles.changed = () => _holesDirty = true;
+            Tune.LabelTiers.changed = Tune.LabelSplit.changed = () => _labelsChanged = true;
         }
 
         // 读档、新建世界前
@@ -149,6 +150,7 @@ namespace DiplomacyOverhaul.Borders
             if (!_whole && _reshape.Count == 0 && now < _paintAt)
             {
                 if (Animate(now)) _calc.updatePixels();
+                UpdateLabels(now);
                 return true;
             }
             _paintAt = now + PaintInterval;
@@ -178,10 +180,12 @@ namespace DiplomacyOverhaul.Borders
             CaptureOldFaces();
             bool changed = false;
             foreach (int id in _paintDirty) changed |= Paint(id);
+            if (changed) _labelDirty = true;
             if (_flips.Count > 0 || _flipCities.Count > 0) PlanFlips(now, _paintDirty);
             _paintDirty.Clear();
             changed |= Animate(now);
             if (changed) _calc.updatePixels();
+            UpdateLabels(now);
             return true;
         }
 
@@ -207,6 +211,7 @@ namespace DiplomacyOverhaul.Borders
         static void Release(ZoneCalculator pCalc)
         {
             ClearFlips();
+            LabelOverlay.Hide();
             _owned = false;
             _layer = null;
             _option = -1;
@@ -260,6 +265,7 @@ namespace DiplomacyOverhaul.Borders
             Array.Clear(_lift, 0, _lift.Length);
             ClearSieges();
             ClearFlips();
+            ClearLabels();
             _hover = 0;
             _liftAt = 0f;
             _holesDirty = true;

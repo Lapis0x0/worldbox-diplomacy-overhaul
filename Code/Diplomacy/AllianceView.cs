@@ -182,6 +182,8 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Interface)) return true;
             try
             {
+                // 平滑边界在这一图层上写着地图国名：不挂名牌
+                if (Borders.BorderMap.LabelsCover(MetaTypeLibrary.alliance)) return false;
                 foreach (Alliance alliance in World.world.alliances)
                 {
                     Kingdom best = null;
