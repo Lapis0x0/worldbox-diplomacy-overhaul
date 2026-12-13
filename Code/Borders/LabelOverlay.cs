@@ -10,8 +10,19 @@ namespace DiplomacyOverhaul.Borders
         public const int FontSize = 96;
         // 字在屏幕上多高时淡入、淡出：小于 FadeIn 像素看不清；占屏幕高度的 Thin 起越大越淡（大字像水印，不压地图），到 FadeOut 淡没
         const float FadeInFrom = 9f, FadeInTo = 14f, ThinFrom = 0.08f, ThinTo = 0.16f, ThinAlpha = 0.8f, FadeOutFrom = 0.13f, FadeOutTo = 0.2f;
-        // 宗藩、联盟的名字占屏幕高度到拆分点（设置项，0 为不分级）上下 SplitBand 时淡出，同时各国的名字淡入；范围窄（镜头远近差约 1.2 倍），两层只短暂重叠
-        const float SplitBand = 0.1f;
+        // 远近分级：宗藩、联盟的主体名字占屏幕高度超过拆分点（设置项，0 为不分级）的 1 + SplitGap 倍时分开，低于 1 − SplitGap 倍时合回，
+        // 两档之间留回差，镜头停在拆分点附近微调不来回切。切换按真实时间用 SwapSeconds 秒交叉淡入淡出，不随镜头远近停在半途
+        const float SplitGap = 0.06f, SwapSeconds = 0.3f;
+
+        // 一方的分级状态：一方的主体名字和它里面各国的名字共用
+        public sealed class Tier
+        {
+            public float Em;        // 一方主体名字的字号（格）；排不下名字时为 0，一直分开
+            public bool Split;      // 眼下是否分开
+            public float Mix;       // 0 显示一方的名字，1 显示各国的名字，朝 Split 走
+            public bool Known;      // 第一次见到时直接定在目标状态，不播过渡
+            public int Frame;       // 这一帧推进过了（一方有几片名字时只推进一次）
+        }
         // 晕边：往八个方向各挪字号的 HaloWidth 叠一层反差色
         const float HaloWidth = 0.035f;
         static readonly Vector2[] Halo =
@@ -33,8 +44,9 @@ namespace DiplomacyOverhaul.Borders
             public float Em, Mid;   // 字号（格）、整段字形上下沿的中点（以字号为 1）
             public int Meta;        // 取颜色的一方
             public Color32 Color;
-            public bool Split;      // 一方里不止一个国家：拉近到 SplitOut 淡出，让给各国
-            public Label Parent;    // 一方里各国的名字：所属一方的主体名字，它淡出时这个淡入
+            public bool Split;      // 一方里不止一个国家时这一方的名字：分开后淡出，让给各国
+            public bool Child;      // 一方里各国的名字：分开后淡入
+            public Tier Tier;       // 所属一方的分级状态
             public int VStart, VMain, VEnd; // 网格里的顶点范围：晕边、本字
         }
 
@@ -120,7 +132,8 @@ namespace DiplomacyOverhaul.Borders
             float opacity = Mathf.Clamp01(source.color.a / 0.78f);
             Ensure(source);
             bool geometry = pChanged || _rebuilt || _vertices.Count == 0;
-            if (!geometry && Mathf.Approximately(scale, _lastScale) && Mathf.Approximately(opacity, _lastOpacity))
+            bool swapping = UpdateTiers(pLabels, scale);
+            if (!geometry && !swapping && Mathf.Approximately(scale, _lastScale) && Mathf.Approximately(opacity, _lastOpacity))
             {
                 if (_visible > 0 && !_renderer.enabled) _renderer.enabled = true;
                 return;
@@ -133,6 +146,39 @@ namespace DiplomacyOverhaul.Borders
             double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if (ms > RebuildMaxMs) RebuildMaxMs = ms;
             Rebuilds++;
+        }
+
+        // 各方的分级状态：按主体名字在屏幕上多大定分开还是合回，过渡按真实时间推进；返回有没有正在过渡的
+        static bool UpdateTiers(List<Label> pLabels, float scale)
+        {
+            bool tiers = Tune.LabelSplit.Value > 0f;
+            float split = Tune.LabelSplit.Share, step = Time.unscaledDeltaTime / SwapSeconds, height = Screen.height;
+            bool moving = false;
+            foreach (Label label in pLabels)
+            {
+                Tier tier = label.Tier;
+                // 一方的几片名字（飞地）和各国的名字共用一个状态，每帧只推进一次
+                if (tier == null || tier.Frame == Time.frameCount) continue;
+                tier.Frame = Time.frameCount;
+                bool target = !tiers || tier.Em <= 0f;
+                if (!target)
+                {
+                    float share = tier.Em * scale / height;
+                    target = tier.Split ? share > split * (1f - SplitGap) : share >= split * (1f + SplitGap);
+                }
+                tier.Split = target;
+                float goal = target ? 1f : 0f;
+                if (!tier.Known)
+                {
+                    tier.Known = true;
+                    tier.Mix = goal;
+                    continue;
+                }
+                if (tier.Mix == goal) continue;
+                tier.Mix = Mathf.MoveTowards(tier.Mix, goal, step);
+                moving = true;
+            }
+            return moving;
         }
 
         // 开发命令 borders labels 读：重写网格（或顶点色）的次数、最慢一次的耗时
@@ -192,7 +238,6 @@ namespace DiplomacyOverhaul.Borders
             float height = Screen.height;
             // 拆分点为 0：不分级，各国的名字一直按自己的大小显示
             bool tiers = Tune.LabelSplit.Value > 0f;
-            float split = Tune.LabelSplit.Share, splitFrom = split * (1f - SplitBand), splitTo = split * (1f + SplitBand);
             _visible = 0;
             foreach (Label label in pLabels)
             {
@@ -200,8 +245,8 @@ namespace DiplomacyOverhaul.Borders
                 if (label.Split && !tiers) continue;
                 float px = label.Em * scale, share = px / height;
                 float fade = Step(FadeInFrom, FadeInTo, px) * Mathf.Lerp(1f, ThinAlpha, Mathf.InverseLerp(ThinFrom, ThinTo, share))
-                    * (1f - (label.Split ? Step(splitFrom, splitTo, share) : Step(FadeOutFrom, FadeOutTo, share))) * opacity;
-                if (label.Parent != null && tiers) fade *= Step(splitFrom, splitTo, label.Parent.Em * scale / height);
+                    * (label.Split ? 1f - Swap(label.Tier) : 1f - Step(FadeOutFrom, FadeOutTo, share)) * opacity;
+                if (label.Child && tiers) fade *= Swap(label.Tier);
                 if (fade <= 0.01f) continue;
                 _visible++;
                 Color32 color = label.Color;
@@ -250,6 +295,8 @@ namespace DiplomacyOverhaul.Borders
                 _triangles.Add(index + 2);
             }
         }
+
+        static float Swap(Tier pTier) => pTier == null ? 1f : Mathf.SmoothStep(0f, 1f, pTier.Mix);
 
         static float Step(float pFrom, float pTo, float pValue) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(pFrom, pTo, pValue));
 

@@ -31,6 +31,7 @@ namespace DiplomacyOverhaul.Borders
             public string Name;
             public bool Split, LastSplit;   // 这一方里不止一个国家：拉近后分开标
             public LabelEnt Parent;         // 分开标的国家所属的一方
+            public readonly LabelOverlay.Tier Tier = new LabelOverlay.Tier();   // 这一方的远近分级状态（重排后保留）
             public readonly List<int> Cells = new List<int>();
             public readonly List<LabelOverlay.Label> Labels = new List<LabelOverlay.Label>();
         }
@@ -215,23 +216,26 @@ namespace DiplomacyOverhaul.Borders
             {
                 _labels.Clear();
                 foreach (LabelEnt e in _labelEnts.Values)
+                {
+                    // 分级看这一方最大那片的名字
+                    e.Tier.Em = e.Labels.Count > 0 ? e.Labels[0].Em : 0f;
                     foreach (LabelOverlay.Label label in e.Labels)
                     {
                         label.Split = e.Split;
-                        label.Parent = null;
-                        _labels.Add(label);
-                    }
-                // 各国的名字跟着所属一方的主体名字淡入
-                foreach (LabelEnt e in _nationEnts.Values)
-                {
-                    LabelOverlay.Label main = e.Parent != null && e.Parent.Labels.Count > 0 ? e.Parent.Labels[0] : null;
-                    foreach (LabelOverlay.Label label in e.Labels)
-                    {
-                        label.Split = false;
-                        label.Parent = main;
+                        label.Child = false;
+                        label.Tier = e.Split ? e.Tier : null;
                         _labels.Add(label);
                     }
                 }
+                // 各国的名字跟着所属一方的分级状态淡入
+                foreach (LabelEnt e in _nationEnts.Values)
+                    foreach (LabelOverlay.Label label in e.Labels)
+                    {
+                        label.Split = false;
+                        label.Child = true;
+                        label.Tier = e.Parent?.Tier;
+                        _labels.Add(label);
+                    }
             }
             // 颜色跟着这一方的墨线（换色、拉近只画边时会变）
             foreach (LabelOverlay.Label label in _labels)
