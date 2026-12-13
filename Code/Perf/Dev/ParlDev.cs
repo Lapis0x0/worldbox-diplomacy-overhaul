@@ -56,6 +56,8 @@ namespace DiplomacyOverhaul.Perf
                     }
                     break;
                 case "leave": LeaveBloc(a); break;
+                case "place": Place(a); break;
+                case "join": JoinBloc(a); break;
                 default: List(a); break;
             }
         }
@@ -300,6 +302,32 @@ namespace DiplomacyOverhaul.Perf
             ParliamentClan x = Pick(Parliament.Clans(k), a[3]);
             if (x?.voice == null) { Dev.Log("  ! clan not found"); return; }
             Dev.Log($"  {Blocs.LeaveBloc(x.voice)} raw={Blocs.Raw(k)}");
+        }
+
+        // 按坐标图像素（0–130，左上为原点）改写神意，使氏族落在指定位置；不结算集团归属
+        static void Place(string[] a)
+        {
+            Kingdom k = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
+            if (k == null || a.Length < 6) { Dev.Log("! 用法：parl place <国家> <氏族名> <图 x> <图 y>"); return; }
+            List<ParliamentClan> clans = Parliament.Clans(k);
+            ParliamentClan x = Pick(clans, a[3]);
+            if (x?.branch == null) { Dev.Log("  ! clan not found"); return; }
+            float sx = (65f - float.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture)) / 56f, sy = (65f - float.Parse(a[5], System.Globalization.CultureInfo.InvariantCulture)) / 56f;
+            Parliament.SetGod(x, Parliament.Breakdown(k, clans, x), sx, sy);
+            Dev.Log($"  {x.clan.name} -> ({sx:0.00},{sy:0.00})");
+        }
+
+        // 将氏族并入另一氏族所在的集团
+        static void JoinBloc(string[] a)
+        {
+            Kingdom k = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
+            if (k == null || a.Length < 5) { Dev.Log("! 用法：parl join <国家> <氏族名> <集团成员氏族名>"); return; }
+            List<ParliamentClan> clans = Parliament.Clans(k);
+            ParliamentClan x = Pick(clans, a[3]), member = Pick(clans, a[4]);
+            Bloc bloc = member == null ? null : Blocs.Find(Blocs.Of(k, clans), member);
+            if (x == null || bloc == null) { Dev.Log("  ! clan or bloc not found"); return; }
+            Blocs.GodJoin(k, bloc, x);
+            Dev.Log($"  {x.clan.name} -> {Blocs.Name(bloc)}");
         }
 
         static void OpenElection(string[] a)

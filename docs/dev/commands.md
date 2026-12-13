@@ -38,6 +38,9 @@
 | `opt <字段名\|all> <on\|off>` | 切换性能优化项（`Opt` 的字段） |
 | `debugopt <选项> <on\|off>` | 切换原版调试菜单选项（`DebugOption` 的名称） |
 | `pref <原版设置名> [on\|off]` | 查看或修改原版开关（如 `tooltip_units`、`marks_plots`） |
+| `world new [尺寸]`、`world wipe`、`world civs <种族,...> <群数> <人数> [间距]`、`world stat` | 生成新地图；清空现有文明；在大陆上分散投放种族；文明概况 |
+| `world rename`、`world palette`、`world color <国家> <色号>` | 用原版生成器重起全部名字（截图用英文存档）；列出国家色板；为国家换色（国名中的空格写作 `_`） |
+| `lang [语言 id]` | 查看或切换游戏语言（如 `en`、`cz`），与原版语言按钮相同，会写入玩家设置 |
 | `settings [页 id]` | 打开模组设置窗口（如 `settings vd_page_cycle`） |
 | `tune <id> <值>` | 修改设置面板中的数值或开关（如 `tune vd_t_prime_at 80`） |
 | `setting <分组> <开关> <true\|false>` | 修改模组设置（如 `setting vd_group_perf vd_perf_enabled false`） |
@@ -123,6 +126,8 @@
 | `parl found <国家> <氏族> <氏族>` | 两家直接结成集团（已有集团时将后者并入前者的集团） |
 | `parl court <国家> <氏族> <目标>` | 立即拉拢一次（送礼、记恩情，达到阈值即加入） |
 | `parl leave <国家> <氏族>` | 立即脱离集团 |
+| `parl place <国家> <氏族> <图 x> <图 y>` | 改写神意，使氏族落在坐标图指定像素（0–130，左上为原点）；不结算集团归属 |
+| `parl join <国家> <氏族> <集团成员>` | 直接并入该成员所在集团 |
 
 ## 局势（`sit`）
 

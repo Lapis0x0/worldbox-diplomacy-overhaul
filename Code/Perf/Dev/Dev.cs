@@ -29,6 +29,8 @@ namespace DiplomacyOverhaul.Perf
     //   shot <名字>                           截图至 bin/dev/shots/<名字>.png
     //   burst <名字> <张数> <间隔秒> [速度]   连续截图至 bin/dev/shots/<名字>_000.png
     //   pref <原版设置名> [on|off]            查询或修改原版布尔配置
+    //   lang [语言 id]                        查询或切换游戏语言
+    //   world new [尺寸] | wipe | civs <种族,...> <群数> <人数> [间距] | stat | rename | palette | color <国家> <色号>   造世界、重起英文名、换国家颜色
     //   record <名字> <秒数> [fps=30] | wait  后台录屏并保存为 jpg 序列；wait 等待录制结束
     //   rename <国家> <新名>                  修改国家名称
     //   layers                                按排序层与层内顺序统计活跃渲染器
@@ -318,6 +320,10 @@ namespace DiplomacyOverhaul.Perf
                 case "pref":
                     if (a.Length > 2) PlayerConfig.setOptionBool(a[1], a[2] == "on");
                     Log($"  {a[1]} = {PlayerConfig.optionBoolEnabled(a[1])}");
+                    break;
+                case "lang":
+                    if (a.Length > 1) LocalizedTextManager.instance.setLanguage(a[1]);
+                    Log("  language = " + LocalizedTextManager.instance.language);
                     break;
                 case "record":
                     if (a[1] == "wait") Batch.Wait(() => RecordDev.Done);
@@ -621,6 +627,7 @@ namespace DiplomacyOverhaul.Perf
                 case "treasury": TreasuryDev.Run(a); break;
                 case "works": WorksDev.Run(a); break;
                 case "bench": BenchDev.Run(a); break;
+                case "world": WorldDev.Run(a); break;
                 case "check": CheckDev.Run(); break;
                 case "year": Log("@year " + Date.getCurrentYear()); break;
                 case "sprites":
@@ -826,6 +833,10 @@ namespace DiplomacyOverhaul.Perf
 
         [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.getMouseTilePosCachedFrame))]
         static void Cached(ref WorldTile __result) { if (Tile != null) __result = Tile; }
+
+        // 原版按这里的结果放大鼠标下国家的城市与军旗标记
+        [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.getMouseTilePos))]
+        static void Live(ref WorldTile __result) { if (Tile != null) __result = Tile; }
 
         [HarmonyPostfix, HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.isOverUI))]
         static void OverUI(ref bool __result) { if (Tile != null) __result = false; }
