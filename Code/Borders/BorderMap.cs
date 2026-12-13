@@ -248,6 +248,7 @@ namespace DiplomacyOverhaul.Borders
             _edgeDirty.Clear();
             _paintDirty.Clear();
             ResetMetas();
+            ClearLabels();
             _whole = true;
             _scanAt = _paintAt = 0f;
             // 先全部标成要重算：Scan 比对之前各块都还没有城
@@ -263,7 +264,7 @@ namespace DiplomacyOverhaul.Borders
             Array.Clear(_lift, 0, _lift.Length);
             ClearSieges();
             ClearFlips();
-            ClearLabels();
+            KeepLabels();
             _hover = 0;
             _liftAt = 0f;
             _holesDirty = true;

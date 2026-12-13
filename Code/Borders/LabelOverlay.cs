@@ -8,18 +8,19 @@ namespace DiplomacyOverhaul.Borders
     internal static class LabelOverlay
     {
         public const int FontSize = 96;
-        // 字在屏幕上多高时淡入、淡出：小于 FadeIn 像素看不清；占屏幕高度的 Thin 起越大越淡（大字像水印，不压地图），到 FadeOut 淡没
-        const float FadeInFrom = 9f, FadeInTo = 14f, ThinFrom = 0.08f, ThinTo = 0.16f, ThinAlpha = 0.8f, FadeOutFrom = 0.13f, FadeOutTo = 0.2f;
+        // 字在屏幕上多高时的浓淡：小于 FadeIn 像素看不清，淡入；占屏幕高度的 Thin 起越大越淡（大字像水印，不压地图），最淡 ThinAlpha。
+        // 名字不因为大而消失：太大时要么换成下面一级的名字（远近分级），要么已是最底层、一直在
+        const float FadeInFrom = 9f, FadeInTo = 14f, ThinFrom = 0.08f, ThinTo = 0.3f, ThinAlpha = 0.5f;
         // 远近分级：宗藩、联盟的主体名字占屏幕高度超过拆分点（设置项，0 为不分级）的 1 + SplitGap 倍时分开，低于 1 − SplitGap 倍时合回，
         // 两档之间留回差，镜头停在拆分点附近微调不来回切。切换按真实时间用 SwapSeconds 秒交叉淡入淡出，不随镜头远近停在半途
         const float SplitGap = 0.06f, SwapSeconds = 0.3f;
 
-        // 一方的分级状态：一方的主体名字和它里面各国的名字共用
+        // 远看的名字的分开状态：它自己和下面一级的名字共用
         public sealed class Tier
         {
-            public float Em;        // 一方主体名字的字号（格）；排不下名字时为 0，一直分开
+            public float Em;        // 远看的名字（最大那片）的字号（格）；排不下名字时为 0，一直分开
             public bool Split;      // 眼下是否分开
-            public float Mix;       // 0 显示一方的名字，1 显示各国的名字，朝 Split 走
+            public float Mix;       // 0 显示远看的名字，1 显示下面一级的名字，朝 Split 走
             public bool Known;      // 第一次见到时直接定在目标状态，不播过渡
             public int Frame;       // 这一帧推进过了（一方有几片名字时只推进一次）
         }
@@ -42,11 +43,10 @@ namespace DiplomacyOverhaul.Borders
         {
             public Glyph[] Glyphs;
             public float Em, Mid;   // 字号（格）、整段字形上下沿的中点（以字号为 1）
-            public int Meta;        // 取颜色的一方
+            public int Tile, Tile2; // 取颜色的格子：弧线中点、第一个字（中点落在湖上时用）；按格子取，换图层后照样能用
             public Color32 Color;
-            public bool Split;      // 一方里不止一个国家时这一方的名字：分开后淡出，让给各国
-            public bool Child;      // 一方里各国的名字：分开后淡入
-            public Tier Tier;       // 所属一方的分级状态
+            public Tier Own;        // 下面还有一级的远看的名字：自己的分开状态，分开后淡出
+            public Tier Up;         // 下面一级的名字：所属远看的名字的分开状态，分开后淡入
             public int VStart, VMain, VEnd; // 网格里的顶点范围：晕边、本字
         }
 
@@ -156,7 +156,7 @@ namespace DiplomacyOverhaul.Borders
             bool moving = false;
             foreach (Label label in pLabels)
             {
-                Tier tier = label.Tier;
+                Tier tier = label.Own ?? label.Up;
                 // 一方的几片名字（飞地）和各国的名字共用一个状态，每帧只推进一次
                 if (tier == null || tier.Frame == Time.frameCount) continue;
                 tier.Frame = Time.frameCount;
@@ -242,11 +242,13 @@ namespace DiplomacyOverhaul.Borders
             foreach (Label label in pLabels)
             {
                 // 不分级时：不画合用的名字
-                if (label.Split && !tiers) continue;
+                if (label.Own != null && !tiers) continue;
                 float px = label.Em * scale, share = px / height;
                 float fade = Step(FadeInFrom, FadeInTo, px) * Mathf.Lerp(1f, ThinAlpha, Mathf.InverseLerp(ThinFrom, ThinTo, share))
-                    * (label.Split ? 1f - Swap(label.Tier) : 1f - Step(FadeOutFrom, FadeOutTo, share)) * opacity;
-                if (label.Child && tiers) fade *= Swap(label.Tier);
+                    * opacity;
+                // 远近分级：远看的名字分开后淡出，下面一级的名字分开后淡入；不分级时下面一级一直在
+                if (label.Own != null) fade *= 1f - Swap(label.Own);
+                if (label.Up != null && tiers) fade *= Swap(label.Up);
                 if (fade <= 0.01f) continue;
                 _visible++;
                 Color32 color = label.Color;

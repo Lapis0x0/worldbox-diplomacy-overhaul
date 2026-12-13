@@ -5,9 +5,10 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul.Borders
 {
-    // 地图国名：王国、联盟图层上，每个国家（联盟、宗藩）的名字沿国土的走向写在地图上，取代原版都城上的名牌。
-    // 按显示的归属（含攻城推进、并入的空洞）在 4×4 格的网格上找每一方的主体，拟合一条贴着国土中轴的弧线，字号取放得下的最大值。
-    // 两级：远看一方一个名字（行省并进宗主，联盟成员并进联盟）；拉近到这个名字太大时，它淡出、里面各国的名字淡入
+    // 地图国名：王国、联盟图层上，各方的名字沿国土的走向写在地图上，取代原版都城上的名牌。分三件事：
+    //   层级（Owners）：每一格远看标在谁名下、拉近标在谁名下，图层的规则只写在这里
+    //   排布（LayoutLabels）：每个名字独立排，按显示的归属在 4×4 格的网格上找它的主体，拟合贴着国土中轴的弧线，字号取放得下的最大值
+    //   显示（LabelOverlay）：远看的名字下面还有别的名字时，拉近到拆分点换成下面的；最底层的名字一直在，越大越淡
     internal static partial class BorderMap
     {
         const int LabelCell = 4;
@@ -18,10 +19,11 @@ namespace DiplomacyOverhaul.Borders
         const float LabelTrack = 0.08f, LabelSpread = 0.8f, LabelTrackMax = 1.2f;
         // 弧线的弓高至多是弦长的 LabelBend；字的走向偏离水平越多越扣分
         const float LabelBend = 0.12f, LabelTilt = 0.3f, LabelMaxTilt = 75f;
-        // 飞地：至少有主体的 LabelPart、且不少于 LabelMinPart 格（网格）才单独标；一方至多标这么多处
+        // 飞地：至少有主体的 LabelPart、且不少于 LabelMinPart 格（网格）才单独标；一处名字至多标这么多片
         const float LabelPart = 0.4f;
         const int LabelMinPart = 8, LabelMaxParts = 3;
 
+        // 一个名字：标的是谁、它的版图（网格单元）、排好的字
         sealed class LabelEnt
         {
             public object Key;
@@ -29,21 +31,24 @@ namespace DiplomacyOverhaul.Borders
             public float LaidAt;
             public ulong Hash, LastHash;
             public string Name;
-            public bool Split, LastSplit;   // 这一方里不止一个国家：拉近后分开标
-            public LabelEnt Parent;         // 分开标的国家所属的一方
-            public readonly LabelOverlay.Tier Tier = new LabelOverlay.Tier();   // 这一方的远近分级状态（重排后保留）
+            public bool HasInner, LastHasInner;   // 远看的名字：下面还有拉近才分开标的名字
+            public LabelEnt Outer;                // 拉近的名字：它所属的远看的名字
+            public readonly LabelOverlay.Tier Tier = new LabelOverlay.Tier();   // 远看的名字的分开状态（重排后保留）
             public readonly List<int> Cells = new List<int>();
             public readonly List<LabelOverlay.Label> Labels = new List<LabelOverlay.Label>();
         }
 
-        // 一方（远看）、一方里的各国（拉近）
-        static readonly Dictionary<object, LabelEnt> _labelEnts = new Dictionary<object, LabelEnt>(), _nationEnts = new Dictionary<object, LabelEnt>();
+        // 远看、拉近两级的名字；各图层各存一份，来回切换时直接拿这个图层上次排好的
+        static Dictionary<object, LabelEnt> _outerNames = new Dictionary<object, LabelEnt>(), _innerNames = new Dictionary<object, LabelEnt>();
+        static readonly Dictionary<string, (Dictionary<object, LabelEnt> outer, Dictionary<object, LabelEnt> inner)> _labelSets =
+            new Dictionary<string, (Dictionary<object, LabelEnt>, Dictionary<object, LabelEnt>)>();
         static readonly List<LabelOverlay.Label> _labels = new List<LabelOverlay.Label>();
         static readonly List<object> _labelGone = new List<object>();
         static readonly List<List<int>> _parts = new List<List<int>>();
         static readonly Stack<int> _labelBfs = new Stack<int>();
-        static int[] _cellMark = Array.Empty<int>(), _cellOwner = Array.Empty<int>(), _cellNationId = Array.Empty<int>();
-        static object[] _cellNation = Array.Empty<object>();
+        // 各网格单元：远看、拉近各归哪个名字（本次刷新的编号，0 无）；拉近标在谁名下
+        static int[] _cellMark = Array.Empty<int>(), _cellOwner = Array.Empty<int>(), _cellInnerId = Array.Empty<int>();
+        static object[] _cellInner = Array.Empty<object>();
         static readonly Vector2Int[] LabelProbes = { new Vector2Int(2, 2), new Vector2Int(1, 1), new Vector2Int(3, 1), new Vector2Int(1, 3), new Vector2Int(3, 3) };
         static int _gw, _gh, _labelTick, _markStamp;
         static float _labelAt, _labelIdleAt;
@@ -64,17 +69,73 @@ namespace DiplomacyOverhaul.Borders
         public static bool LabelsCover(MetaTypeAsset pAsset) =>
             Tune.MapLabels.On && Enabled && Settings.BordersEnabled && Labeled(pAsset) && Handles(pAsset);
 
+        // ---------- 层级 ----------
+
+        // 一格远看、拉近各标在谁名下（两者相同就是这里没有拉近才分开的名字）：
+        //   王国图层：远看是宗主，涂成宗主色的行省并进来；拉近是各国
+        //   联盟图层：远看是联盟，或者没结盟的宗藩、国家；拉近是联盟的各成员，附庸并在宗主里（和原版名牌一样，附庸不单独标）
+        static void Owners(int m, int t, out object pOuter, out object pInner)
+        {
+            Kingdom kingdom = KingdomAt(t);
+            if (_layer.id == "alliance")
+            {
+                Kingdom root = kingdom == null ? null : Vassals.Root(kingdom);
+                // 阵营视图里不结盟的国家按城分色，一方是城：标国家
+                pOuter = _isCity[m] ? root : (object)_metas[m];
+                pInner = (object)root ?? pOuter;
+                return;
+            }
+            pOuter = _outerKey[m];
+            pInner = (object)kingdom ?? pOuter;
+        }
+
+        // 王国图层上一方远看标在谁名下（按这一方算，每次刷新各方算一次）：附庸涂成宗主色（颜色键相同）时并进宗主
+        static object[] _outerKey = new object[1];
+        static int[] _outerKeyTick = new int[1];
+
+        static object OuterKey(int m, int t)
+        {
+            object key = _isCity[m] ? KingdomAt(t) : (object)_metas[m];
+            if (!(key is Kingdom k)) return key;
+            Kingdom root = Vassals.Root(k);
+            if (root != k && root.isAlive() && _metaOf.TryGetValue(root, out int rm) && _key[rm] == _key[m]) return root;
+            return k;
+        }
+
+        // ---------- 缓存 ----------
+
+        // 换图层：排好的名字按图层留着，换回来时只重排这期间版图真变了的，不闪
+        static void KeepLabels()
+        {
+            string id = _layer?.id ?? "";
+            if (!_labelSets.TryGetValue(id, out var set))
+                _labelSets[id] = set = (new Dictionary<object, LabelEnt>(), new Dictionary<object, LabelEnt>());
+            _outerNames = set.outer;
+            _innerNames = set.inner;
+            _labels.Clear();
+            _labelAt = _labelIdleAt = 0f;
+            _labelsChanged = true;
+        }
+
         static void ClearLabels()
         {
-            _labelEnts.Clear();
-            _nationEnts.Clear();
+            foreach (var set in _labelSets.Values)
+            {
+                set.outer.Clear();
+                set.inner.Clear();
+            }
+            _outerNames.Clear();
+            _innerNames.Clear();
             _labels.Clear();
             _labelAt = _labelIdleAt = 0f;
             _labelsChanged = true;
             LabelOverlay.Hide();
         }
 
-        // 每帧（接手着图层时）：每 0.5 秒对一遍各方的版图，变了的重排；然后按镜头远近画
+        // ---------- 刷新 ----------
+
+        // 每帧（接手着图层时）：国界有重画（归属、颜色、攻城推进）时每 0.5 秒对一遍网格，没动静时每 2 秒一遍（改名、换政体），
+        // 版图变了的名字重排；然后按镜头远近画
         static void UpdateLabels(float pNow)
         {
             if (!Tune.MapLabels.On || !LabelLayer)
@@ -82,8 +143,9 @@ namespace DiplomacyOverhaul.Borders
                 LabelOverlay.Hide();
                 return;
             }
-            // 国界有重画（归属、颜色、攻城推进）时每 0.5 秒对一遍；没动静时每 2 秒对一遍（改名、换政体）
-            if (pNow >= _labelAt && (_labelDirty || pNow >= _labelIdleAt))
+            // 原版的当前图层已经换了、国界还按旧图层画的那一帧（附庸配色按当前图层取，这一帧的颜色不作数）：不对网格
+            bool settled = World.world.getCachedMapMetaAsset() == _layer;
+            if (settled && pNow >= _labelAt && (_labelDirty || pNow >= _labelIdleAt))
             {
                 _labelAt = pNow + LabelInterval;
                 _labelIdleAt = pNow + LabelIdle;
@@ -102,28 +164,30 @@ namespace DiplomacyOverhaul.Borders
             _labelTick++;
             _gw = (_w + LabelCell - 1) / LabelCell;
             _gh = (_h + LabelCell - 1) / LabelCell;
-            if (_cellMark.Length != _gw * _gh)
+            int cells = _gw * _gh;
+            if (_cellMark.Length != cells)
             {
-                _cellMark = new int[_gw * _gh];
+                _cellMark = new int[cells];
                 _markStamp = 0;
             }
-            // 每格取中心一格显示归哪一方；各方是城时（阵营视图里不结盟的国家）按城的国家算
-            if (_labelKey.Length < _metas.Count)
+            if (_cellOwner.Length != cells)
             {
-                _labelKey = new object[_metas.Count * 2];
-                _labelKeyTick = new int[_metas.Count * 2];
-            }
-            if (_cellOwner.Length != _gw * _gh)
-            {
-                _cellOwner = new int[_gw * _gh];
-                _cellNationId = new int[_gw * _gh];
-                _cellNation = new object[_gw * _gh];
+                _cellOwner = new int[cells];
+                _cellInnerId = new int[cells];
+                _cellInner = new object[cells];
             }
             else
             {
-                Array.Clear(_cellOwner, 0, _cellOwner.Length);
-                Array.Clear(_cellNationId, 0, _cellNationId.Length);
+                Array.Clear(_cellOwner, 0, cells);
+                Array.Clear(_cellInnerId, 0, cells);
             }
+            if (_outerKey.Length < _metas.Count)
+            {
+                _outerKey = new object[_metas.Count * 2];
+                _outerKeyTick = new int[_metas.Count * 2];
+            }
+
+            // 远看一级：每格取中心那一格显示的归属
             int ids = 0;
             object lastKey = null;
             LabelEnt ent = null;
@@ -142,112 +206,106 @@ namespace DiplomacyOverhaul.Borders
                     m = MetaAt(t);
                 }
                 if (m == 0) continue;
-                if (_labelKeyTick[m] != _labelTick)
+                if (_outerKeyTick[m] != _labelTick)
                 {
-                    _labelKeyTick[m] = _labelTick;
-                    _labelKey[m] = LabelKey(m, t);
+                    _outerKeyTick[m] = _labelTick;
+                    _outerKey[m] = OuterKey(m, t);
                 }
-                object key = _labelKey[m];
-                if (key == null) continue;
-                if (!ReferenceEquals(key, lastKey))
+                Owners(m, t, out object outer, out object inner);
+                if (outer == null) continue;
+                if (!ReferenceEquals(outer, lastKey))
                 {
-                    lastKey = key;
-                    if (!_labelEnts.TryGetValue(key, out ent)) _labelEnts[key] = ent = new LabelEnt { Key = key };
-                    if (ent.Tick != _labelTick)
-                    {
-                        ent.Tick = _labelTick;
-                        ent.Id = ++ids;
-                        ent.Count = 0;
-                        ent.Hash = 14695981039346656037UL;
-                        ent.Split = false;
-                        ent.Cells.Clear();
-                    }
+                    lastKey = outer;
+                    ent = Touch(_outerNames, outer, ref ids);
                 }
                 int cell = cx + cy * _gw;
-                _cellOwner[cell] = ent.Id;
-                ent.Cells.Add(cell);
-                ent.Count++;
-                ent.Hash = (ent.Hash ^ (ulong)cell) * 1099511628211UL;
-                // 这一格实际是哪个国家
-                object nation = (object)KingdomAt(t) ?? key;
-                _cellNation[cell] = nation;
-                if (!ReferenceEquals(nation, key)) ent.Split = true;
+                Add(ent, cell, _cellOwner);
+                _cellInner[cell] = inner;
+                if (!ReferenceEquals(inner, outer)) ent.HasInner = true;
             }
 
-            // 不止一个国家的一方：按国家再分一遍
+            // 拉近一级：下面还有别的名字的，按拉近标在谁名下再分一遍
             ids = 0;
-            foreach (LabelEnt realm in _labelEnts.Values)
+            foreach (LabelEnt outer in _outerNames.Values)
             {
-                if (realm.Tick != _labelTick || !realm.Split) continue;
-                object lastNation = null;
+                if (outer.Tick != _labelTick || !outer.HasInner) continue;
+                object last = null;
                 LabelEnt part = null;
-                foreach (int cell in realm.Cells)
+                foreach (int cell in outer.Cells)
                 {
-                    object nation = _cellNation[cell];
-                    if (!ReferenceEquals(nation, lastNation))
+                    object inner = _cellInner[cell];
+                    if (!ReferenceEquals(inner, last))
                     {
-                        lastNation = nation;
-                        if (!_nationEnts.TryGetValue(nation, out part)) _nationEnts[nation] = part = new LabelEnt { Key = nation };
-                        if (part.Tick != _labelTick)
-                        {
-                            part.Tick = _labelTick;
-                            part.Id = ++ids;
-                            part.Count = 0;
-                            part.Hash = 14695981039346656037UL;
-                            part.Cells.Clear();
-                        }
-                        part.Parent = realm;
+                        last = inner;
+                        part = Touch(_innerNames, inner, ref ids);
+                        part.Outer = outer;
                     }
-                    _cellNationId[cell] = part.Id;
-                    part.Cells.Add(cell);
-                    part.Count++;
-                    part.Hash = (part.Hash ^ (ulong)cell) * 1099511628211UL;
+                    Add(part, cell, _cellInnerId);
                 }
             }
 
             LabelLayouts = 0;
             _layoutUntil = System.Diagnostics.Stopwatch.GetTimestamp() + (long)(LabelBudgetMs / 1000.0 * System.Diagnostics.Stopwatch.Frequency);
-            Relayout(_labelEnts, _cellOwner, pNow);
-            Relayout(_nationEnts, _cellNationId, pNow);
-            foreach (LabelEnt realm in _labelEnts.Values)
+            Relayout(_outerNames, _cellOwner, pNow);
+            Relayout(_innerNames, _cellInnerId, pNow);
+            foreach (LabelEnt outer in _outerNames.Values)
             {
-                if (realm.Split == realm.LastSplit) continue;
-                realm.LastSplit = realm.Split;
+                if (outer.HasInner == outer.LastHasInner) continue;
+                outer.LastHasInner = outer.HasInner;
                 _labelsChanged = true;
             }
             if (_labelsChanged)
             {
                 _labels.Clear();
-                foreach (LabelEnt e in _labelEnts.Values)
+                foreach (LabelEnt e in _outerNames.Values)
                 {
-                    // 分级看这一方最大那片的名字
+                    // 分开看这一方最大那片的名字
                     e.Tier.Em = e.Labels.Count > 0 ? e.Labels[0].Em : 0f;
                     foreach (LabelOverlay.Label label in e.Labels)
                     {
-                        label.Split = e.Split;
-                        label.Child = false;
-                        label.Tier = e.Split ? e.Tier : null;
+                        label.Own = e.HasInner ? e.Tier : null;
+                        label.Up = null;
                         _labels.Add(label);
                     }
                 }
-                // 各国的名字跟着所属一方的分级状态淡入
-                foreach (LabelEnt e in _nationEnts.Values)
+                foreach (LabelEnt e in _innerNames.Values)
                     foreach (LabelOverlay.Label label in e.Labels)
                     {
-                        label.Split = false;
-                        label.Child = true;
-                        label.Tier = e.Parent?.Tier;
+                        label.Own = null;
+                        label.Up = e.Outer?.Tier;
                         _labels.Add(label);
                     }
             }
-            // 颜色跟着这一方的墨线（换色、拉近只画边时会变）
+            // 颜色跟着这一方的底色（换色、拉近只画边时会变）
             foreach (LabelOverlay.Label label in _labels)
             {
-                Color32 color = LabelColor(label.Meta);
+                Color32 color = LabelColor(label);
                 if (Same(color, label.Color)) continue;
                 label.Color = color;
                 _labelsChanged = true;
             }
+        }
+
+        // 取一个名字，本次刷新第一次碰到时清零重数
+        static LabelEnt Touch(Dictionary<object, LabelEnt> pEnts, object pKey, ref int pIds)
+        {
+            if (!pEnts.TryGetValue(pKey, out LabelEnt e)) pEnts[pKey] = e = new LabelEnt { Key = pKey };
+            if (e.Tick == _labelTick) return e;
+            e.Tick = _labelTick;
+            e.Id = ++pIds;
+            e.Count = 0;
+            e.Hash = 14695981039346656037UL;
+            e.HasInner = false;
+            e.Cells.Clear();
+            return e;
+        }
+
+        static void Add(LabelEnt e, int pCell, int[] pOwners)
+        {
+            pOwners[pCell] = e.Id;
+            e.Cells.Add(pCell);
+            e.Count++;
+            e.Hash = (e.Hash ^ (ulong)pCell) * 1099511628211UL;
         }
 
         // 每次刷新重排至多花这么多毫秒
@@ -268,7 +326,7 @@ namespace DiplomacyOverhaul.Borders
                 }
                 string name = LabelName(e.Key);
                 if (name == e.Name && !Drifted(e, pOwners, pNow)) continue;
-                // 一次排不完（换图层、读档后全部重排）：超出预算的留到下一帧接着排
+                // 一次排不完（读档后全部重排）：超出预算的留到下一帧接着排
                 if (System.Diagnostics.Stopwatch.GetTimestamp() > _layoutUntil)
                 {
                     _labelAt = 0f;
@@ -294,21 +352,8 @@ namespace DiplomacyOverhaul.Borders
             if (_labelGone.Count > 0) _labelsChanged = true;
         }
 
-        // 一方标在谁的名下：各方是城时（阵营视图里不结盟的国家）按城的国家；附庸涂成宗主色时（行省）并进宗主
-        static object[] _labelKey = new object[1];
-        static int[] _labelKeyTick = new int[1];
-
-        static object LabelKey(int m, int t)
-        {
-            object key = _isCity[m] ? KingdomAt(t) : (object)_metas[m];
-            if (!(key is Kingdom k)) return key;
-            Kingdom root = Vassals.Root(k);
-            if (root != k && root.isAlive() && _metaOf.TryGetValue(root, out int rm) && _key[rm] == _key[m]) return root;
-            return k;
-        }
-
         // 版图变了要不要重排：攻城推进、边境易手时一点点变，每次都重排字会跳。
-        // 面积变了 LabelRedo 以上、有字压到了别国的地上（湖面、无主地不算），当场重排；小变动攒着，过 LabelStale 秒再排
+        // 面积变了 LabelRedo 以上、有字压到了别人的地上（湖面、无主地不算），当场重排；小变动攒着，过 LabelStale 秒再排
         const float LabelRedo = 0.03f, LabelStale = 10f;
 
         static bool Drifted(LabelEnt e, int[] pOwners, float pNow)
@@ -322,8 +367,8 @@ namespace DiplomacyOverhaul.Borders
                     if (cx < 0 || cy < 0 || cx >= _gw || cy >= _gh) return true;
                     int c = cx + cy * _gw, owner = pOwners[c];
                     if (owner != 0 && owner != e.Id) return true;
-                    // 一方里的国家：压到了别的一方的地上
-                    if (e.Parent != null && _cellOwner[c] != 0 && _cellOwner[c] != e.Parent.Id) return true;
+                    // 拉近的名字：压到了别的一方的地上
+                    if (e.Outer != null && _cellOwner[c] != 0 && _cellOwner[c] != e.Outer.Id) return true;
                 }
             return false;
         }
@@ -335,8 +380,10 @@ namespace DiplomacyOverhaul.Borders
         // 字色：按这一方显示出来的底色（颜色键，含附庸配色）取反差，中等偏暗的底色用浅字，亮的用深字
         const float LabelLightBelow = 105f;
 
-        static Color32 LabelColor(int m)
+        static Color32 LabelColor(LabelOverlay.Label pLabel)
         {
+            int m = MetaAt(pLabel.Tile);
+            if (m == 0) m = MetaAt(pLabel.Tile2);
             if (m <= 0 || m >= _key.Length || _key[m] < 0) return Clear;
             int key = _key[m];
             var tone = new Color32((byte)(key >> 16), (byte)(key >> 8), (byte)key, 255);
@@ -455,9 +502,13 @@ namespace DiplomacyOverhaul.Borders
             float cu = (best.U0 + best.U1) / 2f;
             Vector2 c = Point(best, cu);
             int tx = Mathf.Clamp((int)(c.x * LabelCell), 0, _w - 1), ty = Mathf.Clamp((int)(c.y * LabelCell), 0, _h - 1);
-            int meta = MetaAt(tx + ty * _w);
-            if (meta == 0) meta = MetaAt(Mathf.Clamp((int)glyphs[0].At.x, 0, _w - 1) + Mathf.Clamp((int)glyphs[0].At.y, 0, _h - 1) * _w);
-            return new LabelOverlay.Label { Glyphs = glyphs, Em = h * LabelCell, Mid = (pMinY + pMaxY) / 2f, Meta = meta, Color = LabelColor(meta) };
+            var label = new LabelOverlay.Label
+            {
+                Glyphs = glyphs, Em = h * LabelCell, Mid = (pMinY + pMaxY) / 2f,
+                Tile = tx + ty * _w, Tile2 = Mathf.Clamp((int)glyphs[0].At.x, 0, _w - 1) + Mathf.Clamp((int)glyphs[0].At.y, 0, _h - 1) * _w
+            };
+            label.Color = LabelColor(label);
+            return label;
         }
 
         // 倒角距离（1、√2）：片内的格到最近一格片外的距离，格心到格心
@@ -775,11 +826,11 @@ namespace DiplomacyOverhaul.Borders
             yield return $"  slowest layout {LayoutMaxMs:F2}ms {LayoutMaxName}; mesh rebuilds={LabelOverlay.Rebuilds} max={LabelOverlay.RebuildMaxMs:F2}ms";
             LabelMaxMs = LayoutMaxMs = LabelOverlay.RebuildMaxMs = 0;
             LabelOverlay.Rebuilds = 0;
-            foreach (LabelEnt e in _labelEnts.Values)
+            foreach (LabelEnt e in _outerNames.Values)
             {
                 foreach (string line in Describe(e, "", scale)) yield return line;
-                foreach (LabelEnt part in _nationEnts.Values)
-                    if (part.Parent == e)
+                foreach (LabelEnt part in _innerNames.Values)
+                    if (part.Outer == e)
                         foreach (string line in Describe(part, "  └ ", scale)) yield return line;
             }
         }
@@ -789,7 +840,7 @@ namespace DiplomacyOverhaul.Borders
             foreach (LabelOverlay.Label label in e.Labels)
             {
                 LabelOverlay.Glyph first = label.Glyphs[0], last = label.Glyphs[label.Glyphs.Length - 1];
-                yield return $"  {pPrefix}{e.Name} cells={e.Count} em={label.Em:F1} px={label.Em * pScale:F0}{(e.Split ? " split" : "")} from=({first.At.x:F0},{first.At.y:F0}) to=({last.At.x:F0},{last.At.y:F0}) color={label.Color}";
+                yield return $"  {pPrefix}{e.Name} cells={e.Count} em={label.Em:F1} px={label.Em * pScale:F0}{(e.HasInner ? " +inner" : "")} from=({first.At.x:F0},{first.At.y:F0}) to=({last.At.x:F0},{last.At.y:F0}) color={label.Color}";
             }
         }
     }
