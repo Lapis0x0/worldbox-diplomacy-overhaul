@@ -1,127 +1,121 @@
 # 开销
 
-模组逻辑的开销取决于两件事：被调得多频繁、每次多贵。两者相乘，再看它随国家、城市、氏族、附庸、单位的数量怎么增长。测试档里的国家不大，增长快的写法在测试档里看不出来，到了玩家的大世界才爆发：附庸贡赋的风险曾经在每股势力、每个选项里各算一遍，测试档里最大的帝国（13 个氏族、3 个附庸）起草一次议案要 12 秒。
+模组逻辑的性能开销由「调用频率 × 单次代价」及其随国家、城市、氏族、附庸与单位规模的增长阶数共同决定。中小规模测试档难以暴露高阶复杂度问题，而在大型世界中会迅速退化（例如早期附庸贡赋风险在「势力 × 选项」内重复计算，曾导致 13 氏族、3 附庸帝国单次议案起草耗时 12 秒）。
 
-写代码时按本文的两张表过一遍；`tools/perf-lint.sh` 从这两张表读规则，列出改动里新加的热入口和昂贵调用。
+编写或审查代码时应对照本文两张规则表；`tools/perf-lint.sh` 直接解析下方「新增热入口」与「昂贵调用」表格以检出改动中的性能风险。
 
-## 频率
+## 调用频率分级
 
-### 每帧、每个单位
+### 每帧 / 每单位
 
-几千个单位每帧都可能走到，补丁里只能做常数时间的事：读字段、查一两次 `data`，不遍历任何列表。
+每帧可能覆盖数千单位，补丁内仅允许常数时间操作（字段读取、少量 `data` 查询），严禁遍历任何集合。
 
-| 原版方法 | 补丁 | 说明 |
+| 原版方法 | 补丁位置 | 触发特征 |
 |---|---|---|
-| `BatchActors.b4_checkTaskVerifier`、`b6_0_updateDecision`、`b6_updateAI` | `Guard.cs` | 接管了单位循环，每个单位每帧三次 |
-| `Actor.updateStats` | `Policies.cs`（单位伤害倍数） | 属性变脏的单位都要重算，跑在并行线程上，不能碰 Unity 接口和非线程安全的缓存 |
-| `Actor.isAbleToSkipPriorityLevels` | `Orders.cs` | 每次决策 |
-| 军队、攻城的行为（`BehCheckCityActorArmyGroup`、`BehFindRandomTile`、`BehCityActorCheckAttack`） | `Orders.cs`、`Guard.cs`、`Siege.cs` | 每个执行这一步行为的单位，行为之间有随机等待 |
-| `DiplomacyManager.getRelation` | `Compat.cs` | 原版到处调，每次拼一个字符串作键 |
-| `ProjectileManager.updateProjectiles`、`Projectile.checkHitOnNearbyUnits` | `Isolation.cs`、`Compat.cs` | 每支飞行中的箭每帧 |
-| `BehGenerateLootFromHouse.execute` | `Buildings.cs`（市场） | 每个居民每次回家生钱，几千人口的世界每秒上百次 |
+| `BatchActors.b4_checkTaskVerifier`、`b6_0_updateDecision`、`b6_updateAI` | `Guard.cs` | 接管单位批循环，每单位每帧 3 次 |
+| `Actor.updateStats` | `Policies.cs`（单位伤害倍数） | 属性标脏时并行线程执行，严禁访问 Unity 接口或非线程安全缓存 |
+| `Actor.isAbleToSkipPriorityLevels` | `Orders.cs` | 每次单位决策 |
+| 军队与攻城行为（`BehCheckCityActorArmyGroup`、`BehFindRandomTile`、`BehCityActorCheckAttack`） | `Orders.cs`、`Guard.cs`、`Siege.cs` | 每个执行对应行为的单位 |
+| `DiplomacyManager.getRelation` | `Compat.cs` | 原版高频调用，内部存在字符串键拼接 |
+| `ProjectileManager.updateProjectiles`、`Projectile.checkHitOnNearbyUnits` | `Isolation.cs`、`Compat.cs` | 每支飞行中弹道每帧执行 |
+| `BehGenerateLootFromHouse.execute` | `Buildings.cs`（市场） | 居民归家产金时执行，大世界每秒数百次 |
 
-### 每帧、每座城或每个王国
+### 每帧 / 每城或每王国
 
-| 原版方法 | 补丁 | 说明 |
+| 原版方法 | 补丁位置 | 触发特征 |
 |---|---|---|
-| `City.updateCapture` | `Siege.cs` | 每座城每 0.1 秒 |
-| `City.update`、`War.update` 和各子系统的 `update` | `Isolation.cs` | 每帧每座城、每场战争、每个子系统，只挂 Finalizer |
+| `City.updateCapture` | `Siege.cs` | 每城每 0.1 秒 |
+| `City.update`、`War.update` 及各子系统 `update` | `Isolation.cs` | 每帧每对象/子系统，仅挂 Finalizer |
 | `War.update` | `PeaceTalks.cs` | 每场战争每帧 |
-| 城市 AI（`CityBehCheckAttackZone`、`CityBehCheckArmy`、`CityBehCheckLeader.checkFindLeader`）、`City.isOkToSendArmy` | `Orders.cs`、`Guard.cs`、`Offices.cs` | 每座城的决策节奏 |
-| `KingdomBehCheckKing` | `Regime.cs`、`Succession.cs` | 每个王国的决策节奏 |
-| `City.getArmyMaxMultiplier`、`City.getLimitOfBuildingsType`、`CityBehCheckFarms.behFindTileForFarm`、`BuildingTower.checkTargets` | `Buildings.cs` | 城市的征兵和建造判定（建造每城 5 秒 × 约 15 项）、城市状态重算、每座箭塔装填；兵额倍数还被屏幕上的城市名牌读 |
-| `ArmyManager.update` | `Guard.cs` | 每帧；`Guard.Tick` 每秒一次，所有军队在同一帧 |
-| `ZoneCalculator.checkFadeAndSelectionColors`、`TileZone.getAllianceOnZone` | `KingdomView.cs`、`AllianceView.cs` | 地图染色时每个区块一次（不管要不要重画） |
-| `ZoneCalculator.redrawZones` | `BorderMap.cs` | 每帧；接手的图层自己画：每 0.1 秒比一遍各块的城，至多每 0.05 秒对一遍各城（含攻城进度）和各方的颜色，交战关系每秒一遍，只重画变了的块。地图国名：国界有重画时每 0.5 秒、否则每 2 秒对一遍网格（约 0.7ms），重排每次至多 4ms |
-| `NameplateText.getStringForNameplate`、`NameplateLibrary.actionAlliance` | `KingdomView.cs`、`AllianceView.cs` | 屏幕上每个名牌 |
-| `NameplateLibrary.actionKingdom` | `BorderMap.Labels.cs` | 每帧；王国图层写着地图国名时跳过原版名牌，只读开关和图层 |
+| 城市 AI（`CityBehCheckAttackZone`、`CityBehCheckArmy`、`CityBehCheckLeader.checkFindLeader`）、`City.isOkToSendArmy` | `Orders.cs`、`Guard.cs`、`Offices.cs` | 随城市决策周期 |
+| `KingdomBehCheckKing` | `Regime.cs`、`Succession.cs` | 随王国决策周期 |
+| `City.getArmyMaxMultiplier`、`City.getLimitOfBuildingsType`、`CityBehCheckFarms.behFindTileForFarm`、`BuildingTower.checkTargets` | `Buildings.cs` | 征兵、建造（每城 5s × ~15 项）、状态重算、箭塔装填及城市名牌读取 |
+| `ArmyManager.update` | `Guard.cs` | 每帧；`Guard.Tick` 每秒全军同帧执行 |
+| `ZoneCalculator.checkFadeAndSelectionColors`、`TileZone.getAllianceOnZone` | `KingdomView.cs`、`AllianceView.cs` | 地图染色阶段每区块一次 |
+| `ZoneCalculator.redrawZones` | `BorderMap.cs` | 每帧入口；几何 0.1s、映射/颜色 0.05s、交战 1s 增量更新；国名网格 0.5s/2s（~0.7ms），排布预算 ≤ 4ms |
+| `NameplateText.getStringForNameplate`、`NameplateLibrary.actionAlliance` | `KingdomView.cs`、`AllianceView.cs` | 屏幕内每个名牌每帧 |
+| `NameplateLibrary.actionKingdom` | `BorderMap.Labels.cs` | 每帧；启用地图国名时仅读开关与图层即跳过 |
 
 ### 计算回调
 
-原版自己决定什么时候调，次数往往比看上去多：
-
-- **好感**（`OpinionAsset.calc`）：`getOpinion` 每调用一次，就把这对王国两个方向的全部好感项重算一遍，模组的约 8 项都在里面。原版 AI 挑战争目标、结盟、密谋时成批调用。
-- **忠诚**（`LoyaltyAsset.calc`）：每座城最多每 3 个游戏秒算一次；城市列表、城市提示框、选中城市时强制重算，列表里每一行一次。
-
-回调里只做常数时间的事；要算贵的东西，按年缓存（如 `Parliament.CityModifiers`）。
+由原版按需高频触发，内部须保持常数时间，昂贵计算应按年缓存（如 `Parliament.CityModifiers`）：
+- **好感**（`OpinionAsset.calc`）：每次调用 `getOpinion` 重算双边全部好感项（含模组 ~8 项），AI 挑宣战/结盟/密谋时成批触发。
+- **忠诚**（`LoyaltyAsset.calc`）：常态每城每 3 游戏秒一次，但城市列表、提示框与选中城市会强制逐行重算。
 
 ### 定期结算
 
-`Clock.cs` 的每月结算把所有国家放在同一帧里跑，单个国家几毫秒，乘上国家数就是一次顿卡。年结算按国家错开到 12 个月（见[时间](README.md#时间)），一帧里只有约十二分之一的国家，但一个大国自己的结算仍然在一帧里做完。按国家算的东西要看最大的国家要多久：城市、氏族、附庸最多的那一个。
+`Clock.cs` 的月度结算同帧遍历全部国家，须防累积卡顿；年度结算按国家错峰分摊至 12 个月（见[时间与结算调度](README.md#时间与结算调度)），但单个大国的年结仍在单帧内完成。
 
-**预算**：年结算的每一项，单个国家不超过 4ms。开发时按国家给每一项计时，超了在 `out.log` 里写一行 `@spike clock.<项> <国家> <耗时>`；`tools/perf-check.sh` 在大帝国压力档上报出每一项在最贵的那个国家的耗时（`clock.<项>.worst`），超过 4ms 标出来。新系统加进年结算，先看这一项。每月的结算和以前一样，整项超过一帧（16ms）写 `@spike`。
+**性能预算**：年度结算各项单国耗时须 **≤ 4ms**（超限向 `out.log` 输出 `@spike clock.<项> <国家> <耗时>`，`tools/perf-check.sh` 汇总压力档最慢单国耗时 `clock.<项>.worst`）；月度结算整项耗时须 **≤ 16ms**。
 
-| 节奏 | 内容 |
+| 周期 | 结算模块 |
 |---|---|
-| 每年 | 政体、国运、整合度、同化、国库、军械、营建、议会（到期的国家开会：表决、生效、起草下一期）、局势（进行中的局势推进一次） |
-| 每月 | 支系认定、附庸战争同步、禁军名额、禁军 AI、地方军 AI |
+| 每年 | 政体、王朝周期、整合度、同化、国库、军械、营建、议会（表决与起草）、局势推进 |
+| 每月 | 支系认定、附庸战争同步、禁军名额、禁军调度、地方军调度 |
 
-### 界面
+### 界面刷新
 
-- 王国页签里的窗口（议会、选举、国库）开着时每 0.5 秒刷新一次，算一遍数据指纹，变了才重建那一块
-- 悬停提示每次移入算一次
-- 点按钮时算一次
-
-界面一次几十毫秒能接受，但每 0.5 秒都花几十毫秒就是持续掉帧。
+- 王国页签窗口（议会、选举、国库）开启时每 0.5s 校验数据指纹，仅变动区块重建。
+- 悬停提示于移入时计算一次，按钮操作于点击时计算一次。单次数十毫秒可接受，但 0.5s 轮询须严控耗时。
 
 ## 新增热入口
 
-改动里出现这些写法，说明加了新的入口，先按上面确定它属于哪一档频率。
+改动包含以下模式即引入了新入口，须先按上文确定其频率分级：
 
 | 写法 | 说明 |
 |---|---|
-| `[HarmonyPatch(` | 新补丁：查原版方法被谁调、多频繁 |
-| `calc =` | 好感或忠诚回调 |
-| `Run("` | `Clock.cs` 的定期结算 |
-| `_shell = new KingdomTabWindow(` | 每 0.5 秒刷新的窗口 |
+| `[HarmonyPatch(` | 新增补丁：须核查原版方法调用方与调用频率 |
+| `calc =` | 好感或忠诚计算回调 |
+| `Run("` | `Clock.cs` 定期结算任务 |
+| `_shell = new KingdomTabWindow(` | 0.5 秒周期刷新的王国页签窗口 |
 
 ## 昂贵调用
 
-单次贵，或者随世界规模增长。出现在上面任何一档频率里，或者出现在别的循环里，都要算一下乘起来是多少。
+下列调用单次开销较高或随世界规模增长，出现在高频入口或嵌套循环中时必须核算总复杂度：
 
-| 调用 | 代价 | 怎么用 |
+| 调用 | 开销特征 | 使用约束 |
 |---|---|---|
-| `getOpinion(` | 重算这对王国双向的全部好感项，约 0.2ms | 同一轮计算里同一对王国只取一次，不要放进按档位、按选项的循环 |
-| `isOpinionTowardsKingdomGood(` | 内部调 `getOpinion` | 同上 |
-| `Clans(` | 重建整个议会：所有城、所有氏族、每个氏族最多 50 个成员 | 一轮计算里建一次往下传 |
-| `Branches.Settle(` | 遍历全世界的城和氏族，没变化的只比城上的记号（18 国约 0.15ms） | 每月一次；`Clans` 遇到没认过的势力时自己会调 |
-| `Outsider(` | 给议会外的家族算处境和意识形态：遍历本国所有城、这一家最多 50 个成员 | 只在议会名单里找不到发起方时调 |
-| `PickRegent(` | 遍历王室全部成员，再看议会里各家 | 只在王权旁落开局时调 |
-| `Strongman(` | 遍历一个国家的全部单位找杀敌最多的队长 | 只在开局时调，不进每月、每年的推进 |
-| `Vote(` | 议会表决里，掌权家族要把每股地方势力的不满全算一遍；`Regime.Vote` 要重建议会 | 不要按选项重复表决同一个议案 |
-| `UnrestRisk(` | 每股地方势力 × 每项政策 | 只取决于政策和档位，同一轮起草里用 `RiskMemo`；起草期间各股势力的理想位置、各项政策是否适用和现在的档位记在 `DraftMemo`，不重求 |
-| `Discontent(` | 每项政策 × 每档 | — |
-| `Options(` | 带 `Kingdom` 的重载要把每个选项上每股势力的得失算一遍，再建好感矩阵 | 只在起草时用；起草里得失表和好感矩阵各建一次往下传 |
-| `Matrix(` | 议会里两两之间的好感，P² 次，每次查恩怨缓存、两次 `Pow` | 一轮起草建一次往下传 |
-| `Draft(` | 每股势力 × 每个选项 × 表决：氏族数的三次方 | 只在开议会时 |
-| `Tally(` | 重建集团，每股势力算一次得失和好感；`Decline.Tally` 另算一次治理（遍历全国的城和附庸） | 每个进行中的局势每年一次；界面用时按刷新缓存，不放进按势力的循环 |
-| `Affinity(` | 对集团里每个成员各算一次家族好感 | 循环里要用时先取一次；密谋检查用集团快照里的好感表（`Blocs.SnapshotOf`） |
-| `SnapshotOf(` | 第一次取时重建议会和两两好感（`Clans` 加 `Matrix`），之后每个国家每年一次 | 只给密谋的条件和动机用；执行密谋时按眼下的议会现算 |
-| `LayoutLabels(` | 一方的地图国名：每一片建距离场，试 17 个方向，每个方向二分字号；最大的一方 6～11ms | 只在 `Relayout` 里调，受每次刷新 4ms 的预算约束 |
-| `GetVassals(` | 遍历全部王国，分配一个列表 | 循环里要用时先取一次 |
-| `HasVassals(` | 遍历全部王国 | 同上 |
-| `BlocPower(` | `GetVassals` 加每个附庸的实力 | 同上 |
-| `BlocCities(` | `GetVassals` 加每个附庸的城数 | 同上 |
-| `IsEmpire(` | 内部调 `BlocCities` | 同上 |
-| `Camp.Power(` | 遍历全部王国 | 要每个阵营的数时用 `Camp.Warriors()` 一次算全 |
-| `Camp.Population(` | 遍历全部王国 | 同上 |
-| `Camp.Warriors(` | 遍历全部王国 | 同上 |
-| `.units)` | 遍历一个王国、城市或家族的全部单位 | 不要放进按城、按军队的循环 |
+| `getOpinion(` | 重算两国双向全部好感项（~0.2ms） | 同轮计算对同对国家仅取一次，禁入档位/选项循环 |
+| `isOpinionTowardsKingdomGood(` | 内部调用 `getOpinion` | 同上 |
+| `Clans(` | 重建全议会（全城、全氏族、每族至多 50 人） | 同轮计算仅建一次并向下传递 |
+| `Branches.Settle(` | 遍历全图城市与氏族（无变动仅比对标记，18 国 ~0.15ms） | 仅每月执行；`Clans` 遇未认定势力时自动补调 |
+| `Outsider(` | 计算议会外氏族处境与意识形态（遍历本国全城及至多 50 族人） | 仅在议会列表未命中发起方时调用 |
+| `PickRegent(` | 遍历王室全员及议会各方 | 仅在王权旁落开局时调用 |
+| `Strongman(` | 遍历一国全部单位寻找战功最高队长 | 仅开局调用，禁入月度/年度推进 |
+| `Vote(` | 掌权氏族须重算全部地方势力不满；`Regime.Vote` 重建议会 | 禁止按选项重复表决同一议案 |
+| `UnrestRisk(` | 地方势力数 × 政策数 | 同轮起草通过 `RiskMemo` 与 `DraftMemo` 缓存 |
+| `Discontent(` | 政策数 × 档位数 | 避免在高频路径重复求值 |
+| `Options(` | 带 `Kingdom` 重载重算全部选项得失并构建好感矩阵 | 仅限起草阶段，得失表与矩阵单次构建复用 |
+| `Matrix(` | 议会两两好感矩阵（$P^2$ 次查缓存与幂衰减） | 单轮起草仅构建一次并传递 |
+| `Draft(` | 势力数 × 选项数 × 表决（立方阶复杂度） | 仅限议会会期调用 |
+| `Tally(` | 重建集团并逐势力算得失与好感；`Decline.Tally` 另算全国治理 | 进行中局势每年一次；界面按刷新缓存，禁入势力循环 |
+| `Affinity(` | 遍历集团全部成员计算氏族好感 | 循环外预取；密谋判定复用年度快照 `Blocs.SnapshotOf` |
+| `SnapshotOf(` | 首次调用构建 `Clans` + `Matrix`，随后每国每年缓存 | 仅用于密谋条件与动机；正式执行实时重算 |
+| `LayoutLabels(` | 单方地图国名排布（距离场 + 17 方向 + 二分字号，最大单方 6–11ms） | 仅在 `Relayout` 中调用并受 4ms 预算约束 |
+| `GetVassals(` | 遍历全图王国并分配列表 | 循环外预取 |
+| `HasVassals(` | 遍历全图王国 | 同上 |
+| `BlocPower(` | `GetVassals` 加各附庸实力 | 同上 |
+| `BlocCities(` | `GetVassals` 加各附庸城数 | 同上 |
+| `IsEmpire(` | 内部调用 `BlocCities` | 同上 |
+| `Camp.Power(` | 遍历全图王国 | 需全阵营数据时改用 `Camp.Warriors()` 一次汇总 |
+| `Camp.Population(` | 遍历全图王国 | 同上 |
+| `Camp.Warriors(` | 遍历全图王国 | 同上 |
+| `.units)` | 遍历王国、城市或氏族全部单位 | 禁入按城或按军队循环 |
 | `getUnits()` | 同上 | 同上 |
-| `World.world.units` | 遍历全世界的单位 | 一轮最多一次 |
-| `World.world.kingdoms` | 遍历全部王国 | 不要放进按王国的循环（王国数的平方） |
-| `Sectors(` | 每年第一次调用时遍历这个国家全部区块和相邻区块，之后查缓存 | 只在禁军和平部署里用；要每月重算时先想清楚，全世界加起来约为地图区块数 × 8 |
-| `World.world.armies` | 遍历全部军队 | 不要放进按城的循环，先按城建索引（见 `GuardAI.Pressure`） |
-| `World.world.cities` | 遍历全部城市 | 同上 |
-| `recalculateNeighbourCities(` | 原版重算一座城的邻城 | 不要在广度搜索里每个节点调 |
-| `Mainland(` | 从首都广度搜索全部本土城市 | 一轮算一次往下传 |
-| `distanceBetweenKingdom(` | 原版按两国城市两两比较 | 先用便宜的条件筛掉候选 |
-| `setStatsDirty(` | 单位下一帧重算全部属性 | 对全国单位调用会造成一次属性重算高峰，只在数值真的变了时调 |
-| `Extra(` | 王朝衰落另加的应得天命：重建议会和集团，每股势力取一次对王室的好感 | 衰落期的国家每年一次 |
-| `TopGeneral(` | 遍历一个国家的全部单位 | 只在掷中夺权、局势开局和落幕时用 |
-| `NearestDefender(` | 遍历守方全国单位 | 只给队长用 |
-| `NearestIntruder(` | 遍历所有交战国的全部单位 | — |
-| `LM.AddToCurrentLocale(` | 拼字符串、改语言表 | 不放在每帧的路径上 |
-| `StrongestNeighbor(` | 遍历本国每座城的邻城 | 一轮算一次往下传 |
-| `Reserve(` | 内部调 `StrongestNeighbor` | 同上 |
-| `NeedGap(`、`FrontShare(` | 遍历这股势力的城，读营建每年存的缓存 | 议会理想位置里用，每股势力每项政策一次；不要放进按城的循环 |
+| `World.world.units` | 遍历全图全部单位 | 单轮至多一次 |
+| `World.world.kingdoms` | 遍历全图全部王国 | 禁入按王国循环（防平方阶） |
+| `Sectors(` | 年度首次遍历全国及邻接区块，随后查缓存 | 仅用于禁军和平部署（全图约 区块数 × 8） |
+| `World.world.armies` | 遍历全图全部军队 | 禁入按城循环，先按城建索引（见 `GuardAI.Pressure`） |
+| `World.world.cities` | 遍历全图全部城市 | 同上 |
+| `recalculateNeighbourCities(` | 原版重算单城邻城 | 禁止在广度搜索节点内调用 |
+| `Mainland(` | 自首都广度搜索全部本土城市 | 单轮计算一次并传递 |
+| `distanceBetweenKingdom(` | 原版两国城市两两测距 | 先以廉价条件过滤候选 |
+| `setStatsDirty(` | 标记单位次帧重算全部属性 | 全军调用会引发峰值，仅在数值实质变动时触发 |
+| `Extra(` | 王朝衰落附加应得天命：重建议会与集团并查王室好感 | 衰落期国家每年一次 |
+| `TopGeneral(` | 遍历一国全部单位 | 仅用于夺权判定、局势开局与落幕 |
+| `NearestDefender(` | 遍历守方全国单位 | 仅限队长调用 |
+| `NearestIntruder(` | 遍历全部交战国单位 | 仅限驻扎迎敌逻辑 |
+| `LM.AddToCurrentLocale(` | 字符串拼接并写入本地化表 | 禁入每帧路径 |
+| `StrongestNeighbor(` | 遍历本国各城邻城 | 单轮计算一次并传递 |
+| `Reserve(` | 内部调用 `StrongestNeighbor` | 同上 |
+| `NeedGap(`、`FrontShare(` | 遍历势力各城读取营建年度缓存 | 议会理想位置每势力每政策一次，禁入按城循环 |
