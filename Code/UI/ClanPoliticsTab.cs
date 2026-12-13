@@ -21,7 +21,7 @@ namespace DiplomacyOverhaul
         const float SideX = Map + 10f, SideW = Inner - SideX - 6f, RowH = 8f;
         // 集团底色外扩半径；落点进入此范围即视为进入集团
         const float HullPad = 6f;
-        const float PairDist = 8f, GrabDist = 10f;
+        const float PairDist = 8f, GrabDist = 10f, PickDist = 6f;
         const float BlocAlpha = 0.3f, BlocLit = 0.55f, EdgeAlpha = 0.8f;
         const float ButtonW = 36f;
 
@@ -634,6 +634,30 @@ namespace DiplomacyOverhaul
             Live(_target, false);
         }
 
+        // 点击其他势力即把氏族窗口切换为该氏族，沿用原版上一个/下一个的切换方式，页签保持不变
+        internal static void Pick(Vector2 pMap)
+        {
+            if (_kingdom == null || _clans == null) return;
+            ParliamentClan best = null;
+            float dist = PickDist;
+            foreach (ParliamentClan pc in _clans)
+            {
+                if (pc.clan == _self.clan || !ParliamentClan.Live(pc.clan)) continue;
+                float d = Vector2.Distance(ToMap(pc.x, pc.y), pMap);
+                if (d <= dist)
+                {
+                    dist = d;
+                    best = pc;
+                }
+            }
+            if (best == null) return;
+            SelectedMetas.selected_clan = best.clan;
+            _key = null;
+            WindowHistory.popHistory();
+            ScrollWindow.showWindow(ClanWindowId);
+            MetaSwitchManager.refresh();
+        }
+
         internal static void Cancel()
         {
             Dragging = false;
@@ -643,7 +667,7 @@ namespace DiplomacyOverhaul
 
     public class ClanCompassDrag : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
-        bool _grab, _moved;
+        bool _grab, _moved, _passed;
         Vector2 _offset;
         ScrollRect _scroll;
 
@@ -672,12 +696,18 @@ namespace DiplomacyOverhaul
         public void OnPointerDown(PointerEventData pEvent)
         {
             _moved = false;
+            _passed = false;
             Guard(() => _grab = ClanPoliticsTab.Grab(Local(pEvent), out _offset), "政治页签拖动");
         }
 
         public void OnPointerUp(PointerEventData pEvent)
         {
-            if (!_grab || _moved) return;
+            if (!_grab)
+            {
+                if (!_passed) Guard(() => ClanPoliticsTab.Pick(Local(pEvent)), "政治页签切换氏族");
+                return;
+            }
+            if (_moved) return;
             _grab = false;
             Guard(ClanPoliticsTab.Cancel, "政治页签拖动");
         }
@@ -692,6 +722,7 @@ namespace DiplomacyOverhaul
         public void OnBeginDrag(PointerEventData pEvent)
         {
             if (_grab) return;
+            _passed = true;
             if (_scroll == null) return;
             pEvent.pointerDrag = _scroll.gameObject;
             _scroll.OnBeginDrag(pEvent);

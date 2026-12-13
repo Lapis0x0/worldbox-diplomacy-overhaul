@@ -37,7 +37,7 @@ namespace DiplomacyOverhaul.Perf
     //   uitree <窗口 id|res:路径> [深度]      输出窗口或预制件节点层级
     //   uihit <窗口 id> <节点路径>            在节点中心执行射线检测并列出命中对象
     //   uiclick <窗口 id> <路径或名称>        向节点发送点击事件并输出活跃窗口
-    //   uipress <窗口 id> <节点名>            在节点中心模拟完整射线按下/抬起/点击
+    //   uipress <窗口 id> <节点名> [x y]      在节点中心（或节点内坐标）模拟完整射线按下/抬起/点击
     //   uidrag <窗口 id> <节点名> x1 y1 x2 y2  在节点内从 (x1,y1) 拖到 (x2,y2)（左上为原点、y 向下）
     //   uitype <窗口 id> <节点名> <文字>      向输入框写入文本并触发 onEndEdit
     //   uihover <窗口 id> <节点路径>          向节点发送 pointerEnter 事件
@@ -377,7 +377,8 @@ namespace DiplomacyOverhaul.Perf
                         Canvas canvas = pressed.GetComponentInParent<Canvas>()?.rootCanvas;
                         Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
                         var rt = (RectTransform)pressed;
-                        Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
+                        Vector3 at = a.Length > 4 ? new Vector3(rt.rect.xMin + F(a[3]), rt.rect.yMax - F(a[4])) : (Vector3)rt.rect.center;
+                        Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(at));
                         var ped = new UnityEngine.EventSystems.PointerEventData(es) { position = screen, button = UnityEngine.EventSystems.PointerEventData.InputButton.Left, clickCount = 1 };
                         var hits = new List<UnityEngine.EventSystems.RaycastResult>();
                         es.RaycastAll(ped, hits);
@@ -389,10 +390,12 @@ namespace DiplomacyOverhaul.Perf
                             GameObject down = UnityEngine.EventSystems.ExecuteEvents.ExecuteHierarchy(top, ped, UnityEngine.EventSystems.ExecuteEvents.pointerDownHandler)
                                 ?? UnityEngine.EventSystems.ExecuteEvents.GetEventHandler<UnityEngine.EventSystems.IPointerClickHandler>(top);
                             ped.pointerPress = down;
+                            // 抬起可能重建界面并销毁节点，名称须先取
+                            string downName = down != null ? down.name : "null";
                             UnityEngine.EventSystems.ExecuteEvents.Execute(down, ped, UnityEngine.EventSystems.ExecuteEvents.pointerUpHandler);
                             UnityEngine.EventSystems.ExecuteEvents.Execute(down, ped, UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
-                            Log($"  handler={down?.name ?? "null"} selected={es.currentSelectedGameObject?.name ?? "null"}");
-                            if (down != null && down.GetComponent<UnityEngine.UI.InputField>() is UnityEngine.UI.InputField pf)
+                            Log($"  handler={downName} selected={(es.currentSelectedGameObject != null ? es.currentSelectedGameObject.name : "null")}");
+                            if (down != null && down && down.GetComponent<UnityEngine.UI.InputField>() is UnityEngine.UI.InputField pf)
                                 Log($"  input focused={pf.isFocused} text={pf.text}");
                         }
                     }
