@@ -10,6 +10,8 @@ In Diplomacy Overhaul, great powers grant lands to royal relatives and press the
 
 You can watch these changes unfold on their own, or command armies and use powers to intervene.
 
+<img src="docs/images/map.png" alt="Realm names on the world map" width="720">
+
 - Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294
 - Requires: [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader)
 - Player guide: [all chapters](#player-guide)
@@ -29,13 +31,15 @@ Every kingdom has its own parliament. Families win seats from the cities they ho
 
 Governments change with the times, too. Monarchies and republics each have their own ways of succession and election, and changes of dynasty often play out as **situations** fought over in parliament for years: an empty throne after the royal line dies out, a minister seizing power under a weak new monarch, talk of a crown in a republic at its prime, or generals pressing the court in chaotic times or over unpaid wages. The families take sides by stance and interest, and together decide how it ends.
 
-<img src="docs/images/election.png" alt="Elections & Offices window" width="720">
+<img src="docs/images/situation.png" alt="Situations window" width="720">
 
 ## The Rise and Fall of Dynasties
 
 Even mighty kingdoms can't escape the cycle of rise and decline.
 
 A great power holds the **Mandate of Heaven**, which rises and falls with the mood of its cities, the deeds of its ruler, the loyalty of its vassals and the course of its wars, and directly affects how well its armies fight. While its rule is secure, the kingdom reaches its prime; as problems pile up, unrest spreads, vassals drift away, and the dynasty slides step by step into decline.
+
+<img src="docs/images/decline.png" alt="Dynastic Decline" width="720">
 
 When the capital falls or the Mandate runs out, a Great Rebellion may sweep the realm: families with long-held grudges rise up, cities that have lost all loyalty revolt on their own, and vassals break away. Even if the rebellion is put down, years of accumulated ills don't vanish overnight.
 
@@ -47,15 +51,19 @@ Military power rests on finances. Taxes from across the realm flow into the trea
 
 War costs money. Once the treasury runs dry and pay falls behind, armies fight worse; the longer it drags on, the more the troops lose heart, and the Guard may even mutiny.
 
-<img src="docs/images/treasury.png" alt="Treasury page" width="720">
+<img src="docs/images/treasury.png" alt="Treasury page" width="480">
 
 ## Step In Yourself
 
-Besides watching the world run on its own, you can box-select armies and right-click to order them to attack, garrison or camp in the field, with boats arranged automatically for crossings by sea. The mod also adds a set of powers to reshape vassal ties, steer a dynasty's rise and fall, or command armies and redraw territory.
+Besides watching the world run on its own, you can box-select armies and right-click to order them to attack, garrison or camp in the field, with boats arranged automatically for crossings by sea. The mod also adds a set of powers to reshape vassal ties, steer a dynasty's rise and fall, or command armies and redraw territory. In a clan's **Politics** tab, you can also drag it to a new stance or into another bloc.
+
+<img src="docs/images/clan-politics.png" alt="Clan Politics tab" width="360">
 
 ## Settings and Compatibility
 
 Everything is in the **Diplomacy Overhaul** tab at the bottom of the screen. Each module can be turned on or off separately, and values can be tuned in the settings.
+
+<img src="docs/images/settings.png" alt="Settings panel" width="720">
 
 - **Existing saves**: the mod's data is stored in vanilla saves, so it works with existing worlds.
 - **Mobile**: works on mobile platforms that NeoModLoader runs on.
