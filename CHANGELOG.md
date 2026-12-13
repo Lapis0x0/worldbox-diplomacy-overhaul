@@ -2,6 +2,22 @@
 
 每个版本的中文、英文说明。GitHub Release 和创意工坊的更新说明都从这里取。
 
+## 0.16.0
+
+### 中文
+
+1. 为平滑边界引入类 hoi4 的大地图国名展示
+2. 新增氏族政治页签，支持拖动调整氏族立场与集团归属
+3. 优化可视化战线的算法实现，修复战场热点推进方向混乱、攻城中途推进线跳变的问题，提高激烈交战场景下的地图性能表现
+4. 修复集团立场名误读其他国家的政体，导致悬停提示报错、联盟图层出错的问题
+
+### English
+
+1. Introduced HOI4-style country names on the world map for smooth borders
+2. Added a Politics tab to the clan window for dragging a clan's stance and bloc membership
+3. Optimized the visual frontline algorithm, fixing erratic advance directions at battle hotspots and jumping push lines mid-siege, and improved map performance in heavy fighting
+4. Fixed bloc stance names reading another kingdom's regime, which caused tooltip errors and broke the alliance layer
+
 ## 0.15.1
 
 ### 中文
