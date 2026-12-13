@@ -55,11 +55,14 @@ namespace DiplomacyOverhaul.Borders
         public static string LayoutMaxName;
         public static int LabelLayouts;
 
-        static bool LabelLayer => _layer != null && (_layer.id == "kingdom" || _layer.id == "alliance");
+        static bool LabelLayer => Labeled(_layer);
 
-        // 原版都城名牌在这一图层上是否让给地图国名
+        static bool Labeled(MetaTypeAsset pAsset) => pAsset != null && (pAsset.id == "kingdom" || pAsset.id == "alliance");
+
+        // 原版都城名牌在这一图层上是否让给地图国名。按「平滑边界会接手这个图层」判断，不等它真的接手：
+        // 原版同一帧里先画国界、再处理按键换图层、最后更新名牌，换图层那一帧平滑边界还没接手新图层，等它会让原版名牌闪一帧
         public static bool LabelsCover(MetaTypeAsset pAsset) =>
-            Tune.MapLabels.On && Owns(pAsset) && LabelLayer;
+            Tune.MapLabels.On && Enabled && Settings.BordersEnabled && Labeled(pAsset) && Handles(pAsset);
 
         static void ClearLabels()
         {
