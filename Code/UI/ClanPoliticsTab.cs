@@ -24,6 +24,8 @@ namespace DiplomacyOverhaul
         const float PairDist = 8f, GrabDist = 10f, PickDist = 6f;
         const float BlocAlpha = 0.3f, BlocLit = 0.55f, EdgeAlpha = 0.8f;
         const float ButtonW = 36f;
+        // 明细数值列宽，标签超出时截断
+        const float ValueW = 20f;
 
         static readonly Color GodColor = Hex("#ffd27a");
         static readonly Color Plus = Hex("#9fe07a"), Minus = Hex("#ff8a6a");
@@ -309,16 +311,6 @@ namespace DiplomacyOverhaul
             Text(pMap, LM.Get("vd_parliament_local"), 0f, Map - 6f, Map, 8f, 5, Muted, TextAnchor.MiddleCenter);
             Text(pMap, LM.Get("vd_parliament_radical"), 0f, Center + 1f, 30f, 8f, 5, Muted, TextAnchor.MiddleLeft);
             Text(pMap, LM.Get("vd_parliament_conservative"), Map - 30f, Center + 1f, 30f, 8f, 5, Muted, TextAnchor.MiddleRight);
-            Corner(pMap, Faction.Reformist, 4f, 4f, TextAnchor.MiddleLeft);
-            Corner(pMap, Faction.Royalist, Map - 44f, 4f, TextAnchor.MiddleRight);
-            Corner(pMap, Faction.Republican, 4f, Map - 12f, TextAnchor.MiddleLeft);
-            Corner(pMap, Faction.Aristocrats, Map - 44f, Map - 12f, TextAnchor.MiddleRight);
-        }
-
-        static void Corner(RectTransform pMap, Faction pFaction, float pX, float pY, TextAnchor pAlign)
-        {
-            Color c = ParliamentWindow.FactionColor(pFaction);
-            Text(pMap, LM.Get(ParliamentWindow.FactionKey(pFaction, _kingdom)), pX, pY, 40f, 8f, 5, new Color(c.r, c.g, c.b, 0.6f), pAlign);
         }
 
         static BlocShape Shape(RectTransform pParent, Color pColor, float pAlpha)
@@ -566,7 +558,7 @@ namespace DiplomacyOverhaul
         static float Row(float pY, string pName, float pValue, Color pLabel)
         {
             if (Mathf.Abs(pValue) < 0.005f) return pY;
-            Text(_side, pName, 0f, pY, SideW, RowH, 6, pLabel, TextAnchor.MiddleLeft);
+            Text(_side, Fit(pName, 6, SideW - ValueW), 0f, pY, SideW - ValueW, RowH, 6, pLabel, TextAnchor.MiddleLeft);
             string v = (pValue > 0f ? "+" : "−") + Mathf.Abs(pValue).ToString("0.00");
             Text(_side, v, 0f, pY, SideW, RowH, 6, pValue > 0f ? Plus : Minus, TextAnchor.MiddleRight);
             return pY + RowH;

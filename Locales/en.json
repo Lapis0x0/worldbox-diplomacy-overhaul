@@ -1121,7 +1121,7 @@
   "vd_stance_voice": "Chief",
   "vd_stance_members": "Members",
   "vd_stance_style": "House style",
-  "vd_stance_near": "Distance to capital",
-  "vd_stance_trait": "Political trait",
+  "vd_stance_near": "Distance",
+  "vd_stance_trait": "Trait",
   "vd_stance_god": "Divine will"
 }
