@@ -1,45 +1,41 @@
 # FAQ
 
-**Why has an empire started to decline?**
+### Why is a powerful empire entering Decline?
 
-Every dynasty builds up Decay, and aging speeds up late in its life, so even the best dynasty declines eventually. Losing wars, losing cities, a weak ruler, and falling vassal Integration all speed up the decline. Winning wars pulls the Mandate back up. See [Rise and Fall of Dynasties](cycle.md).
+Every dynasty accumulates **decay** over time, accelerating in later eras so that even well-governed realms eventually face decline. Lost wars, lost cities, weak rulers, low administrative efficiency, and eroding vassal Integration hasten the slide; winning wars raises Mandate and can delay decline or trigger Restoration. See [Dynastic Cycle](cycle.md).
 
-**Why are cities rebelling one after another?**
+### Why are cities revolting across the realm?
 
-In Decline, the lower the Mandate, the more city loyalty is lost, and the cities with the lowest loyalty rebel first. Cities of a clan also become unhappy when parliament passes policies that are far from the clan's stance ("Opposed policies") or moves troops and money to the center ("Curbed privileges"). A city's loyalty breakdown shows the reasons. See [Parliament and Policies](parliament.md#local-discontent).
+Usually from two compounding causes: during dynastic Decline, falling Mandate steadily drags down nationwide city loyalty, pushing the least loyal cities to revolt first; simultaneously, parliamentary policies that clash with provincial clans (*Opposed policies*) or centralize taxes and troops too aggressively (*Curbed privileges*) generate severe local discontent. Check a city's loyalty breakdown for exact causes; see [Policies and Regimes](policies.md#local-dissent).
 
-**Why did a vassal become independent?**
+### Why did a vassal suddenly declare a war of independence?
 
-A vassal starts an Independence Plot when its opinion of the overlord is low and the overlord cannot hold it down. An overlord in Decline, a vassal with deep resentment, an overlord fighting elsewhere, and a Vassal Tribute set too high all contribute. Check the vassal's opinion breakdown and its Integration trait. See [Vassals](vassals.md#independence).
+When a vassal's opinion of its overlord drops and the overlord can no longer deter it—or enters Decline or Collapse—the vassal ruler initiates an *Independence Plot*. Overlord decline, *Resentful* status, distraction in foreign wars, and heavy *Vassal Tribute* all drive independence. See [Overlords and Vassals](vassals.md#opinion-and-independence).
 
-**Why did a kingdom grant a city it had just taken?**
+### Why does a kingdom grant newly conquered cities as vassals?
 
-When a kingdom has more cities than vanilla's governing limit, most newly taken cities are granted as vassals instead of being annexed. Passing Direct Rule in parliament reduces grants. See [Vassals](vassals.md#where-vassals-come-from).
+Once a kingdom reaches its direct city limit, newly conquered cities are usually transferred to an adjacent small vassal or released as a new vassal to prevent overextension. Passing *Direct Rule* in parliament or raising administrative efficiency reduces automatic grants. See [Overlords and Vassals](vassals.md#how-vassals-are-created).
 
-**Why don't my armies attack?**
+### Why are armies holding position instead of attacking?
 
-When the Army policy is not Noble Retinues, local armies mainly defend the border and attack only when their strength is at least that of the enemy city's garrison; campaigns are carried out mainly by the Guard. Cities and kingdoms with unpaid troops also do not recruit. You can order an army to attack directly; see [Commanding Armies](commands.md).
+Under any Army policy other than *Noble Retinues*, local armies focus on border defense and only sally out when their combined strength matches an adjacent enemy garrison; offensive campaigns fall primarily to the Guard. In addition, realms or cities in arrears halt recruitment. You can override AI behavior anytime with manual orders; see [Guard, Local Armies and Command](military.md#player-command).
 
-**Why are my armies shrinking?**
+### Why is an army steadily shrinking?
 
-Troops may be unpaid. When the treasury or a city stockpile cannot pay, some soldiers are discharged each year, and the rest deal less damage. The kingdom and city windows show unpaid troops. See [Treasury, Pay and Public Works](treasury.md).
+Check for **arrears**. When a treasury or city stockpile cannot cover annual troop pay, soldiers desert each year and remaining troops suffer combat penalties. Arrears are flagged in kingdom and city windows; see [Treasury, Administration and Works](treasury.md#pay-and-arrears).
 
-**Why does a war not end?**
+### Why is a war dragging on without ending?
 
-Peace Talks can begin only after 3 years of war. The side ahead refuses if the war score has not reached what it expects. Warlike kings expect more, but the longer the war and the heavier the losses, the lower the expectation falls. Total War has no peace talks. See [War and Peace Talks](war.md).
+Peace talks open only after 3 years of war. If the leading side has not reached its war score expectation (higher for aggressive rulers), it rejects early offers; as casualties mount and years pass, expectations drop until both sides settle. Total wars do not use peace talks. See [War and Peace Talks](war.md).
 
-**Why can't a large city be taken?**
+### Why did a republic turn into an empire?
 
-In vanilla, as long as one defender remains in the city, siege progress is stuck at 5%. Now the attacking captain goes after the defenders, and when the attackers outnumber the defenders 5 to 1 the city falls outright. See [War and Peace Talks](war.md#sieges).
+A republic of 6 or more cities in its Prime, led by an ambitious consul, can trigger the *Talk of Empire* situation and crown its consul Emperor if the push succeeds in parliament. You can disable *Talk of Empire* on the **Situations** settings page. See [Political Situations](situations.md#talk-of-empire).
 
-**Why did a republic become an empire?**
+### Why did attack orders disappear after reloading a save?
 
-A republic at its Prime may see an ambitious consul crown himself or herself emperor. This can be turned off by turning off "Talk of Empire" on the Situations page of the settings. See [Governments and Rulers](government.md#republic-crowns-an-emperor).
+Attack orders are not stored in save files and revert to AI control on reload. **Garrison** and **Camp** orders persist across saves.
 
-**Why did my attack order disappear after loading a save?**
+### Are existing saves compatible?
 
-Attack orders are not saved. After loading, armies return to their previous behavior. Garrison and camp orders are saved.
-
-**Do old saves work?**
-
-Yes. Saves made before installing the mod can be loaded as they are, and missing data is filled in automatically in game: the government is decided by culture, large kingdoms count as Prime, and existing vassals start as Estranged.
+Yes. Saves created before installing the mod load directly; missing data is initialized automatically—governments are rolled by culture, qualifying great powers start in Prime, and existing vassals start at *Estranged*.

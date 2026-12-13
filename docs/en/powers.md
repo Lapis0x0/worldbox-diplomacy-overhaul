@@ -1,51 +1,74 @@
-# Powers and Settings
+# Powers, Plots and Settings
 
-All the powers are in the "Diplomacy Overhaul" tab at the bottom, in four groups from left to right: Settings, Vassals, War, and City Management. For powers that take two clicks, an arrow is drawn on the map after the first click, and clicking the first target again cancels the power.
+All mod powers and settings reside in the **Diplomacy Overhaul** tab on the bottom toolbar, organized from left to right into **Settings**, **Vassals**, **War**, and **Territory**. Two-step powers draw an arrow from the first selected target; clicking the first target again cancels the selection.
 
-## Vassals
+## Vassal Powers
 
-| Power | How to use | Effect |
+| Power | Usage | Effect |
 |---|---|---|
-| Make Vassal | Click the overlord, then the vassal | The second becomes a vassal of the first |
-| Incite Independence | Click a vassal | It immediately starts a war of independence against its overlord |
-| Great Rebellion | Click a kingdom | A Great Rebellion breaks out at once |
-| Mandate of Heaven | Click a large kingdom | Advances the dynastic cycle one phase; using it again in Decline starts a Great Rebellion |
-| Release as Vassal | Click a non-capital city | It becomes a kingdom and a vassal of its former kingdom |
+| Make Vassal | Click overlord, then target kingdom | Makes the target a vassal of the overlord |
+| Incite Independence | Click a vassal | Launches an immediate war of independence against its overlord |
+| Great Rebellion | Click a kingdom | Triggers an immediate Great Rebellion |
+| Mandate | Click a great power | Advances the Dynastic Cycle one phase (advancing from Decline triggers a Great Rebellion) |
+| Release as Vassal | Click a non-capital city | Releases the city as a vassal of its former realm |
 
-For the rules, see [Vassals](vassals.md) and [Rise and Fall of Dynasties](cycle.md).
+See [Overlords and Vassals](vassals.md) and [Dynastic Cycle](cycle.md) for detailed rules.
 
-## War
+## War Powers
 
-| Power | How to use | Effect |
+| Power | Usage | Effect |
 |---|---|---|
-| Command Army | Click an army, then the target | A foreign city is attacked, a friendly city is garrisoned, open ground becomes a camp, and clicking the post cancels the order |
-| Kingdom Offensive | Click the kingdom sending troops, then the target city | All its armies attack a foreign city, or all go to garrison a friendly city |
-| Hand Back Command | Click a kingdom | All its armies that follow the player's orders are handed back to the AI |
+| Command Army | Click an army, then a target | Attack foreign city, garrison friendly city, camp on open ground, or click current post to clear |
+| Kingdom Offensive | Click a kingdom, then a target city | Orders every army of the realm to attack a foreign city or garrison a friendly city |
+| Release Command | Click a kingdom | Clears manual player orders on all its armies (holding the power highlights active destinations on the map) |
 
-Without holding a power, armies can also be box-selected and given orders with the right mouse button; see [Commanding Armies](commands.md).
+For quick box-select commands without switching powers, see [Guard, Local Armies and Command](military.md#player-command).
 
-## City Management
+## Territory Powers
 
-| Power | How to use | Effect |
+| Power | Usage | Effect |
 |---|---|---|
-| Transfer City | Click a city, then the receiving kingdom | The city goes to the receiver; a capital cannot be transferred |
-| Annex Kingdom | Click the annexing kingdom, then the kingdom to be annexed | All cities and vassals of the annexed kingdom go to the annexer; if the annexer is itself a vassal, those vassals are freed |
+| Transfer City | Click a city, then receiving kingdom | Transfers any non-capital city to the receiving kingdom |
+| Annex Kingdom | Click annexer, then target kingdom | Absorbs all cities and vassals of the target (if the annexer is itself a vassal, the target's vassals go free) |
 
-## Settings
+## Mod Plots and Motives
 
-Open them with the settings button at the far left of the tab. The left column has four sections: Diplomacy, Domestic, Military & Economy, and Display & Performance. Each page is one system: the main switch and its sub-switches at the top, and adjustable values below; click a group title to expand it. Switches take effect immediately; values can be changed with the buttons on either side or typed in. Changed values turn gold, and "Reset" restores that row; the buttons at the bottom reset the page or everything.
+The mod adds diplomatic and political plots governed by a **motive** system: prerequisites determine eligibility, while motive determines urgency based on circumstances and ruler traits. Ruler plot costs are paid from the treasury; plots forced via the vanilla Plot Editor bypass motive checks.
 
-| Page | Can be turned off | Adjustable values |
-|---|---|---|
-| Vassals | Grants and submission, plus granting rebel cities, granting conquests, royal appanage, demanding tribute, vassal independence, and provinces | Province threshold, vassal city cap, conquest grant chance, tribute power ratio, minimum chance a vassal joins a war |
-| Peace Talks | Peace talks (when off, the vanilla peace negotiation returns), plus the cede-vassals and submission treaties | Minimum war length, war score needed for each treaty, reparations rate |
-| Parliament & Policies | Parliament and policies (when off, policies have no effect and tribute follows the vanilla traits), plus parliaments proposing bills, policy affecting loyalty, assimilation, and blocs | Session interval, vote needed to change the government, tax and vassal tribute rates, share of troops drafted into the Guard |
-| Dynastic Cycle | Dynastic cycle, plus Mandate affecting damage and the three parts of a Great Rebellion: clans rising, cities rising, vassals revolting | Cities needed to enter the cycle, Mandate thresholds for Prime, Decline and the Great Rebellion, Mandate from winning or losing wars and losing the capital |
-| Government | Government follows power, new republics, republic on extinction, coups in chaos, inheriting the throne | Consul's term, yearly coup chance |
-| Situations | Mutiny crisis, power behind the throne, talk of empire, vacant throne, factional strife | How long each situation runs |
-| Army | Military overhaul (when off, armies behave as in vanilla and the army command powers are removed), plus armory, box select orders, and sea transport | Guard company size, retreat threshold, overwhelming siege ratio, weapon damage bonus by material |
-| Treasury & Works | Building effects, public works, unpaid troops | Soldier pay, king's share, treasury reserve, market, temple and barracks effects, works limits |
-| Display | Government and titles (realm names show their government, past rulers show titles), policy notices, smooth borders (with siege fronts, war fronts, province borders and flips on capture; small unclaimed pockets of mountain or lakeshore inside a realm are drawn as part of it; when off, the square borders return), map labels (when off, the capital banners return) | Border curvature (0 for square borders), label split point (0 keeps provinces and members always labeled separately) |
-| Performance | Optimize base game (does not change outcomes; about 20% more frames on large maps), plus throttled redraws and the event feed limit | — |
+Additionally, city-lord rebellion plots abort automatically if the city stabilizes before completion (preventing transient ruler-death loyalty dips from causing unnecessary revolts; player-forced plots are unaffected).
 
-All switches are on by default, and the default values are the ones given throughout this guide.
+| Plot | Initiator | Primary Motive | Favored Traits |
+|---|---|---|---|
+| Independence Plot | Vassal ruler | Low opinion of overlord; overlord tied up in other wars | Aggressive, Ambitious |
+| Demand Tribute | Strong ruler | Large strength advantage over a neighbor | Aggressive, Diplomatic, Ambitious |
+| Peace Talks | Belligerent ruler | Leader meets war score goal; loser suffers mounting losses or war fatigue | Diplomatic (loser) |
+| Royal Appanage | Monarch | Direct cities exceed the city limit | Stewardship |
+| Direct Rule | Overlord with provinces | Direct cities below the city limit | Stewardship |
+| Win Over | Clan head | Target close to bloc threshold; clan lacks allies | Diplomatic, Ambitious |
+| Merge Blocs | Bloc leader | Facing a larger shared rival bloc | Diplomatic, Ambitious |
+| Leave Bloc | Non-leader clan head | Growing dissatisfaction with the bloc | Hotheaded, Ambitious |
+
+- Content rulers rarely initiate plots; ambitious rulers favor independence and tribute demands.
+- Parliament policies adjust motives: *Feudalism* encourages *Royal Appanage*, *Direct Rule* encourages annexing provinces, and *Seek Autonomy* encourages *Independence Plots*.
+- *Peace Talks* replaces vanilla's peace negotiation plot.
+
+Full conditions and outcomes are covered in [Overlords and Vassals](vassals.md), [War and Peace Talks](war.md), and [Parliament and Blocs](parliament.md).
+
+## Settings Panel
+
+Opened via the leftmost button in the tab. The left sidebar groups pages into **Diplomacy**, **Domestic**, **Military & Economy**, and **Display & Performance**. Each page offers a master toggle and sub-toggles (effective immediately) above collapsible numeric settings (adjustable via buttons or direct input). Modified values highlight in gold and can be reset individually, per page, or globally.
+
+| Section | Page | Toggles | Tunable Values |
+|---|---|---|---|
+| **Diplomacy** | Vassals | Grants & submission master toggle; grant rebel cities, grant conquests, royal appanage, demand tribute, vassal independence, provinces | Province threshold, vassal city cap, conquest grant chance, tribute power ratio, minimum war join chance |
+| | Peace Talks | Peace talks master toggle (restores vanilla peace plot); cede vassals, submit in defeat | Minimum war length, treaty score thresholds, reparations rate |
+| **Domestic** | Parliament & Policies | Master toggle; AI bill drafting, policy loyalty effects, assimilation, parliamentary blocs | Session interval, government change supermajority, tax & tribute rates, Guard draft shares |
+| | Dynastic Cycle | Master toggle; Mandate army damage, clan uprisings, city revolts, vassal revolts | Cycle city threshold, phase Mandate thresholds, war & capital-loss Mandate shifts |
+| | Government | Government follows power, new republics, republic on extinction, Collapse coups, inherit the throne | Consul term length, yearly Collapse coup chance |
+| | Situations | Mutiny Crisis, Power Behind the Throne, Talk of Empire, Vacant Throne, Factional Strife | Base duration of each situation |
+| **Military & Economy** | Army | Army Overhaul master toggle (restores vanilla armies and removes command powers); armory, box-select orders, sea transport | Guard company size, retreat threshold, overwhelming siege ratio, weapon damage bonuses |
+| | Treasury & Works | Building effects, public works, unpaid troop penalties | Soldier pay, king's share, reserve years, market/temple/barracks bonuses, works caps |
+| **Display & Performance** | Display | Government & titles, policy notices, smooth borders (with siege/war fronts, province lines, capture flips, and neutral tile fill), map labels | Border curvature (0 = vanilla squares), label split point (0 = always separate) |
+| | Performance | Optimize base game (~20% higher FPS on large maps, identical outcomes), throttle redraws, event feed limit | — |
+
+All toggles are enabled by default, and default numeric values match those cited throughout this guide.

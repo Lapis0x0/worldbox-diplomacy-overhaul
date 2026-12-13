@@ -1,27 +1,25 @@
-# Treasury, Pay and Public Works
+# Treasury, Administration and Works
 
-The treasury is a kingdom's reserve of gold. In vanilla, money given to a city lord or king only goes in and never comes out, and finished buildings do very little. The mod gives every kingdom a treasury, makes cities pay for their own local troops, gives buildings real effects, and lets the kingdom pay for extra buildings in its cities.
+Every kingdom maintains a dedicated **treasury** that gathers city taxes and vassal tribute to pay for the central Guard, standard armament, public works, plots, and war reparations. Cities rely on their own stockpiles to fund local armies and ordinary construction. **Administrative efficiency** underpins the entire fiscal system, determining how effectively state orders and tax collection reach the provinces.
 
-## How Money Flows
+## Tax Flows
 
-- **Residents to city lord**: As in vanilla, residents give part of their income to the city lord.
-- **City lord to kingdom**: City lords send up a share of their income according to parliament's [Taxation](parliament.md#domestic) policy: Tax Farming 25%, Shared Revenue 50%, Central Collection 75%. When [administrative efficiency](#administrative-efficiency) is low, part of it never arrives. Of what arrives, 20% goes to the monarch personally (the Protector in a military republic) and the rest goes into the treasury; in other republics the consul takes no share and everything goes into the treasury. Half of what the city lord keeps goes into the city stockpile. Every city lord hands in the taxes gathered over the year in the kingdom's yearly accounting month, before pay is issued.
-- **Vassal to overlord**: Part of the vassal treasury's income goes to the overlord according to the overlord's [Vassal Tribute](parliament.md#diplomacy).
+- **Residents to City Lord**: Follows vanilla behavior—residents pay a share of their income to their city lord.
+- **City Lord to Treasury**: City lords remit taxes according to parliament's [Taxation](policies.md#taxation) policy (*Tax Farming* 25%, *Shared Revenue* 50%, *Central Collection* 75%), subject to collection losses when [administrative efficiency](#administrative-efficiency) is low. Of collected taxes, 20% goes to the monarch personally (or the Protector in a Military Republic) and the rest enters the treasury; consuls in ordinary and Merchant Republics take no personal share. Half of what city lords retain enters the city stockpile. Taxes are remitted annually in the kingdom's accounting month, immediately before troop pay.
+- **Vassal to Overlord**: Vassal treasury income is remitted to the overlord according to [Vassal Tribute](policies.md#vassal-tribute).
 
-The treasury holds only gold; wood, stone, and food stay in the city stockpiles. With a kingdom selected, the gold slot in the bottom info bar shows the treasury balance. The line under the leader's wealth in the kingdom window and its tooltip also shows the treasury balance.
+The treasury stores gold only; wood, stone, and food remain in city stockpiles. With a kingdom selected, the gold slot in the bottom info bar displays the treasury balance, mirrored beneath the ruler's personal wealth in the kingdom window and tooltip.
 
 ## Administrative Efficiency
 
-Administrative efficiency measures how well the government's orders reach the provinces. It ranges from 0 to 100; 50 is the vanilla state with no modifiers. It is set by two parliament policies:
+Administrative efficiency measures how effectively central directives reach provincial cities on a 0–100 scale (50 is the neutral baseline). Two domestic policies set its base value, while stage effects during [Factional Strife](situations.md#factional-strife) further modify it:
 
-| Policy | Lowers | Neutral | Raises |
+| Policy | Lowers | Baseline | Raises |
 |---|---|---|---|
-| [Appointments](parliament.md#domestic) | Hereditary Office −5 | Royal Kin First | Meritocracy +5 |
-| [Land Grants](parliament.md#domestic) | Feudalism −5 | Limited Grants | Direct Rule +5 |
+| [Appointments](policies.md#appointments) | Hereditary Office −5 | Royal Kin First | Meritocracy +5 |
+| [Land Grants](policies.md#land-grants) | Feudalism −5 | Limited Grants | Direct Rule +5 |
 
-During [factional strife](parliament.md#factional-strife), the effects it draws also raise or lower administrative efficiency.
-
-| Efficiency | Level |
+| Range | Tier |
 |---|---|
 | 0–19 | Paralyzed |
 | 20–39 | Lax |
@@ -29,64 +27,65 @@ During [factional strife](parliament.md#factional-strife), the effects it draws 
 | 60–79 | Orderly |
 | 80–100 | Efficient |
 
-- **Below 50**: Part of the taxes city lords send up is lost, about a fifth at 40 and up to 90% at 0. Arms and public works paid for by the treasury cost more, up to ×1.6 at 0.
-- **Above 50**: The city limit rises by one for every 8 points, up to +6, so the kingdom can rule more cities directly, grants fewer appanages and conquered cities, and takes provinces back more often. Arms and public works paid for by the treasury cost less, down to ×0.8 at 100.
-- **Mandate**: Efficiency counts toward the dynastic cycle's governance, so efficient dynasties age more slowly.
+- **Below 50**: Causes tax collection losses (roughly 20% lost at 40 efficiency, up to 90% at 0) and inflates treasury costs for armament and public works (up to 1.6× at 0).
+- **Above 50**: Raises the direct city limit by 1 per 8 points (up to +6), reducing involuntary land grants and encouraging direct rule; reduces armament and public works costs (down to 0.8× at 100).
+- **Mandate**: Contributes directly to [Dynastic Cycle](cycle.md#governance-factors) governance, slowing dynastic decay.
 
-The kingdom window and kingdom tooltip show the administrative efficiency level in the line above the treasury. Hovering over that line in the kingdom window shows what the level means, where the value comes from, the exact value, and its current effects.
+The current tier is displayed above the treasury row in the kingdom window and tooltip; hover over it in the kingdom window for sources, exact score, and active modifiers.
 
-## Paying the Troops
+## Pay and Arrears
 
-Local troops are paid by their city from its stockpile. The [Guard](armies.md) is paid by the treasury. Each soldier is paid 0.5 gold per year.
+Cities pay local troops from city stockpiles, while the treasury pays the [Guard](military.md#the-guard-and-state-deployment) at a base rate of 0.5 gold per soldier per year.
 
-- **Recruiting**: A city recruits local troops only if its stockpile can pay all its local troops for a year. The treasury refills the Guard only if it can pay the whole Guard for two years. Army size therefore follows income, and the treasury always keeps a buffer. Under Central Collection, cities keep little money, their local armies are limited, and troops and gold concentrate at the center.
-- **Lax discipline**: Once a dynasty declines, the lower its mandate, the less the court lives within its means. The treasury's buffer grows thinner, and any fall in income leads to unpaid troops.
-- **Unpaid troops**: Pay that cannot be paid each year builds up as arrears, owed together with the next year's pay. While pay is owed, no new recruits are taken. The longer the arrears, the more soldiers desert each year, the less damage the rest deal, and the more likely the Guard is to cause a [mutiny crisis](government.md#mutiny-crisis).
-- **Back pay**: Once all arrears are paid, morale recovers at once.
+- **Fiscal Discipline**: Cities recruit local troops only when stockpiles cover one year of local pay; the treasury reinforces the Guard only when it holds two years of Guard pay. Under *Central Collection*, cities keep little gold, curbing local armies and concentrating wealth and troops at the center.
+- **Declining Restraint**: During dynastic Decline, lower Mandate erodes fiscal caution, thinning the treasury buffer and making arrears far more likely whenever revenue dips.
+- **Arrears**: Any annual shortfall accumulates as arrears owed alongside the next year's pay. Recruitment halts while in arrears; the longer pay goes unmet, the more soldiers desert each year, the weaker remaining troops fight, and the higher the risk of a Guard [Mutiny Crisis](situations.md#mutiny-crisis).
+- **Back Pay**: Clearing all arrears immediately restores troop morale and combat strength.
 
-Unpaid local troops are shown in the city window and city tooltip. The unpaid Guard is shown in the kingdom window and kingdom tooltip.
+Arrears are displayed in city windows for local troops and in kingdom windows for the Guard.
 
-## Where Money Goes
+## Expenditures and Reserves
 
 | Source | Uses |
 |---|---|
-| City stockpile | Building houses and upgrading buildings (vanilla), local troops' pay and [armament](armies.md#armament) |
-| Treasury | The Guard's pay and armament, public works, plots started by the king, reparations after a lost war |
-| King's personal wealth | His or her own equipment (vanilla) |
+| City Stockpile | House construction and upgrades (vanilla), local troop pay and [standard armament](military.md#standard-armament) |
+| Treasury | Guard pay and armament, public works, ruler plots, war reparations |
+| Ruler's Wealth | Personal equipment (vanilla) |
 
-- **Reserve**: The treasury keeps a reserve of two years of pay for a full-strength Guard; while the Guard is below strength, gold goes to filling it first. The reserve is doubled during a war. Outside war, it is increased by half when the strongest neighboring kingdom of another camp that borders it has more than 1.5 times its strength. The two increases do not stack. Armament and public works spend only money beyond the reserve. The limit for each is set by parliament's [Fiscal Priority](parliament.md#domestic), and money not spent stays in the treasury.
-- **Plots**: The cost of a plot started by a king is paid from the treasury.
-- **Reparations**: After a lost war, the treasury and every city stockpile of the loser hand over gold at the same ratio, and it goes to the winner's treasury. See [War and Peace Talks](war.md#treaties).
+- **Military Reserve**: The treasury maintains a baseline reserve equal to two years of pay for a full-strength Guard (while under strength, funds prioritize reinforcement). The reserve doubles during war; in peacetime, bordering a non-camp neighbor exceeding 1.5× own strength raises the reserve by 50% (non-stacking with wartime). Armament and public works draw only from funds above this reserve, capped by [Fiscal Priority](policies.md#fiscal-priority).
+- **Plots & Reparations**: Ruler plot costs are deducted from the treasury; war reparations draw an equal percentage from the loser's treasury and all city stockpiles into the victor's treasury.
 
-## Buildings
+## Building Effects
 
-With "Building effects" on in the settings, several vanilla buildings have real effects. Extra buildings of the same kind stack, but each addition has half the effect of the previous one.
+With *Building effects* enabled in settings, six vanilla buildings gain strategic utility. Multiple copies stack with diminishing returns (each additional building grants half the bonus of the previous one):
 
 | Building | Effect |
 |---|---|
-| Market | Residents earn more, so the tax sent up increases |
-| Temple | City loyalty rises; under Uniformity, the city's residents assimilate faster |
-| Barracks | The number of soldiers the city can support increases |
-| Watchtower | The higher the kingdom's armament tier, the more arrows per volley |
-| Statue | A statue in the capital raises the king's renown every year |
-| Windmill | Farms can be placed around every windmill (vanilla uses only the first) |
-
-With "Building effects" off, these buildings behave as in vanilla, and no public works are built.
+| Market | Raises resident income, increasing city tax revenue |
+| Temple | Boosts city loyalty; accelerates assimilation under *Uniformity* |
+| Barracks | Increases the city's supportable army cap |
+| Watchtower | Fires more arrows per volley as national armament tier rises |
+| Statue | In the capital, increases the ruler's renown each year |
+| Windmill | Every windmill allows nearby farmland (vanilla recognizes only the first) |
 
 ## Public Works
 
-Public works means the kingdom paying for an extra building in one of its cities: the treasury pays, the city may build one more building of that kind, and construction starts at once at a site chosen as in vanilla. If the city has no room, nothing is built and nothing is spent. Each city can get at most two extra buildings of each kind, and larger cities can take more in total.
+Through **Public Works**, the treasury directly finances extra buildings in cities: the state pays the cost, grants the city an additional building slot, and immediately selects a site to construct (if no space is available, nothing is spent). Each city can receive at most two state-funded buildings per type, with total capacity scaling by city size.
 
-The kingdom builds where it is needed most: markets in cities with high tax, temples in cities with low loyalty, watchtowers on the front and along a strong neighbor's border, barracks in wartime or under threat, windmills in cities short of food, and statues in the capital when funds are ample. Once a project is chosen, the kingdom saves up if it cannot pay yet.
+Realms prioritize pressing needs—markets in high-tax cities, temples in disloyal cities, watchtowers along active fronts or strong neighbors, barracks during war or threat, windmills in food-short cities, and statues in the capital when prosperous. If funds are temporarily short, the treasury saves toward the chosen project.
 
-When public works are built in a city held by a clan (the capital excepted), that clan records a favor of 10 toward the ruling clan. This is not recorded when parliament is turned off. The city window shows a "State-Commissioned" line listing the buildings the kingdom has funded there.
+Funding public works in a non-capital city grants 10 favor from that city's clan toward the ruling clan (when parliament is enabled). State-funded structures appear in the *State-Commissioned* row of the city window.
 
 ## Treasury Page
 
-The treasury page is in the kingdom window's tab bar, above the Interesting People tab.
+Located in the kingdom window's left tab bar, immediately above *Interesting People*:
 
-- **Gold**: The treasury's current gold, and last year's surplus.
-- **Flow chart**: Where last year's gold came from and went. Sources are the top-paying cities, the other cities, vassal tribute, and reparations. The middle column shows, from top to bottom, the monarch's (or Protector's) share, the treasury, and taxes lost to low administrative efficiency. Uses are Guard pay, arms, public works, plots, tribute to an overlord, and reparations paid. The wider the band, the more gold.
-- **Ledger**: The treasury's major events: reparations, plots, the Guard going unpaid and being paid again, tax policy changes, vassals joining or leaving, and public works.
+- **Gold**: Current treasury balance and previous year's net surplus.
+- **Flow Chart**: A Sankey diagram tracing last year's inflows (top-paying cities, remaining cities, vassal tribute, reparations), central distribution (ruler's share, treasury net, efficiency loss), and outflows (Guard pay, armament, public works, plots, tribute paid, reparations paid). Band width scales with volume.
+- **Ledger**: Chronological record of major fiscal events—reparations, plots, Guard arrears and back pay, tax changes, vassal shifts, and public works.
 
-The books close once a year, so a new world or a newly installed mod shows last year's flows only after the first year ends.
+Accounts close annually; new worlds or newly enabled saves populate last year's flows after the first year-end settlement.
+
+## Settings
+
+On the **Treasury & Works** settings page, you can toggle *Building effects* (which also disables public works when off), *Public Works*, and *Unpaid Troops*, and tune soldier pay, ruler share, reserve years, building bonuses, and works caps.

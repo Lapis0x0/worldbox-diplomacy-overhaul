@@ -1,99 +1,99 @@
-# Rise and Fall of Dynasties
+# Dynastic Cycle
 
-The dynastic cycle is the four phases that large kingdoms go through: **Renewal, Prime, Decline, Collapse**. At Prime, vassals are loyal, cities are calm, and armies fight well. In Decline, people grow restless and rebellions break out. Finally a Great Rebellion splits the kingdom. A dynasty that survives the Great Rebellion returns to Decline, or it can be overthrown by a general, after which a new dynasty starts from the beginning.
+The Dynastic Cycle tracks the rise and fall of great realms across four phases: **Renewal**, **Prime**, **Decline**, and **Collapse**. In Prime, vassals integrate, cities stay loyal, and armies fight with higher morale; in Decline, unrest spreads and provinces begin to revolt, culminating in a Great Rebellion. A dynasty that survives rebellion returns to Decline bearing lasting wounds, or may be overthrown by a general to begin anew.
 
-## Who Has a Cycle
+## Eligibility
 
-The cycle applies to a kingdom with 6 or more cities, or with vassals of its own. Vassals do not have a cycle. The current phase is shown as a kingdom trait and in the kingdom window subtitle, for example "Empire · Prime". The dynastic cycle can be turned off in the settings.
+Any independent kingdom holding 6 or more cities directly—or ruling at least one vassal—enters the cycle. Vassals themselves do not have a cycle. The current phase appears as a kingdom trait and in the kingdom window subtitle (e.g., *Empire · Prime*).
 
 ## Mandate of Heaven
 
-The **Mandate of Heaven** is the number that drives the cycle, from 0 to 100. Hover over the cycle trait to see the Mandate and its components.
+The **Mandate** drives the cycle on a 0–100 scale. Hover over the phase trait to inspect its exact value and breakdown.
 
-Each year the Mandate moves toward the "deserved Mandate", which has two parts.
+Each year, the Mandate moves toward its **target Mandate**, determined by **governance** and **aging**:
 
-**Governance** normally hovers around zero.
+### Governance Factors
 
-| Item | What improves it |
+| Factor | Raises Mandate When |
 |---|---|
-| Loyal cities | Many cities with loyalty that is not negative |
-| Ruler | A ruler with high stewardship and intelligence. Very low while the throne is empty |
-| Vassals | High Integration among vassals |
-| Livelihood | Few homeless people |
-| Overextended | A penalty when an overlord has only a few cities of its own but many vassals |
-| Administration | High [administrative efficiency](treasury.md#administrative-efficiency) |
+| City Loyalty | A high share of cities have non-negative loyalty |
+| Ruler | The ruler has high Stewardship and Intelligence; drops sharply during a Vacant Throne |
+| Vassals | Vassals maintain high Integration |
+| Welfare | Few residents are homeless |
+| Overstretched Overlord | Penalizes overlords with few direct cities ruling many vassals |
+| Administration | [Administrative efficiency](treasury.md#administrative-efficiency) is high |
 
-The situations window shows the Decline with the Mandate's trend and all of these factors.
+Once a realm enters Decline, the *Dynastic Decline* entry in the [Situations window](situations.md) displays the Mandate trajectory and each factor in detail.
 
-**Aging**: Every dynasty builds up **Decay**, more slowly the better it is governed. Decay has almost no effect early on and costs more and more late in the dynasty's life, so even the best dynasty declines eventually, only later. Each time a dynasty survives a Great Rebellion it also keeps some **Old wounds**, which bring the next Decline sooner.
+### Aging: Decay and Scars
 
-Wars and cities change the Mandate directly.
+- **Decay**: Every dynasty accumulates decay over time—slower under sound governance, faster under neglect. Mild at first, decay accelerates sharply in later eras, ensuring even well-governed dynasties eventually face decline.
+- **Scars**: Each Great Rebellion a dynasty survives leaves permanent scars that bring the next decline sooner.
 
-| Event | Mandate |
+### Wars and Territory
+
+War outcomes and territorial changes alter the Mandate directly (white peace has no effect):
+
+| Event | Mandate Change |
 |---|---|
-| Win a war | +5 (+2 if peace talks reached only reparations) |
-| Lose a war | -10 (-4 if peace talks reached only reparations) |
-| Gain a city | +1 |
-| Lose a city | -2 |
-| Capital captured | a further -15 |
-
-A white peace does not change the Mandate.
+| War Won | +5 (+2 for reparations-only treaties) |
+| War Lost | −10 (−4 for reparations-only treaties) |
+| City Captured | +1 |
+| City Lost | −2 |
+| Capital Lost | Additional −15 |
 
 ## The Four Phases
 
 ```
-Renewal ──≥ 70──▶ Prime ──< 50──▶ Decline ──< 20──▶ Great Rebellion ──▶ Collapse
-   ▲                ▲                │  ▲                                  │
-   │                └─ Restoration ──┘  └─── Rebellion ends (pacified) ────┤
-   └───────────────────────── Change of dynasty ───────────────────────────┘
+Renewal ──Mandate ≥ 70──▶ Prime ──Mandate < 50──▶ Decline ──Mandate < 20──▶ Great Rebellion ──▶ Collapse
+   ▲                        ▲                       │  ▲                                           │
+   │                        └─Mandate ≥ 70 (Restore)┘  └────────── Rebellion Suppressed ───────────┤
+   └──────────────────────────────────── Change of Dynasty ────────────────────────────────────────┘
 ```
 
-The numbers in the diagram are Mandate values.
+- **Renewal**: Begins at 60 Mandate when a realm qualifies. Reaches *Prime* at 70, or drops directly to *Decline* below 40.
+- **Prime**: Falls into *Decline* if Mandate drops below 50.
+- **Decline**: Triggers **Restoration** back to *Prime* if Mandate recovers to 70; triggers a **Great Rebellion** if Mandate falls below 20 or the capital is lost.
+- **Collapse**: The aftermath of a Great Rebellion. Once all rebellion and independence wars end, a realm still large enough returns to *Decline* at 45 Mandate; if reduced below the threshold, its cycle ends. Collapse carries a high risk of a [Mutiny Crisis](situations.md#mutiny-crisis).
 
-- **Renewal**: Starts when a kingdom reaches 6 cities or gets vassals, with a Mandate of 60. At 70 it enters Prime. Below 40 it goes straight to Decline.
-- **Prime**: The kingdom enters Decline when the Mandate falls below 50.
-- **Decline**: When the Mandate returns to 70, the dynasty is restored and goes back to Prime. If it falls below 20, or the capital is lost, a Great Rebellion breaks out.
-- **Collapse**: The phase after a Great Rebellion. When the rebel wars and wars of independence are over and the kingdom is still large enough, it counts as **pacified** and returns to Decline with a Mandate of 45. If the kingdom has become small, the cycle ends. During Collapse a general may seize power.
+**Change of Dynasty**: Occurs when a different clan takes the throne—through a general seizing power, an outside minister usurping the crown, or a new clan taking a Vacant Throne. Regardless of phase, a change of dynasty resets the realm to *Renewal* with all decay and scars cleared. A royal-kin usurpation or a republican coronation keeps the same clan in power and does not count as a change of dynasty.
 
-**Change of dynasty**: another house takes the throne. This includes a general seizing the crown, a minister of another house replacing the ruler, and a clan taking an empty throne. Whatever the phase, the kingdom then returns to Renewal, and its Decay and Old wounds are cleared. A cadet branch usurping the throne or a consul taking the crown is still the same house, so it does not count.
+## Phase Effects
 
-## Effects of Each Phase
-
-| | Renewal | Prime | Decline | Collapse |
+| Effect | Renewal | Prime | Decline | Collapse |
 |---|---|---|---|---|
-| Vassal opinion of overlord | Small rise | Large rise | Falls, more as the Mandate drops | Same as Decline |
-| City loyalty | n/a | Rises | Falls, more as the Mandate drops | Same as Decline |
-| Vassal Integration | Rises slowly | Rises slowly | Falls, faster as the Mandate drops | Falls faster |
-| Vassals plotting independence | Normal | Normal | No longer limited by the power gap | Same as Decline |
-| Rebel cities granted as vassals | Half | Most | A few | Never |
-| Demanding tribute from neighbors | Allowed | Allowed | Not allowed | Not allowed |
-| Government events | n/a | A republic may crown an emperor | n/a | A general may seize power |
+| Vassal Opinion of Overlord | Slight bonus | Strong bonus | Penalty (scales with low Mandate) | Same as Decline |
+| City Loyalty | — | Bonus | Penalty (scales with low Mandate) | Same as Decline |
+| Vassal Integration | Slow gain | Slow gain | Loss (faster at low Mandate) | Faster loss |
+| Vassal Independence Plots | Normal | Normal | No longer gated by power ratio | Same as Decline |
+| Granting Rebel Cities | ~Half | Most | Few | Never |
+| Demand Tribute | Allowed | Allowed | Disabled | Disabled |
+| Associated Situations | — | Republics may trigger [Talk of Empire](situations.md#talk-of-empire) | Triggers Dynastic Decline | May trigger [Mutiny Crisis](situations.md#mutiny-crisis) |
 
-In the vanilla breakdown windows these modifiers are called "Golden age", "Waning fortunes", and "Overlord's fortunes". The start of Decline has little effect. When the Mandate falls to around 30, the cities with the lowest loyalty start to rebel on their own, and scattered revolts break out before the Great Rebellion.
+These modifiers appear in breakdowns as *Prosperous fortunes*, *Fading fortunes*, and *Overlord's fortunes*. Early Decline is mild, but around 30 Mandate the least loyal cities begin breaking away piecemeal before a full Great Rebellion erupts.
 
-**Army damage** also follows the Mandate: at a Mandate of 100, all units in the kingdom deal +10% damage, at 50 it is normal, and at 0 it is -25%.
-
-Vanilla's ten-year "New Conquest" loyalty bonus after taking a city is removed. The benefit of winning is now reflected in the Mandate.
+**Army Damage**: National troop damage scales linearly with Mandate—+10% at 100, neutral at 50, and −25% at 0. Vanilla's ten-year *New Conquest* loyalty bonus is removed, with military victories rewarded through the Mandate instead.
 
 ## Restoration
 
-When a declining kingdom's Mandate returns to 70, the dynasty is restored and goes back to Prime. Decay is not reduced, so a restoration usually takes a run of won wars, and the Mandate slowly falls again afterwards.
+Recovering to 70 Mandate during Decline triggers a **Restoration**, returning the realm to Prime and recording the event in the world log. Restoration does not remove accumulated decay; typically driven by consecutive war victories, Mandate will gradually drift downward again once fighting subsides.
 
 ## Great Rebellion
 
-A Great Rebellion breaks out when the Mandate falls below 20, when the capital is lost during Decline, or when the **Great Rebellion** power is used.
+Triggered when Mandate falls below 20, the capital falls during Decline, or via the **Great Rebellion** power:
 
-1. Every clan that resents the royal house (the consul's clan in a republic) rises up together with the cities it holds, the most resentful first.
-2. The remaining cities with negative loyalty each rise on their own, the lowest first. The kingdom must have at least 3 cities. There is no limit on how many rise: a kingdom that has lost all support may be left with only its capital.
-3. Each vassal decides according to its Integration whether to rebel. Newly surrendered vassals almost always rebel, and provinces rarely do. Rebel vassals fight in the same rebellion war as the rebel cities, and each makes its own peace with the original kingdom. Those that submit become vassals again.
+1. **Clan Uprisings**: Clans that resent the royal clan (or ruling consul's clan) rise up with their cities, starting with the most resentful.
+2. **City Revolts**: Remaining cities with negative loyalty revolt independently, lowest loyalty first (requires at least 3 cities; uncapped, potentially leaving only the capital).
+3. **Vassal Revolts**: Each vassal rolls to revolt based on Integration—newly subjugated vassals almost always rise, while provinces rarely do. Revolting vassals join the same rebellion war and negotiate peace separately; those forced to submit return to vassalage.
 
-The kingdom then enters Collapse, and a notice appears at the top of the screen. With the Rebellions world law turned off, no Great Rebellion breaks out on its own, and a dynasty that hits bottom stays in Decline. The **Great Rebellion** power still works.
+The realm immediately enters *Collapse* with a top-banner alert. Disabling vanilla's *Rebellions* world law prevents automatic Great Rebellions (Mandate bottoms out in Decline), though the **Great Rebellion** god power still functions.
 
-## Small Overlords
+## Weak Overlords
 
-After a Great Rebellion an overlord often has only a few cities left but keeps its vassals. An overlord with fewer than 6 cities cannot hold its vassals: the Mandate drops ("Overextended"), vassal opinion drops ("Weak overlord"), and Integration falls each year. An overlord with only three or four cities loses its vassals within a few decades. Once the overlord grows back to 6 cities, these effects end.
+After a Great Rebellion, an overlord often retains several vassals despite holding fewer than 6 direct cities. Such an overlord struggles to project authority: Mandate falls (*Overstretched*), vassal opinion drops (*Weak overlord*), and Integration erodes each year. Overlords reduced to three or four cities typically lose their vassals within decades unless they rebuild to 6 direct cities.
 
-## Pushing the Cycle by Hand
+## Player Intervention and Settings
 
-- The **Mandate of Heaven** power moves a kingdom to the next phase: no cycle, Renewal, Prime, Decline, Great Rebellion.
-- In the trait editor, swap in the trait of another phase. The kingdom enters that phase from that year.
+- **Mandate Power**: Advances a great power to the next phase (None → Renewal → Prime → Decline → Great Rebellion).
+- **Trait Editor**: Swapping the cycle trait moves the realm directly into that phase.
+- **Settings**: The *Dynastic Cycle* page lets you disable the cycle, toggle Mandate damage and each uprising type, and customize city and Mandate thresholds.

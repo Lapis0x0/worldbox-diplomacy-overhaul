@@ -63,33 +63,32 @@
 
 ## 玩家指南
 
-每个系统怎么玩、关键数值是多少，见[玩家指南](docs/zh/README.md)，也可以直接跳到对应章节：
+各系统的完整机制与关键数值参阅[玩家指南](docs/zh/README.md)，或直接跳转至对应章节：
 
 | 指南 | 内容 |
 |---|---|
-| [政体与领袖](docs/zh/government.md) | 君主制和共和国、各种称号、执政选举、改制、称帝、夺权 |
-| [议会与政策](docs/zh/parliament.md) | 家族怎么分议席、四个派系、每项政策的效果、怎么提案和表决 |
-| [议会集团](docs/zh/blocs.md) | 集团怎么结成和瓦解、怎么表决、拉拢密谋、集团图层和列表 |
-| [王朝兴衰](docs/zh/cycle.md) | 天命、新生到崩溃的四个阶段、中兴、大叛乱 |
-| [附庸](docs/zh/vassals.md) | 附庸从哪来、整合度和行省、附庸为什么会独立 |
-| [战争与和谈](docs/zh/war.md) | 国家什么时候开战、战果、和约、攻城 |
-| [指挥军队](docs/zh/commands.md) | 玩家怎么给军队下令：进攻、驻扎、扎营 |
-| [禁军与地方军](docs/zh/armies.md) | 国家怎么调度军队、禁军和地方军的分工、军械 |
-| [国库、军饷与营建](docs/zh/treasury.md) | 钱从哪来、到哪去、欠饷会怎样，建筑的作用和营建 |
-| [密谋](docs/zh/plots.md) | 模组新增的密谋和国王什么时候会发起 |
-| [神力与设置](docs/zh/powers.md) | Tab 里的每个神力和设置开关 |
-| [常见问题](docs/zh/faq.md) | 「为什么会这样」 |
+| [政体与领袖](docs/zh/government.md) | 君主制与共和国、政体称号与倾向、君主继承、共和执政选举、选举与任命窗口 |
+| [议会与集团](docs/zh/parliament.md) | 议席与宗室、立场与四派系、氏族关系、议会集团、提案表决与玩家干预 |
+| [政策与政制](docs/zh/policies.md) | 内政、军事与外交政策一览、政制名称、地方不满与宪章 |
+| [王朝兴衰](docs/zh/cycle.md) | 天命与积弊、新生至崩溃四阶段、中兴、大叛乱与小宗主困境 |
+| [政治局势](docs/zh/situations.md) | 局势机制与窗口、宗主干预，以及派系之争、兵变危机、王权旁落、帝制之议、王位空悬 |
+| [宗主与附庸](docs/zh/vassals.md) | 阵营与协同作战、附庸的建立与归附、整合度与行省、收归直辖、好感与独立 |
+| [战争与和谈](docs/zh/war.md) | 开战倾向、战果判定、和谈与和约档位、战后影响、独立战争与攻城机制 |
+| [国库、行政与营建](docs/zh/treasury.md) | 赋税流转、行政效率、军饷与欠饷、财政储备、建筑增幅、国家营建与国库页 |
+| [禁军、地方军与指挥](docs/zh/military.md) | 禁军与地方军编制、国家调度、制式军械、玩家框选与神力指挥、跨海与补员 |
+| [神力、密谋与设置](docs/zh/powers.md) | 全部神力用法、新增密谋与动机速查、设置面板分区说明 |
+| [常见问题](docs/zh/faq.md) | 常见现象归因与旧存档兼容说明 |
 
 ## 手动安装
 
-不用创意工坊时，可以手动安装：
+如不使用 Steam 创意工坊，可按以下步骤手动安装：
 
-1. 先安装 [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader)
-2. 从 [Releases](https://github.com/Lapis0x0/worldbox-diplomacy-overhaul/releases) 下载最新的 `DiplomacyOverhaul-v*.zip`
-3. 解压到游戏目录下的 `Mods` 文件夹，解压后应该是 `Mods/DiplomacyOverhaul/mod.json`。Steam 版的游戏目录可以在库里右键 WorldBox →「管理」→「浏览本地文件」找到
-4. 启动游戏，NML 会自动编译加载
+1. 安装 [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader)。
+2. 前往 [Releases](https://github.com/Lapis0x0/worldbox-diplomacy-overhaul/releases) 下载最新的 `DiplomacyOverhaul-v*.zip`。
+3. 解压至游戏目录下的 `Mods` 文件夹，确保目录结构为 `Mods/DiplomacyOverhaul/mod.json`（Steam 版可在库中右键 WorldBox →「管理」→「浏览本地文件」定位游戏目录）。
+4. 启动游戏，NeoModLoader 会自动编译并加载模组。
 
-更新时删掉旧的 `DiplomacyOverhaul` 文件夹再解压新的。已经在创意工坊订阅的不要再手动安装，两份会冲突。
+更新时请先删除旧的 `DiplomacyOverhaul` 目录再解压新版本。若已在创意工坊订阅，请勿同时手动安装，以免重复加载导致冲突。
 
 ## 参与开发
 

@@ -64,33 +64,32 @@ Everything is in the **Diplomacy Overhaul** tab at the bottom of the screen. Eac
 
 ## Player Guide
 
-The [player guide](docs/en/README.md) explains how each system plays and its key numbers. Jump straight to a chapter:
+Full mechanics and key values are covered in the [player guide](docs/en/README.md), or jump directly to a chapter:
 
 | Guide | Contents |
 |---|---|
-| [Governments and Rulers](docs/en/government.md) | Monarchy and republic, titles, consul elections, changes of government, crowning an emperor, seizing power |
-| [Parliament and Policies](docs/en/parliament.md) | How clans get seats, the four factions, the effect of every policy, how bills are proposed and voted on |
-| [Parliament Blocs](docs/en/blocs.md) | How blocs form and break up, how they vote, the Win Over plot, the bloc layer and list |
-| [Rise and Fall of Dynasties](docs/en/cycle.md) | Mandate of Heaven, the four phases from Renewal to Collapse, Restoration, Great Rebellion |
-| [Vassals](docs/en/vassals.md) | Where vassals come from, Integration and provinces, why vassals break away |
-| [War and Peace Talks](docs/en/war.md) | When kingdoms go to war, war score, treaties, sieges |
-| [Commanding Armies](docs/en/commands.md) | Giving orders to armies as the player: attack, garrison, camp |
-| [Guard and Local Armies](docs/en/armies.md) | How a kingdom deploys its armies, the split between Guard and local armies, armament |
-| [Treasury, Pay and Public Works](docs/en/treasury.md) | Where money comes from, where it goes, what happens when pay is missed, what buildings do and public works |
-| [Plots](docs/en/plots.md) | The plots added by the mod and when kings start them |
-| [Powers and Settings](docs/en/powers.md) | Every power and setting in the tab |
-| [FAQ](docs/en/faq.md) | "Why did this happen?" |
+| [Governments and Rulers](docs/en/government.md) | Monarchy and republic, titles and diplomatic tendencies, succession, consul elections, Elections & Offices window |
+| [Parliament and Blocs](docs/en/parliament.md) | Seats and royal kin, stances and factions, clan relations, parliamentary blocs, bills and voting, player intervention |
+| [Policies and Regimes](docs/en/policies.md) | Domestic, military, and foreign policies reference, regime names, local dissent, and charters |
+| [Dynastic Cycle](docs/en/cycle.md) | Mandate of Heaven and decay, the four phases, Restoration, Great Rebellion, and weak overlords |
+| [Political Situations](docs/en/situations.md) | Situation mechanics and window, overlord intervention, and the five political crises |
+| [Overlords and Vassals](docs/en/vassals.md) | Camps and joint wars, how vassals are created, Integration and provinces, direct rule, opinion, and independence |
+| [War and Peace Talks](docs/en/war.md) | War declarations, war score, peace talks and treaty tiers, aftermath, wars of independence, and sieges |
+| [Treasury, Administration and Works](docs/en/treasury.md) | Tax flows, administrative efficiency, pay and arrears, reserves, building effects, public works, and the Treasury page |
+| [Guard, Local Armies and Command](docs/en/military.md) | Guard and local armies, state deployment, standard armament, player orders, sea transport, and reinforcement |
+| [Powers, Plots and Settings](docs/en/powers.md) | All god powers, mod plots and motives reference, and the settings panel |
+| [FAQ](docs/en/faq.md) | Explanations for common in-game phenomena and save compatibility |
 
 ## Manual Installation
 
-If you don't use the Workshop:
+If you prefer not to use the Steam Workshop:
 
-1. Install [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader)
-2. Download the latest `DiplomacyOverhaul-v*.zip` from [Releases](https://github.com/Lapis0x0/worldbox-diplomacy-overhaul/releases)
-3. Extract it into the `Mods` folder in the game directory so that you get `Mods/DiplomacyOverhaul/mod.json`. On Steam, find the game directory by right-clicking WorldBox in your library → Manage → Browse local files
-4. Launch the game; NML compiles and loads the mod
+1. Install [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader).
+2. Download the latest `DiplomacyOverhaul-v*.zip` from [Releases](https://github.com/Lapis0x0/worldbox-diplomacy-overhaul/releases).
+3. Extract it into the game's `Mods` folder so that `Mods/DiplomacyOverhaul/mod.json` exists (on Steam, right-click WorldBox in your library → Manage → Browse local files).
+4. Launch the game; NeoModLoader will compile and load the mod automatically.
 
-To update, delete the old `DiplomacyOverhaul` folder before extracting the new one. If you already subscribe on the Workshop, don't install manually as well; the two copies conflict.
+When updating, remove the previous `DiplomacyOverhaul` folder before extracting the new release. Do not install manually if you are already subscribed on the Workshop, as duplicate copies will conflict.
 
 ## Development
 
