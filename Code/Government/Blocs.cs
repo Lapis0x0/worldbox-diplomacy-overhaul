@@ -34,6 +34,8 @@ namespace DiplomacyOverhaul
         const string KeyNext = "vd_bloc_next";
         const string KeyNames = "vd_bloc_names";
         const string KeyCustom = "vd_bloc_custom";
+        const string KeyProtect = "vd_bloc_protect";
+        public const int ProtectYears = 10;
 
         public const int JoinLine = 40, LeaveLine = 0, SwitchMargin = 15;
         public const int MaxBlocs = 3;
@@ -315,6 +317,57 @@ namespace DiplomacyOverhaul
             var list = Load(pKingdom);
             Remove(list, pClan.Key);
             Save(pKingdom, list);
+        }
+
+        // 玩家拖动促成的入团与结盟：相关支系在 ProtectYears 年内不因好感不足退出
+        public static void GodJoin(Kingdom pKingdom, Bloc pBloc, ParliamentClan pClan)
+        {
+            Join(pKingdom, pBloc, pClan);
+            Protect(pKingdom, pClan.Key);
+            _snapshots.Remove(pKingdom.id);
+        }
+
+        public static void GodFound(Kingdom pKingdom, ParliamentClan pClan, ParliamentClan pPartner)
+        {
+            Found(pKingdom, pClan, pPartner);
+            Protect(pKingdom, pClan.Key, pPartner.Key);
+            _snapshots.Remove(pKingdom.id);
+        }
+
+        public static void GodLeave(Kingdom pKingdom, ParliamentClan pClan)
+        {
+            Leave(pKingdom, pClan);
+            _snapshots.Remove(pKingdom.id);
+        }
+
+        static Dictionary<long, int> LoadProtect(Kingdom pKingdom)
+        {
+            var map = new Dictionary<long, int>();
+            pKingdom.data.get(KeyProtect, out string raw, null);
+            if (string.IsNullOrEmpty(raw)) return map;
+            foreach (string item in raw.Split(';'))
+            {
+                int colon = item.IndexOf(':');
+                if (colon > 0 && long.TryParse(item.Substring(0, colon), out long key) && int.TryParse(item.Substring(colon + 1), out int until)) map[key] = until;
+            }
+            return map;
+        }
+
+        static void Protect(Kingdom pKingdom, params long[] pKeys)
+        {
+            Dictionary<long, int> map = LoadProtect(pKingdom);
+            int year = Date.getCurrentYear();
+            foreach (long key in pKeys) map[key] = year + ProtectYears;
+            var parts = new List<string>();
+            foreach (var pair in map)
+                if (pair.Value > year) parts.Add(pair.Key + ":" + pair.Value);
+            pKingdom.data.set(KeyProtect, string.Join(";", parts));
+        }
+
+        public static bool Protected(Kingdom pKingdom, long pKey)
+        {
+            pKingdom.data.get(KeyProtect, out string raw, null);
+            return !string.IsNullOrEmpty(raw) && LoadProtect(pKingdom).TryGetValue(pKey, out int until) && Date.getCurrentYear() < until;
         }
 
         internal static IEnumerable<long> Keys(Kingdom pKingdom)

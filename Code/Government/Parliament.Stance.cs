@@ -132,7 +132,23 @@ namespace DiplomacyOverhaul
         const float Inherit = 1f / 3f;
         const float MembersWeight = 0.25f;
 
+        public struct StanceParts
+        {
+            public float lineage, voiceX, members, styleX;
+            public float near, voiceY, styleY;
+            // base：各项之和截断后的值；natural：base 经政见特质约束，即不计神意时的立场
+            public float baseX, baseY, naturalX, naturalY, godX, godY, x, y;
+        }
+
         static void Stance(ParliamentClan pClan, StanceContext pContext)
+        {
+            StanceParts p = Parts(pClan, pContext);
+            pClan.x = p.x;
+            pClan.y = p.y;
+            pClan.faction = FactionOf(pClan.x, pClan.y);
+        }
+
+        static StanceParts Parts(ParliamentClan pClan, StanceContext pContext)
         {
             Clan clan = pClan.clan;
             float sum = 0f;
@@ -143,16 +159,45 @@ namespace DiplomacyOverhaul
                 sum += Temper(a);
                 if (++n >= 50) break;
             }
-            float membersX = n > 0 ? sum / n : 0f;
-            float lineage = -0.6f * Mathf.Clamp((LogAge(clan) - pContext.meanLogAge) / Mathf.Log(4f), -1f, 1f);
-            float near = (0.6f - 1.2f * pClan.far) * Spread(pContext.kingdom);
-            (float vx, float vy) = VoicePart(pClan, pContext);
-            float x = Mathf.Clamp(lineage + vx + MembersWeight * membersX + HouseStyle(clan.id, 1), -1f, 1f);
-            float y = Mathf.Clamp(near + vy + HouseStyle(clan.id, 2), -1f, 1f);
-            Politics.Apply(clan, ref x, ref y);
-            pClan.x = x;
-            pClan.y = y;
-            pClan.faction = FactionOf(pClan.x, pClan.y);
+            var p = new StanceParts
+            {
+                members = MembersWeight * (n > 0 ? sum / n : 0f),
+                lineage = -0.6f * Mathf.Clamp((LogAge(clan) - pContext.meanLogAge) / Mathf.Log(4f), -1f, 1f),
+                near = (0.6f - 1.2f * pClan.far) * Spread(pContext.kingdom),
+                styleX = HouseStyle(clan.id, 1),
+                styleY = HouseStyle(clan.id, 2)
+            };
+            (p.voiceX, p.voiceY) = VoicePart(pClan, pContext);
+            p.baseX = Mathf.Clamp(p.lineage + p.voiceX + p.members + p.styleX, -1f, 1f);
+            p.baseY = Mathf.Clamp(p.near + p.voiceY + p.styleY, -1f, 1f);
+            p.naturalX = p.baseX;
+            p.naturalY = p.baseY;
+            Politics.Apply(clan, ref p.naturalX, ref p.naturalY);
+            Branch b = pClan.branch;
+            p.godX = b != null ? b.gx : 0f;
+            p.godY = b != null ? b.gy : 0f;
+            p.x = Mathf.Clamp(p.baseX + p.godX, -1f, 1f);
+            p.y = Mathf.Clamp(p.baseY + p.godY, -1f, 1f);
+            Politics.Apply(clan, ref p.x, ref p.y);
+            return p;
+        }
+
+        // 供界面展示立场构成；pClans 为 Clans 的结果，pClan 须取自其中
+        public static StanceParts Breakdown(Kingdom pKingdom, List<ParliamentClan> pClans, ParliamentClan pClan)
+        {
+            var context = new StanceContext(pKingdom, pClans);
+            context.Ages(pClans);
+            return Parts(pClan, context);
+        }
+
+        // 写入神意，使截断前立场落在 (pX, pY)；政见特质的约束仍在其后生效
+        public static void SetGod(ParliamentClan pClan, StanceParts pParts, float pX, float pY)
+        {
+            Branch b = pClan.branch;
+            if (b == null) return;
+            b.gx = Mathf.Clamp(pX - pParts.baseX, -2f, 2f);
+            b.gy = Mathf.Clamp(pY - pParts.baseY, -2f, 2f);
+            Branches.SaveVoice(b);
         }
 
         static float Spread(Kingdom pKingdom) => Mathf.Clamp01((pKingdom.countCities() - 1) / 4f);

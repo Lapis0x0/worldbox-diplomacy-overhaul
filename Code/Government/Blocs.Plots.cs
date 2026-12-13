@@ -460,7 +460,8 @@ namespace DiplomacyOverhaul
         static float Discontent(Actor pActor, float pMargin)
         {
             var (i, b, snap) = Member(pActor);
-            return i < 0 ? 0f : Mathf.Max(0f, LeaveLine + pMargin - snap.Affinity(i, b));
+            if (i < 0 || Protected(pActor.kingdom, snap.clans[i].Key)) return 0f;
+            return Mathf.Max(0f, LeaveLine + pMargin - snap.Affinity(i, b));
         }
 
         static float LeaveMotive(Actor pActor)

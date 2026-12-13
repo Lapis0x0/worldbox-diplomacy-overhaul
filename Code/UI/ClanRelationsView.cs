@@ -28,6 +28,7 @@ namespace DiplomacyOverhaul
             try
             {
                 Show(__instance, SelectedMetas.selected_clan);
+                ClanPoliticsTab.Ensure(__instance);
             }
             catch (Exception e)
             {
@@ -65,7 +66,17 @@ namespace DiplomacyOverhaul
             title?.GetComponent<LocalizedText>()?.setKeyAndUpdate("vd_clan_relations");
             Fill(row.transform.FindRecursive("RelationsWar"), "ContainerBannersWar", "vd_clan_friends", self, friends);
             Fill(row.transform.FindRecursive("Relations"), "ContainerBannersAllies", "vd_clan_rivals", self, rivals);
-            row.SetActive(true);
+            WindowMetaTabButtonsContainer tabs = pWindow.tabs;
+            WindowMetaTab info = tabs != null ? pWindow.transform.Find("Background/Tabs/Info")?.GetComponent<WindowMetaTab>() : null;
+            if (info != null)
+            {
+                // 归入概览页签，切换到其他页签时随之隐藏；替换新列表，因原版切换页签时可能正遍历 tab_elements。
+                var elements = new List<Transform>(info.tab_elements);
+                elements.RemoveAll(t => t == null);
+                elements.Add(row.transform);
+                info.tab_elements = elements;
+            }
+            row.SetActive(info == null || tabs.isActiveTab(info));
         }
 
         // 先实例化到未激活容器下以阻止原版外交组件初始化，移除后再挂入父节点。
@@ -154,7 +165,7 @@ namespace DiplomacyOverhaul
             return seats;
         }
 
-        static bool Holds(Kingdom pKingdom, Clan pClan)
+        internal static bool Holds(Kingdom pKingdom, Clan pClan)
         {
             if (pKingdom.hasKing() && pKingdom.king.clan == pClan) return true;
             foreach (City c in pKingdom.getCities())

@@ -59,6 +59,7 @@ namespace DiplomacyOverhaul
             ClanRelationsView.Init();
             VassalsView.Init();
             TreasuryWindow.Init();
+            ClanPoliticsTab.Init();
             SituationWindow.Init();
             SettingsWindow.Init();
             BlocListWindow.Init();

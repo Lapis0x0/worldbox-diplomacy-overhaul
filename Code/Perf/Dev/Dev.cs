@@ -38,6 +38,7 @@ namespace DiplomacyOverhaul.Perf
     //   uihit <窗口 id> <节点路径>            在节点中心执行射线检测并列出命中对象
     //   uiclick <窗口 id> <路径或名称>        向节点发送点击事件并输出活跃窗口
     //   uipress <窗口 id> <节点名>            在节点中心模拟完整射线按下/抬起/点击
+    //   uidrag <窗口 id> <节点名> x1 y1 x2 y2  在节点内从 (x1,y1) 拖到 (x2,y2)（左上为原点、y 向下）
     //   uitype <窗口 id> <节点名> <文字>      向输入框写入文本并触发 onEndEdit
     //   uihover <窗口 id> <节点路径>          向节点发送 pointerEnter 事件
     //   uiscroll <窗口 id> <位置>             设置滚动视图纵向位置（1 顶端，0 底端）
@@ -394,6 +395,37 @@ namespace DiplomacyOverhaul.Perf
                             if (down != null && down.GetComponent<UnityEngine.UI.InputField>() is UnityEngine.UI.InputField pf)
                                 Log($"  input focused={pf.isFocused} text={pf.text}");
                         }
+                    }
+                    else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
+                    break;
+                case "uidrag":
+                    if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow dw) && dw != null && FindDeep(dw.transform, a[2]) is Transform dragged)
+                    {
+                        var es = UnityEngine.EventSystems.EventSystem.current;
+                        Canvas canvas = dragged.GetComponentInParent<Canvas>()?.rootCanvas;
+                        Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+                        var rt = (RectTransform)dragged;
+                        Vector2 Screen(float x, float y) => RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(new Vector3(rt.rect.xMin + x, rt.rect.yMax - y)));
+                        Vector2 from = Screen(F(a[3]), F(a[4])), to = Screen(F(a[5]), F(a[6]));
+                        var ped = new UnityEngine.EventSystems.PointerEventData(es) { position = from, pressPosition = from, button = UnityEngine.EventSystems.PointerEventData.InputButton.Left };
+                        var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+                        es.RaycastAll(ped, hits);
+                        if (hits.Count == 0) { Log("  ! no hit"); break; }
+                        GameObject top = hits[0].gameObject;
+                        ped.pointerCurrentRaycast = ped.pointerPressRaycast = hits[0];
+                        ped.pointerPress = UnityEngine.EventSystems.ExecuteEvents.ExecuteHierarchy(top, ped, UnityEngine.EventSystems.ExecuteEvents.pointerDownHandler);
+                        ped.pointerDrag = UnityEngine.EventSystems.ExecuteEvents.GetEventHandler<UnityEngine.EventSystems.IDragHandler>(top);
+                        UnityEngine.EventSystems.ExecuteEvents.Execute(ped.pointerDrag, ped, UnityEngine.EventSystems.ExecuteEvents.initializePotentialDrag);
+                        UnityEngine.EventSystems.ExecuteEvents.Execute(ped.pointerDrag, ped, UnityEngine.EventSystems.ExecuteEvents.beginDragHandler);
+                        ped.dragging = true;
+                        for (int i = 1; i <= 8; i++)
+                        {
+                            ped.position = Vector2.Lerp(from, to, i / 8f);
+                            UnityEngine.EventSystems.ExecuteEvents.Execute(ped.pointerDrag, ped, UnityEngine.EventSystems.ExecuteEvents.dragHandler);
+                        }
+                        UnityEngine.EventSystems.ExecuteEvents.Execute(ped.pointerPress, ped, UnityEngine.EventSystems.ExecuteEvents.pointerUpHandler);
+                        UnityEngine.EventSystems.ExecuteEvents.Execute(ped.pointerDrag, ped, UnityEngine.EventSystems.ExecuteEvents.endDragHandler);
+                        Log($"  hit={top.name} down={ped.pointerPress?.name ?? "null"} drag={ped.pointerDrag?.name ?? "null"}");
                     }
                     else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
                     break;

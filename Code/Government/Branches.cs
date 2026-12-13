@@ -18,6 +18,8 @@ namespace DiplomacyOverhaul
         public long voice = -1;
         public float x, y;
         public int voiceSince = -1;
+        // 神意：玩家在政治页签拖动写入的立场偏移，叠加在自然立场之上
+        public float gx, gy;
         public readonly Dictionary<long, Relations.Memory> memories = new Dictionary<long, Relations.Memory>();
 
         public bool Active => dormant < 0;
@@ -287,6 +289,8 @@ namespace DiplomacyOverhaul
                 made.x = pSource.x;
                 made.y = pSource.y;
                 made.voiceSince = pSource.voiceSince;
+                made.gx = pSource.gx;
+                made.gy = pSource.gy;
             }
             if (pRecord.fresh) Legacy.Adopt(made, pKingdom);
             pRecord.list.Add(made);
@@ -371,12 +375,14 @@ namespace DiplomacyOverhaul
 
         static void Merge(Record pRecord, Branch pGone, Branch pKeep)
         {
+            float w = (float)Mathf.Max(1, pGone.size) / (Mathf.Max(1, pGone.size) + Mathf.Max(1, pKeep.size));
             if (pGone.voice >= 0 && pKeep.voice >= 0)
             {
-                float w = (float)Mathf.Max(1, pGone.size) / (Mathf.Max(1, pGone.size) + Mathf.Max(1, pKeep.size));
                 pKeep.x = Mathf.Lerp(pKeep.x, pGone.x, w);
                 pKeep.y = Mathf.Lerp(pKeep.y, pGone.y, w);
             }
+            pKeep.gx = Mathf.Lerp(pKeep.gx, pGone.gx, w);
+            pKeep.gy = Mathf.Lerp(pKeep.gy, pGone.gy, w);
             foreach (var m in pGone.memories)
                 if (m.Key != pKeep.id) Deepen(pKeep, m.Key, m.Value);
             pKeep.memories.Remove(pGone.id);
@@ -462,13 +468,19 @@ namespace DiplomacyOverhaul
             if (f.Length < 11) return null;
             try
             {
-                return new Branch
+                var b = new Branch
                 {
                     id = long.Parse(f[0]), clan = pClan, kingdom = long.Parse(f[1]), cadet = f[2] == "1", parent = long.Parse(f[3]),
                     dormant = int.Parse(f[4]), into = long.Parse(f[5]), size = int.Parse(f[6]), voice = long.Parse(f[7]),
                     x = float.Parse(f[8], CultureInfo.InvariantCulture), y = float.Parse(f[9], CultureInfo.InvariantCulture),
                     voiceSince = int.Parse(f[10])
                 };
+                if (f.Length >= 13)
+                {
+                    b.gx = float.Parse(f[11], CultureInfo.InvariantCulture);
+                    b.gy = float.Parse(f[12], CultureInfo.InvariantCulture);
+                }
+                return b;
             }
             catch (FormatException) { return null; }
         }
@@ -478,7 +490,8 @@ namespace DiplomacyOverhaul
             var parts = new List<string> { pRecord.next.ToString() };
             foreach (Branch b in pRecord.list)
                 parts.Add(string.Join(",", b.id, b.kingdom, b.cadet ? "1" : "0", b.parent, b.dormant, b.into, b.size, b.voice,
-                    b.x.ToString("F4", CultureInfo.InvariantCulture), b.y.ToString("F4", CultureInfo.InvariantCulture), b.voiceSince));
+                    b.x.ToString("F4", CultureInfo.InvariantCulture), b.y.ToString("F4", CultureInfo.InvariantCulture), b.voiceSince)
+                    + (b.gx != 0f || b.gy != 0f ? "," + b.gx.ToString("F4", CultureInfo.InvariantCulture) + "," + b.gy.ToString("F4", CultureInfo.InvariantCulture) : ""));
             pRecord.data.set(KeyList, string.Join("|", parts));
             pRecord.fresh = false;
             pRecord.dirty = false;

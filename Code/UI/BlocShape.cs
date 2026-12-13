@@ -43,7 +43,7 @@ namespace DiplomacyOverhaul
             SetVerticesDirty();
         }
 
-        static List<Vector2> ConvexHull(List<Vector2> pPoints)
+        internal static List<Vector2> ConvexHull(List<Vector2> pPoints)
         {
             var p = new List<Vector2>(pPoints);
             p.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
