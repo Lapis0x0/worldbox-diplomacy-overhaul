@@ -16,7 +16,7 @@
 
 - `Code/Perf/` 顶层源码为双模组共享，仅允许依赖 `PerfHost` 与 `SafeBy`；外交大修的实现位于 `Code/Core/PerfHost.cs`，独立版外壳位于 `packages/performance-overhaul/`（NML 编译仓库目录时自动跳过 `packages`）。开发工具 `Code/Perf/Dev/` 仅随外交大修编译。
 - 独立版在 `mod.json` 中将外交大修声明为可选依赖，双装时外交大修优先加载，独立版于 `OnModLoad` 检测到外交大修后跳过挂载补丁（补丁须于 `OnModLoad` 挂载，延至 `Init` 会导致 arm64 原生版卡死）。
-- 编译检查：`dotnet build packages/performance-overhaul/PerformanceOverhaul.csproj`；打包脚本：`tools/package-perf.sh`（输出至 `bin/dist/PerformanceOverhaul-v<版本>.zip`）；独立发版：`tools/release-perf.sh`、`tools/workshop.sh perf`（tag `perf-v<版本>`），仅在 `Code/Perf/*.cs` 或外壳改动时发版，流程见 release skill 的「性能大修」一节。
+- 编译检查：`dotnet build packages/performance-overhaul/PerformanceOverhaul.csproj`；打包脚本：`tools/package-perf.sh`（输出至 `bin/dist/PerformanceOverhaul-v<版本>.zip`）；独立发版：`tools/release-perf.sh`、`tools/workshop.sh perf`（tag `perf-v<版本>`），按需单独发版，流程见 release skill 的「性能大修」一节。
 
 ## 优化清单
 
