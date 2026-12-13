@@ -41,7 +41,7 @@ When the capital falls or the Mandate runs out, a Great Rebellion may sweep the 
 
 ## War, Treasury and Armies
 
-Wars end according to how they went. Once a war has gone far enough, both sides sit down to talk peace, settling with peace, reparations, ceded vassals or submission. Besieging armies hunt down defenders and storm a city outright when they vastly outnumber them. We also redrew the borders on the map: smooth borders follow mountains and coastlines, country names are written across the map along each realm's shape, and front lines shift as wars go back and forth.
+Wars end according to how they went. Once a war has gone far enough, both sides sit down to talk peace, settling with peace, reparations, ceded vassals or submission. Besieging armies hunt down defenders and storm a city outright when they vastly outnumber them. We also redrew the borders on the map: smooth borders follow mountains and coastlines, and front lines shift as wars go back and forth.
 
 Military power rests on finances. Taxes from across the realm flow into the treasury to pay for the **central guard** under the kingdom's command, while local troops are kept by each city. **Administrative efficiency** decides how far orders and taxes actually reach; when the treasury has money to spare, parliament decides whether it goes to **public works** in the cities or to arming the Guard.
 
@@ -51,7 +51,7 @@ War costs money. Once the treasury runs dry and pay falls behind, armies fight w
 
 ## Step In Yourself
 
-Besides watching the world run on its own, you can box-select armies and right-click to order them to attack, garrison or camp in the field, with boats arranged automatically for crossings by sea. The mod also adds a set of powers to reshape vassal ties, steer a dynasty's rise and fall, or command armies and redraw territory; in the Politics tab of the clan window, you can drag a family to rewrite its stance and bloc membership.
+Besides watching the world run on its own, you can box-select armies and right-click to order them to attack, garrison or camp in the field, with boats arranged automatically for crossings by sea. The mod also adds a set of powers to reshape vassal ties, steer a dynasty's rise and fall, or command armies and redraw territory.
 
 ## Settings and Compatibility
 
