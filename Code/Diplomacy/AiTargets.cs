@@ -72,6 +72,24 @@ namespace DiplomacyOverhaul
         }
     }
 
+    // 宣战密谋进行中仅复核目标是否同盟，目标期间可能成为己方阵营的附庸。同阵营开战时，原版联盟参战
+    // 会令宗主同时位列攻守两方，进而触发背叛判定释放其全部附庸。神力挑拨保留原版行为
+    [HarmonyPatch(typeof(DiplomacyManager), "startWar")]
+    static class Patch_StartWar
+    {
+        static bool Prefix(Kingdom pAttacker, Kingdom pDefender, WarTypeAsset pAsset, ref War __result)
+        {
+            if (!Safety.On(Sys.Vassal)) return true;
+            try
+            {
+                if (pAsset.total_war || pAsset == WarTypeLibrary.whisper_of_war || !Camp.Same(pAttacker, pDefender)) return true;
+                __result = null;
+                return false;
+            }
+            catch (Exception e) { Safety.Fail(Sys.Vassal, "同阵营开战", e); return true; }
+        }
+    }
+
     [HarmonyPatch(typeof(DiplomacyHelpers), nameof(DiplomacyHelpers.isWarNeeded))]
     static class Patch_IsWarNeeded
     {

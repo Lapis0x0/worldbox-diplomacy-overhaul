@@ -17,6 +17,7 @@
 宗主与其全部附庸构成统一的外交单元；若宗主隶属联盟，则联盟全部成员及其各自附庸共同构成一个**阵营**（无联盟时即宗主与其附庸本身）。
 
 - **目标过滤**：原版 AI 选取宣战目标与结盟对象时跳过同阵营国家，防止盟友攻击宗主的附庸。
+- **同阵营不开战**：攻守双方同阵营时，除总体战与神力挑拨外的战争一律不成立（含宣战密谋期间目标转入己方阵营、玩家指挥宣战）。交战两方因此分属不同阵营，任何国家不会同时位列攻守两方。
 - **实力评估**：AI 判定宣战时，双方兵力均按整个阵营汇总（取代原版仅统计联盟）。
 - **附庸限制**：附庸不得自行宣战、建立或加入联盟，亦不作为结盟目标（密谋池移除建盟与入盟）。
 - **界面与地图**：
@@ -159,4 +160,4 @@
 | `Independence.cs`、`Feudal.cs`、`Appanage.cs`、`DirectRule.cs`、`Territory.cs` | 独立战争、叛乱/攻城分封、威逼称臣、分封宗室、收归直辖与辖区整理 |
 | `KingdomView.cs` | 王国窗口附庸栏与地图边框配色 |
 
-原版挂点：`DiplomacyHelpers.getWarTarget` / `getAllianceTarget` / `isWarNeeded`、`Alliance.canJoin`、`BehTryNewPlot.fillRandomPlots`、`War.joinAttackers` / `joinDefenders` / `removeFromWar`、`WarManager.endWar`、`DiplomacyHelpersRebellion.startRebellion`、`City.joinAnotherKingdom`、`KingdomManager.removeObject`、`NameplateLibrary.actionAlliance`、`TooltipLibrary.showAlliance`、`MetaTypeLibrary.alliance`、`ZoneCalculator.checkFadeAndSelectionColors`（在原版淡出高亮前覆盖附庸与行省配色，供平滑边界模块直接读取）。
+原版挂点：`DiplomacyManager.startWar`、`DiplomacyHelpers.getWarTarget` / `getAllianceTarget` / `isWarNeeded`、`Alliance.canJoin`、`BehTryNewPlot.fillRandomPlots`、`War.joinAttackers` / `joinDefenders` / `removeFromWar`、`WarManager.endWar`、`DiplomacyHelpersRebellion.startRebellion`、`City.joinAnotherKingdom`、`KingdomManager.removeObject`、`NameplateLibrary.actionAlliance`、`TooltipLibrary.showAlliance`、`MetaTypeLibrary.alliance`、`ZoneCalculator.checkFadeAndSelectionColors`（在原版淡出高亮前覆盖附庸与行省配色，供平滑边界模块直接读取）。
