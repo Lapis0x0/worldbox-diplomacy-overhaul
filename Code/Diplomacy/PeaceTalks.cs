@@ -292,6 +292,7 @@ namespace DiplomacyOverhaul
 
             Kingdom lord = Vassals.Root(winner);
             bool submit = pTreaty == Treaty.Submission && lord != loser;
+            if (submit) AbsorbProvinces(loser);
             List<Kingdom> vassals = Vassals.GetVassals(loser);
             // 不允许附庸链：称臣前先剥离败方原有附庸，随后逐一裁定转属或独立
             if (submit) foreach (Kingdom v in vassals) Vassals.Clear(v);
@@ -329,6 +330,18 @@ namespace DiplomacyOverhaul
                 AddShame(loser, winner, pTreaty == Treaty.Reparations ? ShameReparations : ShameCession);
                 WorldLogs.Add(pTreaty == Treaty.Reparations ? WorldLogs.PeaceReparations : WorldLogs.PeaceCession, where, loser.king,
                     new[] { loser.data.name, winner.data.name }, new[] { loser, winner });
+            }
+        }
+
+        static void AbsorbProvinces(Kingdom pLoser)
+        {
+            foreach (Kingdom v in Vassals.GetVassals(pLoser))
+            {
+                if (!v.isAlive() || !Integration.IsProvince(v)) continue;
+                Vector2 location = v.hasCapital() ? v.capital.last_city_center : Vector2.zero;
+                string name = v.data.name;
+                if (CityActions.Annex(pLoser, v) != null) continue;
+                WorldLogs.Add(WorldLogs.DirectRule, location, pLoser.king, new[] { pLoser.data.name, name }, new[] { pLoser, pLoser });
             }
         }
 

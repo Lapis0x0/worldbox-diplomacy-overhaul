@@ -39,7 +39,7 @@ When the plot completes, terms are evaluated against the current war score. If t
 
 - **Reparations**: The loser pays a share of its treasury and every city stockpile (base 20%) directly into the victor's treasury.
 - **Cede Vassals**: Each of the loser's vassals bordering the victor's camp is evaluated for transfer. Diplomatic and ambitious victors take over vassals more readily; realms in Decline or Collapse cannot accept ceded vassals.
-- **Submission**: The loser becomes the victor's vassal at 0 Integration; any of its remaining unceded vassals become independent.
+- **Submission**: The loser first folds its provinces back into its own realm, then becomes the victor's vassal at 0 Integration; any of its other vassals not taken by the victor become independent.
 
 If the victor is itself a vassal, any ceded or subjugated realms swear fealty to the victor's overlord.
 
