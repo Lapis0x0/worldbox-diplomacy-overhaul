@@ -59,6 +59,12 @@ namespace DiplomacyOverhaul.Borders
         static void Owners(int m, int t, out object pOuter, out object pInner)
         {
             Kingdom kingdom = KingdomAt(t);
+            // 无人城市归入原版中立王国，原版照常涂色但不挂名牌
+            if (kingdom != null && kingdom.isNeutral())
+            {
+                pOuter = pInner = null;
+                return;
+            }
             if (_layer.id == "alliance")
             {
                 Kingdom root = kingdom == null ? null : Vassals.Root(kingdom);
