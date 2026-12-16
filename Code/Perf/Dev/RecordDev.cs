@@ -1,6 +1,8 @@
 using System.Collections;
 using System.IO;
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 
 namespace DiplomacyOverhaul.Perf
@@ -21,8 +23,9 @@ namespace DiplomacyOverhaul.Perf
         static IEnumerator Record(string pDir, float pSeconds, float pFps)
         {
             int height = Mathf.RoundToInt(Width * (float)Screen.height / Screen.width);
-            var full = new RenderTexture(Screen.width, Screen.height, 0);
-            var small = new RenderTexture(Width, height, 0);
+            // 原生 arm64 版屏幕默认格式为 BGRA8，不支持异步读回，固定为 RGBA32
+            var full = new RenderTexture(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
+            var small = new RenderTexture(Width, height, 0, RenderTextureFormat.ARGB32);
             var wait = new WaitForEndOfFrame();
             float end = Time.realtimeSinceStartup + pSeconds, next = 0f;
             int taken = 0, pending = 0;
@@ -38,19 +41,24 @@ namespace DiplomacyOverhaul.Perf
                     Graphics.Blit(full, small, new Vector2(1f, -1f), new Vector2(0f, 1f));
                     string path = Path.Combine(pDir, $"{taken:000}.jpg");
                     taken++;
-                    pending++;
-                    // AsyncGPUReadback 异步读回不阻塞渲染，回调在主线程执行
-                    AsyncGPUReadback.Request(small, 0, TextureFormat.RGB24, r =>
+                    System.Threading.Interlocked.Increment(ref pending);
+                    // 读回回调在主线程执行；JPG 编码与写盘交给线程池，不占用帧时间
+                    AsyncGPUReadback.Request(small, 0, TextureFormat.RGBA32, r =>
                     {
-                        pending--;
-                        if (r.hasError) return;
-                        var tex = new Texture2D(Width, height, TextureFormat.RGB24, false);
-                        tex.LoadRawTextureData(r.GetData<byte>());
-                        File.WriteAllBytes(path, tex.EncodeToJPG(90));
-                        Object.Destroy(tex);
+                        if (r.hasError)
+                        {
+                            System.Threading.Interlocked.Decrement(ref pending);
+                            return;
+                        }
+                        byte[] raw = r.GetData<byte>().ToArray();
+                        Task.Run(() =>
+                        {
+                            try { File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, GraphicsFormat.R8G8B8A8_UNorm, (uint)Width, (uint)height, 0, 90)); }
+                            finally { System.Threading.Interlocked.Decrement(ref pending); }
+                        });
                     });
                 }
-                while (pending > 0) yield return null;
+                while (System.Threading.Volatile.Read(ref pending) > 0) yield return null;
                 Dev.Log($"  record {taken} 帧 / {pSeconds} 秒");
             }
             finally

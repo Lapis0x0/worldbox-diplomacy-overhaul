@@ -25,7 +25,7 @@
 
 | 命令 | 说明 |
 |---|---|
-| `camera reset`、`camera <x> <y> <zoom>`、`camera <国家> [zoom]` | 重置镜头、移到坐标，或对准该国首都 |
+| `camera reset`、`camera <x> <y> <zoom>`、`camera <国家> [zoom]`、`camera zoom <目标> <秒数>` | 重置镜头、移到坐标，或对准该国首都；`zoom` 在指定秒数内平滑缩放至目标（按对数插值，配合 `record` 录制缩放效果） |
 | `shot <名字>` | 截图到 `bin/dev/shots/<名字>.png` |
 | `burst <名字> <张数> <间隔秒> [速度]` | 连拍为全分辨率 png（`<名字>_000.png` 起），指定速度时世界推进；每张耗时 0.5 秒以上，不适合录制动画 |
 | `record <名字> <秒数> [帧率=30]`、`record wait` | 后台录屏，后续命令照常执行；按宽 1280 存为 `bin/dev/shots/<名字>/000.jpg` 起，再用 ffmpeg 合成视频。`wait` 等待录制结束 |

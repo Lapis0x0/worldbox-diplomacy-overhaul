@@ -17,7 +17,7 @@ namespace DiplomacyOverhaul.Perf
     //   years <年数> [速度=x20]               推进指定游戏年数，每年输出 @year
     //   run <秒> <速度>                       按指定速度推进指定真实秒数
     //   wait <秒>                             暂停世界并等待指定真实秒数
-    //   camera reset | <x> <y> <zoom> | <国家> [zoom]   重置或移动镜头（按国家名对准首都）
+    //   camera reset | <x> <y> <zoom> | <国家> [zoom] | zoom <目标> <秒>   重置或移动镜头（按国家名对准首都）；zoom 平滑缩放
     //   opt <字段名|all> <on|off>             切换性能优化开关
     //   debugopt <选项> <on|off>              切换原版 DebugOption
     //   settings [页 id]                      打开模组设置窗口
@@ -769,6 +769,18 @@ namespace DiplomacyOverhaul.Perf
             {
                 World.world.centerCamera();
                 camera.resetZoom();
+                return;
+            }
+            if (a[1] == "zoom")
+            {
+                // 按对数插值，镜头在各远近等级上停留的时间相同
+                float from = camera.main_camera.orthographicSize, to = F(a[2]), seconds = F(a[3]), start = Time.realtimeSinceStartup;
+                Batch.Wait(() =>
+                {
+                    float t = Mathf.Clamp01((Time.realtimeSinceStartup - start) / seconds);
+                    camera.forceZoom(from * Mathf.Pow(to / from, Mathf.SmoothStep(0f, 1f, t)));
+                    return t >= 1f;
+                });
                 return;
             }
             Vector3 pos = camera.main_camera.transform.position;
