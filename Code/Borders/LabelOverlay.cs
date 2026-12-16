@@ -6,7 +6,7 @@ namespace DiplomacyOverhaul.Borders
     internal static class LabelOverlay
     {
         public const int FontSize = 96;
-        const float FadeInFrom = 9f, FadeInTo = 14f, ThinFrom = 0.08f, ThinTo = 0.3f, ThinAlpha = 0.5f;
+        const float FadeInFrom = 9f, FadeInTo = 14f, FadeOutFrom = 0.15f, FadeOutTo = 0.3f;
         // 远近分级：主体名称占屏高超过拆分阈值 1 ± SplitGap 时切换（留回差防抖），并按实时 SwapSeconds 交叉淡入淡出。
         const float SplitGap = 0.06f, SwapSeconds = 0.3f;
 
@@ -227,8 +227,7 @@ namespace DiplomacyOverhaul.Borders
             {
                 if (label.Own != null && !tiers) continue;
                 float px = label.Em * scale, share = px / height;
-                float fade = Step(FadeInFrom, FadeInTo, px) * Mathf.Lerp(1f, ThinAlpha, Mathf.InverseLerp(ThinFrom, ThinTo, share))
-                    * opacity;
+                float fade = Step(FadeInFrom, FadeInTo, px) * (1f - Step(FadeOutFrom, FadeOutTo, share)) * opacity;
                 if (label.Own != null) fade *= 1f - Swap(label.Own);
                 if (label.Up != null && tiers) fade *= Swap(label.Up);
                 if (fade <= 0.01f) continue;
