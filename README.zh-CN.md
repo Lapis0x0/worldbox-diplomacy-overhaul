@@ -1,6 +1,6 @@
 # 外交大修 Diplomacy Overhaul
 
-[English](README.md) | 中文
+[English](README.md) | 中文 | [Tiếng Việt](README.vi.md)
 
 <img src="preview.png" alt="外交大修" width="320">
 

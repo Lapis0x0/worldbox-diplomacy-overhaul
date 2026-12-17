@@ -20,17 +20,20 @@ grep -qx "## $version" CHANGELOG.md || fail "CHANGELOG.md 里没有 ## $version 
 
 python3 - <<'PY' || fail "JSON 检查没通过"
 import json, sys
-for f in ["mod.json", "default_config.json", "Locales/ch.json", "Locales/cz.json", "Locales/en.json"]:
+for f in ["mod.json", "default_config.json", "Locales/ch.json", "Locales/cz.json", "Locales/en.json", "Locales/vn.json"]:
     json.load(open(f, encoding="utf-8"))
 ch = json.load(open("Locales/ch.json", encoding="utf-8"))
 cz = json.load(open("Locales/cz.json", encoding="utf-8"))
 en = json.load(open("Locales/en.json", encoding="utf-8"))
+vn = json.load(open("Locales/vn.json", encoding="utf-8"))
 if ch != cz:
     sys.exit("ch.json 和 cz.json 内容不一致")
-missing = sorted(set(ch) ^ set(en))
-if missing:
-    sys.exit("中英文 key 不一致: " + ", ".join(missing))
+for name, data in (("ch", ch), ("vn", vn)):
+    missing = sorted(set(data) ^ set(en))
+    if missing:
+        sys.exit(f"{name}.json 和 en.json key 不一致: " + ", ".join(missing))
 PY
+python3 tools/check-locales.py || fail "语言文件检查没通过"
 echo "✓ JSON"
 
 build=$(dotnet build -nologo -v q 2>&1 || true)

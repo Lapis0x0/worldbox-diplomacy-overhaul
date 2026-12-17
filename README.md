@@ -1,6 +1,6 @@
 # Diplomacy Overhaul 外交大修
 
-English | [中文](README.zh-CN.md)
+English | [中文](README.zh-CN.md) | [Tiếng Việt](README.vi.md)
 
 <img src="preview.png" alt="Diplomacy Overhaul" width="320">
 
@@ -15,7 +15,7 @@ You can watch these changes unfold on their own, or command armies and use power
 - Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294
 - Requires: [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader)
 - Player guide: [all chapters](#player-guide)
-- Fully localized in English and Chinese; follows the game's language setting
+- Fully localized in English, Chinese and Vietnamese; follows the game's language setting
 
 ## More Than Conquest and Collapse
 
