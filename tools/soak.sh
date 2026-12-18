@@ -31,10 +31,10 @@ tools/dev.sh "safety" "check" >> "$out"
 echo
 echo "== 跑了 $start → $now 年"
 echo
-errors=$(tail -n +"$log_start" "$log" | grep -E "Exception|^\[外交大修\].*(出错|停用)" | grep -cv "^  at " || true)
+errors=$(tail -n +"$log_start" "$log" | grep -E "Exception|^\[(外交大修|异常隔离)\].*(出错|停用)" | grep -cv "^  at " || true)
 if [ "$errors" -gt 0 ]; then
   echo "✗ 日志里有 $errors 条异常："
-  tail -n +"$log_start" "$log" | grep -E "Exception|^\[外交大修\].*(出错|停用)" | cut -c1-160 | sort | uniq -c | sort -rn | head -15
+  tail -n +"$log_start" "$log" | grep -E "Exception|^\[(外交大修|异常隔离)\].*(出错|停用)" | cut -c1-160 | sort | uniq -c | sort -rn | head -15
 else
   echo "✓ 日志里没有异常"
 fi

@@ -22,12 +22,10 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 隔离单项好感异常：原版单项抛异常会中断整次计算并向上传播，此处单项记 0 并按 ID 去重日志
+    // 隔离单项好感异常：原版单项抛异常会中断整次计算并向上传播，此处单项记 0
     [HarmonyPatch(typeof(KingdomOpinion), nameof(KingdomOpinion.calculate))]
     static class Patch_OpinionCalculate
     {
-        static readonly HashSet<string> _reported = new HashSet<string>();
-
         static bool Prefix(KingdomOpinion __instance, Kingdom pMain, Kingdom pTarget)
         {
             __instance.total = 0;
@@ -41,8 +39,7 @@ namespace DiplomacyOverhaul
                 }
                 catch (Exception e)
                 {
-                    if (_reported.Add(asset.id))
-                        Debug.LogError($"[外交大修] 好感项 {asset.id} 出错，已按 0 计算（{pMain?.data?.name} → {pTarget?.data?.name}）：{e}");
+                    Isolation.Contain($"好感项 {asset.id}", e, $"{pMain?.data?.name} → {pTarget?.data?.name}");
                     continue;
                 }
                 __instance.total += value;

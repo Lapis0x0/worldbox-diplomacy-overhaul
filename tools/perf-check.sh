@@ -39,11 +39,11 @@ fi
 
 grep '^#' "$dir/latest.txt" | sed 's/^# //'
 echo
-# 读档等原版自己的提示不算；模组隔离下来的异常以 [外交大修] 开头
-errors=$(tail -n +"$log_start" "$log" | grep -E "Exception|^\[外交大修\].*出错" | grep -cv "^  at " || true)
+# 读档等原版自己的提示不算；模组隔离下来的异常以 [外交大修] 或 [异常隔离] 开头
+errors=$(tail -n +"$log_start" "$log" | grep -E "Exception|^\[(外交大修|异常隔离)\].*出错" | grep -cv "^  at " || true)
 if [ "$errors" -gt 0 ]; then
   echo "✗ 运行期间日志里有 $errors 条异常："
-  tail -n +"$log_start" "$log" | grep -E "Exception|^\[外交大修\].*出错" | sort | uniq -c | sort -rn | head -10
+  tail -n +"$log_start" "$log" | grep -E "Exception|^\[(外交大修|异常隔离)\].*出错" | sort | uniq -c | sort -rn | head -10
 else
   echo "运行期间没有异常"
 fi

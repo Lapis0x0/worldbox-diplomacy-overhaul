@@ -59,6 +59,8 @@ namespace DiplomacyOverhaul
         public const string BlocMerged = "vd_log_bloc_merged";
         public const string SafetyOff = "vd_log_safety_off";
         public const string Isolation = "vd_log_isolation";
+        public const string IsolationMod = "vd_log_isolation_mod";
+        public const string IsolationSpecies = "vd_log_isolation_species";
 
         public static void Init()
         {
@@ -116,6 +118,8 @@ namespace DiplomacyOverhaul
             Register(BlocMerged, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$partner$", "$bloc$");
             Register(SafetyOff, "ui/Icons/iconShield", Toolbox.color_log_warning, "$system$");
             Register(Isolation, "ui/Icons/iconShield", Toolbox.color_log_warning);
+            Register(IsolationMod, "ui/Icons/iconShield", Toolbox.color_log_warning, "$mod$");
+            Register(IsolationSpecies, "ui/Icons/iconShield", Toolbox.color_log_warning, "$id$");
             Retitle("king_new", "$kingdom$", "$king$");
             Retitle("king_left", "$kingdom$", "$king$");
             Retitle("king_dead", "$kingdom$", "$king$");

@@ -644,9 +644,11 @@ namespace DiplomacyOverhaul.Perf
                         int n = a.Length > 3 ? int.Parse(a[3]) : 1;
                         for (int i = 0; i < n; i++) Safety.Fail(sys, "开发命令模拟", new InvalidOperationException("safety fail"));
                     }
-                    else if (a.Length > 1 && a[1] == "reset") Safety.Reset();
+                    else if (a.Length > 1 && a[1] == "reset") { Safety.Reset(); Isolation.Reset(); }
                     else if (a.Length > 3 && a[1] == "throw" && a[2] == "kingdom") Dev_ThrowInKingdomAI.On = a[3] == "on";
+                    else if (a.Length > 3 && a[1] == "throw" && a[2] == "mod") IsolationDev.ThrowAsMod(a[3] == "on");
                     else if (a.Length > 2 && a[1] == "throw") Dev_ThrowInCity.On = a[2] == "on";
+                    else if (a.Length > 2 && a[1] == "orphan") IsolationDev.Orphan(a[2]);
                     Log("  " + string.Join(" ", Enum.GetValues(typeof(Sys)).Cast<Sys>().Select(s => s + "=" + (Safety.On(s) ? "on" : "off"))));
                     break;
                 case "field":
@@ -859,12 +861,15 @@ namespace DiplomacyOverhaul.Perf
     static class Dev_ThrowInCity
     {
         public static bool On;
+        public static Action Foreign;
 
         static bool Prepare() => Dev.Enabled;
 
         static void Prefix(City __instance)
         {
-            if (On && __instance == World.world.cities.list[0]) throw new InvalidOperationException("safety throw");
+            if ((!On && Foreign == null) || __instance != World.world.cities.list[0]) return;
+            if (On) throw new InvalidOperationException("safety throw");
+            Foreign();
         }
     }
 

@@ -54,7 +54,8 @@ namespace DiplomacyOverhaul.Perf
             foreach (Actor a in World.world.units)
             {
                 if (a == null || !a.isAlive()) continue;
-                if (a.kingdom != null && a.kingdom.asset == null) Violation("单位属于已移除的国家", $"{a.asset?.id} {a.name}");
+                if (a.kingdom == null) Violation("单位没有所属国家", $"{a.asset?.id} {a.name}");
+                else if (a.kingdom.asset == null) Violation("单位属于已移除的国家", $"{a.asset?.id} {a.name}");
             }
 
             foreach (Army army in World.world.armies)

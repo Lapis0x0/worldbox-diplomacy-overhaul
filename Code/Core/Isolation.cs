@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
 using HarmonyLib;
-using NeoModLoader.General;
 using Debug = UnityEngine.Debug;
 
 namespace DiplomacyOverhaul
@@ -26,12 +25,13 @@ namespace DiplomacyOverhaul
         static readonly Dictionary<string, Spot> _spots = new Dictionary<string, Spot>();
         static readonly Dictionary<long, int> _failures = new Dictionary<long, int>();
         static readonly Stopwatch _clock = Stopwatch.StartNew();
-        static bool _tipped;
-        static bool _pendingTip;
+        // 异常可能来自并行线程，通知延后至主线程帧首发送；同一来源每局只通知一次
+        static readonly HashSet<string> _tipped = new HashSet<string>();
+        static readonly Queue<Verdict> _pendingTips = new Queue<Verdict>();
 
         public static void ActorFailed(Actor pActor, string pStep, Exception pError)
         {
-            Report($"单位 {pActor?.asset?.id} 的 {pStep}", pError);
+            Contain($"单位 {pActor?.asset?.id} 的 {pStep}", pError);
             if (pActor == null || !pActor.isAlive()) return;
             _failures.TryGetValue(pActor.data.id, out int n);
             _failures[pActor.data.id] = ++n;
@@ -40,11 +40,17 @@ namespace DiplomacyOverhaul
                 if (n >= 2) pActor.removeFromArmy();
                 pActor.cancelAllBeh();
             }
-            catch (Exception e) { Report($"单位 {pActor.asset?.id} 出错后的恢复", e); }
+            catch (Exception e) { Contain($"单位 {pActor.asset?.id} 出错后的恢复", e); }
         }
 
-        // 首次与达到持续阈值时记录堆栈；归因到原版或其他模组的异常降级为 Warning 且不弹窗，避免触发原版控制台误报本模组
-        public static void Report(string pWhere, Exception pError, string pSubject = null)
+        // 本模组自身逻辑抛出的异常：堆栈未指向其他模组时归本模组
+        public static void Report(string pWhere, Exception pError, string pSubject = null) => Record(pWhere, pError, pSubject, true);
+
+        // 从原版循环拦下的异常：没有证据时不归给任何一方
+        public static void Contain(string pWhere, Exception pError, string pSubject = null) => Record(pWhere, pError, pSubject, false);
+
+        // 首次与达到持续阈值时记录堆栈。只有本模组的异常记 Error：原版收到首条 Error 会自动弹出控制台
+        static void Record(string pWhere, Exception pError, string pSubject, bool pOwnCode)
         {
             string key = pWhere + "|" + pError.GetType().Name;
             double now = _clock.Elapsed.TotalSeconds;
@@ -68,31 +74,37 @@ namespace DiplomacyOverhaul
                     spot.persistent = persistent = true;
             }
             if (!first && !persistent) return;
-            string mod = Culprit.Of(pError, out bool vanilla);
-            bool others = mod != null || vanilla;
-            if (persistent && !others)
+            Verdict verdict = Culprit.Of(pError, pOwnCode);
+            if (persistent && verdict.Blame != Blame.Unknown)
             {
                 lock (_spots)
                 {
-                    if (!_tipped) _tipped = _pendingTip = true;
+                    if (_tipped.Add(verdict.Blame + "|" + verdict.Name)) _pendingTips.Enqueue(verdict);
                 }
             }
-            string subject = pSubject == null ? "" : $"（{pSubject}）";
-            string from = mod != null ? $"出错的代码在模组 {mod} 里，" : vanilla ? "出错的代码在原版里，" : "";
-            Action<object> log = others ? (Action<object>)Debug.LogWarning : Debug.LogError;
-            if (first) log($"[外交大修] {pWhere}{subject} 出错，{from}已跳过，其余照常更新：{pError}");
-            if (persistent) log($"[外交大修] {pWhere}{subject} 持续出错，{from}{PersistWindowSeconds} 秒内 {count} 次：{pError}");
+            bool own = verdict.Blame == Blame.Self;
+            string head = (own ? "[外交大修] " : "[异常隔离] ") + pWhere + (pSubject == null ? "" : $"（{pSubject}）");
+            Action<object> log = own ? (Action<object>)Debug.LogError : Debug.LogWarning;
+            if (first) log($"{head} 出错，{verdict.Detail}，已跳过本次执行：{pError}");
+            if (persistent) log($"{head} 持续出错，{verdict.Detail}，{PersistWindowSeconds} 秒内 {count} 次：{pError}");
         }
 
         public static void Tick()
         {
+            if (_pendingTips.Count == 0) return;
             lock (_spots)
             {
-                if (!_pendingTip) return;
-                _pendingTip = false;
+                try
+                {
+                    while (_pendingTips.Count > 0)
+                    {
+                        Verdict v = _pendingTips.Dequeue();
+                        if (v.Blame == Blame.Self) WorldLogs.Notice(WorldLogs.Isolation);
+                        else WorldLogs.Notice(v.Blame == Blame.Mod ? WorldLogs.IsolationMod : WorldLogs.IsolationSpecies, v.Name);
+                    }
+                }
+                catch (Exception e) { Debug.LogError($"[外交大修] 异常提示出错：{e}"); }
             }
-            try { WorldLogs.Notice(WorldLogs.Isolation); }
-            catch (Exception e) { Debug.LogError($"[外交大修] 异常保护的提示出错：{e}"); }
         }
 
         public static void Reset()
@@ -100,76 +112,94 @@ namespace DiplomacyOverhaul
             lock (_spots)
             {
                 _spots.Clear();
-                _tipped = _pendingTip = false;
+                _tipped.Clear();
+                _pendingTips.Clear();
             }
             _failures.Clear();
         }
     }
 
-    // 跳过运行时与框架栈帧，将异常归因到首个非本模组/NML 栈帧；AggregateException 解包至内部异常
+    enum Blame
+    {
+        Unknown,
+        Self,
+        Mod,
+        Species
+    }
+
+    struct Verdict
+    {
+        public Blame Blame;
+        public string Name;
+        public string Detail;
+    }
+
+    // 异常归因：依次依据堆栈中的模组、捕获位置、损坏的单位数据；均无证据时为 Unknown
     static class Culprit
     {
-        static readonly Dictionary<Assembly, string> _names = new Dictionary<Assembly, string>();
-
-        public static string Of(Exception pError, out bool pVanilla)
+        public static Verdict Of(Exception pError, bool pOwnCode)
         {
-            pVanilla = false;
             try
             {
                 while (pError is AggregateException agg && agg.InnerException != null) pError = agg.InnerException;
-                StackFrame[] frames = new StackTrace(pError, false).GetFrames();
-                if (frames == null) return null;
-                foreach (StackFrame frame in frames)
+                StackFrame[] frames = new StackTrace(pError, false).GetFrames() ?? new StackFrame[0];
+                // 末帧是捕获异常的方法：本模组接管的原版循环中即为本模组代码，不构成证据
+                for (int i = 0; i < frames.Length - 1; i++)
                 {
-                    // Harmony 补丁方法在栈中为动态方法，需还原为原始方法以识别归属程序集
-                    MethodBase method = Harmony.GetMethodFromStackframe(frame);
-                    Type type = method?.DeclaringType;
-                    if (type == null) return null;
-                    Assembly asm = type.Assembly;
-                    string name = asm.GetName().Name;
-                    if (IsRuntime(name)) continue;
-                    if (name.StartsWith("Assembly-CSharp"))
-                    {
-                        pVanilla = true;
-                        return null;
-                    }
-                    if (asm == typeof(Culprit).Assembly || name == "NeoModLoader") return null;
-                    return NameOf(asm, type);
+                    // 打过补丁的方法为动态方法，无所属类型；其中的补丁各有独立栈帧，跳过不影响判断。
+                    // 不用 Harmony.GetMethodFromStackframe：HarmonyX 2.9 对未打补丁的方法抛空引用
+                    Assembly asm = frames[i].GetMethod()?.DeclaringType?.Assembly;
+                    if (asm == null) continue;
+                    if (asm == typeof(Culprit).Assembly) return Self;
+                    string mod = ModOf(asm);
+                    if (mod != null) return new Verdict { Blame = Blame.Mod, Name = mod, Detail = $"出错的代码在模组 {mod} 里" };
+                }
+                if (pOwnCode) return Self;
+                // 遍历单位仅限主线程
+                if (ThreadHelper.isMainThread() && Orphan(out bool undefined) is Actor orphan)
+                {
+                    string id = orphan.asset?.id;
+                    return undefined
+                        ? new Verdict { Blame = Blame.Species, Name = id, Detail = $"疑似由单位 {id} 引起（野生王国 {orphan.asset.kingdom_id_wild} 未登记，单位没有所属国家）" }
+                        : new Verdict { Detail = $"来源未确定（单位 {id} 没有所属国家）" };
                 }
             }
-            catch { }
-            return null;
+            catch (Exception e) { return pOwnCode ? Self : new Verdict { Detail = $"来源未确定（归因失败：{e.GetType().Name}）" }; }
+            return new Verdict { Detail = "来源未确定" };
         }
 
-        static bool IsRuntime(string pName)
-        {
-            return pName == "mscorlib" || pName == "netstandard" || pName == "System" || pName.StartsWith("System.")
-                || pName.StartsWith("Mono.") || pName == "UnityEngine" || pName.StartsWith("UnityEngine.")
-                || pName == "0Harmony" || pName.StartsWith("MonoMod");
-        }
+        static Verdict Self => new Verdict { Blame = Blame.Self, Detail = "出错的代码在外交大修里" };
 
-        // 依次按 NML 源码程序集名（UID）、入口程序集与命名空间识别来源模组
-        static string NameOf(Assembly pAsm, Type pType)
+        // 没有所属国家的存活单位会使原版每帧的单位分类抛空引用，整个模拟停摆。
+        // 物种的野生王国未登记时（pUndefined），该物种生成的单位必然如此，优先返回
+        public static Actor Orphan(out bool pUndefined)
         {
-            lock (_names)
+            pUndefined = false;
+            Actor found = null;
+            foreach (Actor a in World.world.units)
             {
-                if (_names.TryGetValue(pAsm, out string cached)) return cached;
-                string asmName = pAsm.GetName().Name;
-                string name = null;
-                foreach (NeoModLoader.api.IMod mod in NeoModLoader.WorldBoxMod.LoadedMods)
+                if (a == null || !a.isAlive() || a.kingdom != null) continue;
+                if (a.asset != null && World.world.kingdoms_wild.get(a.asset.kingdom_id_wild) == null)
                 {
-                    NeoModLoader.api.ModDeclare decl = mod?.GetDeclaration();
-                    if (decl == null) continue;
-                    if (decl.UID == asmName || mod.GetType().Assembly == pAsm)
-                    {
-                        name = decl.Name;
-                        break;
-                    }
+                    pUndefined = true;
+                    return a;
                 }
-                if (string.IsNullOrEmpty(name)) name = pType.Namespace ?? asmName;
-                _names[pAsm] = name;
-                return name;
+                if (found == null) found = a;
             }
+            return found;
+        }
+
+        // NML 源码模组的程序集名为 UID，预编译模组按入口类型所在程序集识别
+        static string ModOf(Assembly pAsm)
+        {
+            string asmName = pAsm.GetName().Name;
+            foreach (NeoModLoader.api.IMod mod in NeoModLoader.WorldBoxMod.LoadedMods)
+            {
+                NeoModLoader.api.ModDeclare decl = mod?.GetDeclaration();
+                if (decl == null || (decl.UID != asmName && mod.GetType().Assembly != pAsm)) continue;
+                return string.IsNullOrEmpty(decl.Name) ? asmName : decl.Name;
+            }
+            return null;
         }
     }
 
@@ -179,7 +209,7 @@ namespace DiplomacyOverhaul
     {
         static Exception Finalizer(Exception __exception, object pObj)
         {
-            if (__exception != null) Isolation.Report($"批处理任务 {Traverse.Create(pObj).Field("id").GetValue<string>()}", __exception);
+            if (__exception != null) Isolation.Contain($"批处理任务 {Traverse.Create(pObj).Field("id").GetValue<string>()}", __exception);
             return null;
         }
     }
@@ -201,7 +231,7 @@ namespace DiplomacyOverhaul
 
         static Exception Finalizer(Exception __exception, MethodBase __originalMethod)
         {
-            if (__exception != null) Isolation.Report($"原版 {__originalMethod.DeclaringType?.Name}.{__originalMethod.Name}", __exception);
+            if (__exception != null) Isolation.Contain($"原版 {__originalMethod.DeclaringType?.Name}.{__originalMethod.Name}", __exception);
             return null;
         }
     }
@@ -229,7 +259,7 @@ namespace DiplomacyOverhaul
         static Exception Finalizer(Exception __exception, object __instance, MethodBase __originalMethod)
         {
             if (__exception == null) return null;
-            Isolation.Report($"原版 {__originalMethod.DeclaringType?.Name}.{__originalMethod.Name}", __exception, Describe(__instance));
+            Isolation.Contain($"原版 {__originalMethod.DeclaringType?.Name}.{__originalMethod.Name}", __exception, Describe(__instance));
             try
             {
                 switch (__instance)
@@ -246,7 +276,7 @@ namespace DiplomacyOverhaul
                         break;
                 }
             }
-            catch (Exception e) { Isolation.Report($"原版 {__originalMethod.DeclaringType?.Name} 出错后的恢复", e); }
+            catch (Exception e) { Isolation.Contain($"原版 {__originalMethod.DeclaringType?.Name} 出错后的恢复", e); }
             return null;
         }
 
@@ -282,7 +312,7 @@ namespace DiplomacyOverhaul
                 }
                 catch (Exception e)
                 {
-                    Isolation.Report($"弹道 {p.asset?.id}", e);
+                    Isolation.Contain($"弹道 {p.asset?.id}", e);
                     p.setState(ProjectileState.ToRemove);
                 }
             }

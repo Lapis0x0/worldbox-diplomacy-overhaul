@@ -22,10 +22,24 @@
 
 ## 原版侧：逐环异常拦截与归因
 
-拦截原版及第三方模组漏出的异常，单点故障仅丢弃当前对象本帧结果，保障后续流程继续运转（日志前缀 `[外交大修]`）。
+拦截原版及第三方模组漏出的异常，单点故障仅丢弃当前对象本帧结果，保障后续流程继续运转。
 
-- **日志节流与级别**：按「位置 + 异常类型」计数（高频时不重复采集堆栈）。首次记录完整堆栈；同一位置 60 秒内异常达 10 次视为持续故障，再记一次堆栈并向玩家弹出一次通知（每局至多一次，仅弹窗不入历史）。若归因确认为原版或第三方模组，日志降级为 `Warning` 且不弹窗（避免原版收到首条 `Error` 时误弹带本模组前缀的控制台；`perf-check.sh` 与 `soak.sh` 仍计入统计）；归属本模组、NML 或未知来源则记 `Error`。
-- **异常归因（`Culprit`）**：拆解 `AggregateException` 内层异常，自栈顶跳过运行时、Unity 与 Harmony 框架帧（`mscorlib`、`System.*`、`UnityEngine.*`、`0Harmony`），还原 Harmony 动态方法为原方法：命中第三方模组时反查 `WorldBoxMod.LoadedMods` 输出模组名（或命名空间），命中原版时标注「出错的代码在原版里」。仅在写日志时执行，零常态开销。
+- **两个入口**：本模组自身逻辑的 `catch` 调用 `Isolation.Report`（`Safety.Fail` 亦经此处）；从原版循环拦下的异常调用 `Isolation.Contain`。捕获位置本身即归因证据，新增拦截点须选对入口。
+- **日志节流**：按「位置 + 异常类型」计数。首次记录完整堆栈；同一位置 60 秒内异常达 10 次视为持续故障，再记一次堆栈并弹出提示。仅这两次执行归因，其余只累加计数；正常运行时无额外开销。
+- **异常归因（`Culprit`）**：以证据定责，按下表顺序判断，归因过程自身出错时等同无证据。
+
+| 顺序 | 证据 | 归属 | 日志 | 左上角提示 |
+|---|---|---|---|---|
+| 1 | 自栈顶向下首个属于模组的栈帧（`AggregateException` 取内层异常） | 该模组 | 本模组为 `Error`、前缀 `[外交大修]`；其他模组为 `Warning`、前缀 `[异常隔离]` | `vd_log_isolation` / `vd_log_isolation_mod` |
+| 2 | 堆栈中无模组，由 `Report` 记录 | 本模组 | 同上 | `vd_log_isolation` |
+| 3 | 堆栈中无模组，由 `Contain` 记录，且存在没有所属国家、其 `kingdom_id_wild` 未登记的单位 | 疑似该物种 | `Warning`，`[异常隔离]`，写明物种 id | `vd_log_isolation_species` |
+| 4 | 以上均无 | 来源未确定 | `Warning`，`[异常隔离]`；存在没有所属国家的单位时附物种 id | 无 |
+
+  - 末帧是捕获异常的方法，不计入证据：`Guard.cs` 与弹道循环由本模组接管，末帧恒为本模组代码。
+  - 栈帧所属模组按程序集名（NML 源码模组为 UID）或入口类型所在程序集匹配 `WorldBoxMod.LoadedMods`；匹配不到的程序集（原版、运行时、第三方库）跳过并继续向下查找。
+  - 仅本模组的异常记 `Error`：原版收到首条 `Error` 会自动弹出控制台。
+  - 提示仅弹窗、不入历史；同一来源每局至多一次。非本模组的提示不出现「外交大修」字样。
+- **未登记的野生王国**：原版在 `MapBox.Awake` 中一次性建立 `kingdoms_wild`，早于模组加载。其他模组新增物种时若只注册 `KingdomAsset` 而未调用 `WildKingdomsManager.newWildKingdom`，生成的单位 `kingdom` 为空，`ActorManager.prepareForMetaChecks` 每帧抛空引用，整个模拟停摆。
 
 **拦截覆盖范围**：
 - **单位批处理**：`BatchActors.b4_checkTaskVerifier`、`b6_0_updateDecision`、`b6_updateAI`（由 `Guard.cs` 接管循环）逐单位捕获；首次异常调用 `cancelAllBeh` 中止动作，复发时先移出军队再中止。
@@ -35,7 +49,7 @@
 - **并行属性重算**：不经 `runUpdater`，由并行阶段内模组补丁各自捕获。
 - **弹道更新**：`ProjectileManager.updateProjectiles` 逐支捕获，异常弹道立即移除，防止阻塞后续登记。
 
-开发命令 `safety throw on` 可注入单城每帧异常以验证隔离与日志节流。
+开发命令 `safety throw on`、`safety throw mod on`、`safety orphan species`、`safety orphan plain` 依次构造归因表中本模组、其他模组、疑似物种、来源未确定四种情况；切换前以 `safety reset` 清空计数。
 
 ## 原版已知缺陷修复
 
