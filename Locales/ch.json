@@ -1141,6 +1141,7 @@
   "vd_rf_coverage": "覆盖人口",
   "vd_rf_comma": "，",
   "vd_rf_verdict_done": "已推行",
+  "vd_rf_verdict_effective": "已生效，继续推开",
   "vd_rf_verdict_success": "预计成功",
   "vd_rf_verdict_fail": "预计失败",
   "vd_rf_verdict_years": "预计 $years$ 年后成功",

@@ -1141,6 +1141,7 @@
   "vd_rf_coverage": "População abrangida",
   "vd_rf_comma": ", ",
   "vd_rf_verdict_done": "Implementada",
+  "vd_rf_verdict_effective": "Em vigor, ainda se expandindo",
   "vd_rf_verdict_success": "Deve ter sucesso",
   "vd_rf_verdict_fail": "Deve fracassar",
   "vd_rf_verdict_years": "Sucesso em cerca de $years$ anos",

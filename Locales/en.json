@@ -1141,6 +1141,7 @@
   "vd_rf_coverage": "Population covered",
   "vd_rf_comma": ", ",
   "vd_rf_verdict_done": "Enacted",
+  "vd_rf_verdict_effective": "In effect, still spreading",
   "vd_rf_verdict_success": "Expected to succeed",
   "vd_rf_verdict_fail": "Expected to fail",
   "vd_rf_verdict_years": "Succeeds in about $years$ years",

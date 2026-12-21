@@ -139,7 +139,8 @@ namespace DiplomacyOverhaul
             }
             if (pState == ReformState.Active)
             {
-                if (cov >= Reforms.Threshold) return (LM.Get("vd_rf_verdict_done"), Gold);
+                // 覆盖过半即生效，议程继续向余下城市推开
+                if (cov >= Reforms.Threshold) return (LM.Get("vd_rf_verdict_effective"), Gold);
                 if (proj < Reforms.Threshold) return (LM.Get("vd_rf_verdict_fail"), Bad);
                 return (LM.Get("vd_rf_verdict_years").Replace("$years$", YearsTo(Reforms.Threshold, cov, total).ToString()), Gold);
             }
