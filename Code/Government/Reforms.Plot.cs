@@ -6,7 +6,7 @@ namespace DiplomacyOverhaul
     // 「推行改革」密谋：统治者按评分立项，执行即开始推行
     public static partial class Reforms
     {
-        const int PlotLevel = 3;
+        const int PlotLevel = 1;
         const int PlotCost = 20;
         const float UrgencyDecay = 30f;
 
