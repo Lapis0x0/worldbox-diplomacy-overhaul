@@ -11,7 +11,7 @@ While policies set a realm's immediate direction through parliamentary votes, **
 
 - **Setting an Agenda**: A reigning ruler starts an agenda via the *Push Reform* plot (one agenda at a time), weighing their own stance, domestic resistance, and the urgency of dynastic decay. Aging realms with heavy decay push reforms more eagerly.
 - **City-by-City Rollout**: Progress starts in the capital and spreads to neighboring cities once a neighbor passes 50% (reaching overseas cities by distance from the capital once land fronts stall). Capable rulers, higher administrative efficiency, loyal cities, and supportive clans all speed rollout.
-- **Funding**: While an agenda is active, 20% of the year's tax receipts is drawn from the treasury after troop pay and logged under **Reforms** in the ledger.
+- **Funding**: While an agenda is active, 20% of the year's tax receipts—but no less than 60 / 90 / 120 gold per year for Tier I / II / III—is drawn from the treasury after troop pay and logged under **Reforms** in the ledger.
 - **Enactment and Renewal**:
   - **Enacted**: As soon as **50%** of the realm's population has adopted the tier, it takes effect—unlocking the next tier (or the new policy option at Tier III). The agenda continues rolling out to remaining cities until no city can advance further.
   - **Scope**: City-level effects apply only in cities that have completed the tier; realm-level effects apply in full once enacted.
@@ -22,7 +22,7 @@ While policies set a realm's immediate direction through parliamentary votes, **
 - **Resistance**: A city's stance follows its lord's clan (or the unified stance of their parliamentary bloc). Supporters accelerate progress; opponents slow it down, and strong opposition halts rollout altogether (**resistance**). Resisting cities lose −5 loyalty per year while targeted (up to −30), which can spark rebellion.
 - **Treasury Shortfalls**: If the treasury cannot cover the year's reform funding, rollout pauses nationwide. After 2 consecutive years of shortfall, cities currently in progress lose 10% progress per year (completed cities are unaffected); after 5 consecutive years, the agenda is abandoned.
 - **Failure**: If an agenda stalls (resistance, low loyalty or no cities left to reach) before reaching 50% coverage, it fails. Existing city progress is kept for future attempts, and the ruler will not propose that branch again for 10 years.
-- **Regression**: Cities with negative core loyalty lose 10% adoption per year across all branches until loyalty recovers. If regression, rapid expansion, or secession drops coverage below 50%, the tier lapses—and any Tier III policy option reverts to the adjacent standard option.
+- **Regression**: Each year, a city with negative core loyalty loses 10% adoption in its least-established reform (the branch it has adopted least) until loyalty recovers; fully adopted higher tiers are the last to erode. If regression, rapid expansion, or secession drops coverage below 50%, the tier lapses—and any Tier III policy option reverts to the adjacent standard option.
 
 ## Interface and Player Controls
 

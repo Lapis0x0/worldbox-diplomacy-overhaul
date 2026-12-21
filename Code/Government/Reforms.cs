@@ -31,6 +31,7 @@ namespace DiplomacyOverhaul
         const int ShortYears = 2, ShortGiveUp = 5;
         const float MinGain = 0.05f;
         const float FundShare = 0.2f;
+        static readonly int[] FundFloor = { 60, 90, 120 };
         const float DecayCut = 0.2f;
         const int ResistLoyalty = -5, ResistCap = -30;
         public const int Cooldown = 20, FailCooldown = 10;
@@ -178,15 +179,34 @@ namespace DiplomacyOverhaul
             return v;
         }
 
-        // 倒退中：城市忠诚为负且该支仍有采纳
-        public static bool Regressing(City pCity, int pDom, int pSide) =>
-            CoreLoyalty(pCity) < 0 && Adoption(pCity, pDom, pSide) > Eps;
+        // 倒退的一支：该城采纳度最低且大于 0 的一支，根基最浅的改革先被抛弃
+        static bool RegressTarget(City pCity, out int pDom, out int pSide)
+        {
+            pDom = pSide = -1;
+            float min = float.MaxValue;
+            for (int d = 0; d < DomainCount; d++)
+                for (int s = 0; s < 2; s++)
+                {
+                    float a = Adoption(pCity, d, s);
+                    if (a > Eps && a < min - Eps)
+                    {
+                        min = a;
+                        pDom = d;
+                        pSide = s;
+                    }
+                }
+            return pDom >= 0;
+        }
 
-        // 倒退总是先削该城已有的最高一级：只有采纳度落在 (lv − 1, lv] 的城才在这一级倒退
+        // 倒退中：城市忠诚为负且该支是这座城当年倒退的一支
+        public static bool Regressing(City pCity, int pDom, int pSide) =>
+            CoreLoyalty(pCity) < 0 && RegressTarget(pCity, out int d, out int s) && d == pDom && s == pSide;
+
+        // 倒退总是先削该支已有的最高一级：只有采纳度落在 (lv − 1, lv] 的城才在这一级倒退
         public static bool RegressesAt(City pCity, int pDom, int pSide, int pLv)
         {
             float a = Adoption(pCity, pDom, pSide);
-            return a > pLv - 1 + Eps && a <= pLv + Eps && CoreLoyalty(pCity) < 0;
+            return a > pLv - 1 + Eps && a <= pLv + Eps && Regressing(pCity, pDom, pSide);
         }
 
         public static bool Regressing(Kingdom pKingdom, int pDom, int pSide, int pLv)
@@ -285,25 +305,20 @@ namespace DiplomacyOverhaul
             RefreshDamage(pKingdom);
         }
 
-        // 倒退：忠诚为负的城，每支采纳度每年 −0.1
+        // 倒退：忠诚为负的城每年只退一支 0.1
         static void Regress(Kingdom pKingdom)
         {
             foreach (City c in pKingdom.getCities())
             {
-                if (CoreLoyalty(c) >= 0) continue;
-                for (int d = 0; d < DomainCount; d++)
-                    for (int s = 0; s < 2; s++)
-                    {
-                        float a = Adoption(c, d, s);
-                        if (a > Eps) SetAdoption(c, d, s, a - DecayRate);
-                    }
+                if (CoreLoyalty(c) >= 0 || !RegressTarget(c, out int d, out int s)) continue;
+                SetAdoption(c, d, s, Adoption(c, d, s) - DecayRate);
             }
         }
 
         static void Advance(Kingdom pKingdom, int pAgenda)
         {
             Decode(pAgenda, out int dom, out int side, out int lv);
-            if (!Fund(pKingdom))
+            if (!Fund(pKingdom, lv))
             {
                 pKingdom.data.get(KeyShort, out int shortYears, 0);
                 pKingdom.data.set(KeyShort, ++shortYears);
@@ -350,11 +365,13 @@ namespace DiplomacyOverhaul
             if (reach <= 0 || pace / reach < MinGain) End(pKingdom, cov < Threshold);
         }
 
-        // 拨款：当年税收入账的 20%；国库不足则全国停推
-        static bool Fund(Kingdom pKingdom)
+        // 拨款：当年税收入账的 20%，不低于按级定额；国库不足则全国停推
+        static int FundNeed(Kingdom pKingdom, int pLv) =>
+            Mathf.Max(FundFloor[pLv - 1], Mathf.RoundToInt(Ledger.ThisYear(pKingdom, Ledger.Flow.Tax) * FundShare));
+
+        static bool Fund(Kingdom pKingdom, int pLv)
         {
-            int need = Mathf.RoundToInt(Ledger.ThisYear(pKingdom, Ledger.Flow.Tax) * FundShare);
-            if (need <= 0) return true;
+            int need = FundNeed(pKingdom, pLv);
             if (Treasury.Get(pKingdom) < need) return false;
             int paid = Treasury.Take(pKingdom, need);
             Ledger.Record(pKingdom, Ledger.Flow.Reform, paid);

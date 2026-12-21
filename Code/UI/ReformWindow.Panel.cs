@@ -59,7 +59,7 @@ namespace DiplomacyOverhaul
                 if (st == ReformState.Active || st == ReformState.Done)
                 {
                     if (r.f >= 0.999f) r.mark = st == ReformState.Done && Reforms.RegressesAt(c, _dom, _side, _lv) ? CityMark.Regress : CityMark.Done;
-                    else if (r.f > 0f && Reforms.CoreLoyalty(c) < 0) r.mark = CityMark.Regress;
+                    else if (r.f > 0f && Reforms.Regressing(c, _dom, _side)) r.mark = CityMark.Regress;
                     // 已推行而非议程的一级不再推进，未推满的城一律视为未推及
                     else if (st == ReformState.Done) r.mark = CityMark.Unreached;
                     else if (resist) r.mark = CityMark.Resist;
