@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using NeoModLoader.General;
 using UnityEngine;
@@ -83,7 +85,35 @@ namespace DiplomacyOverhaul
     [HarmonyPatch(typeof(SelectedKingdom), "showStatsGeneral")]
     static class Patch_SelectedKingdomTreasury
     {
-        static void Postfix(SelectedKingdom __instance, Kingdom pKingdom)
+        // 金币格每次刷新只能写入一次：数值变化会触发 0.45 秒的滚动动画，
+        // 若先由原版写入居民金币总和、再改写为国库，画面会从前者滚动到后者。
+        static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> pCode)
+        {
+            MethodInfo shown = AccessTools.Method(typeof(Patch_SelectedKingdomTreasury), nameof(ShownMoney));
+            int replaced = 0;
+            foreach (CodeInstruction ins in pCode)
+            {
+                if (ins.operand is MethodInfo m && m.Name == "countTotalMoney")
+                {
+                    replaced++;
+                    yield return new CodeInstruction(OpCodes.Call, shown).WithLabels(ins.labels).WithBlocks(ins.blocks);
+                }
+                else yield return ins;
+            }
+            if (replaced != 1) Debug.LogError($"[外交大修] SelectedKingdom.showStatsGeneral 里找到 {replaced} 处 countTotalMoney，预期 1 处");
+        }
+
+        static int ShownMoney(Kingdom pKingdom)
+        {
+            if (Safety.On(Sys.Interface))
+            {
+                try { return Treasury.Get(pKingdom); }
+                catch (Exception e) { Safety.Fail(Sys.Interface, "选中王国国库", e); }
+            }
+            return pKingdom.countTotalMoney();
+        }
+
+        static void Postfix(SelectedKingdom __instance)
         {
             if (!Safety.On(Sys.Interface)) return;
             try
@@ -92,7 +122,6 @@ namespace DiplomacyOverhaul
                 {
                     StatsIcon icon = c.getIconViaId("i_money");
                     if (icon == null) continue;
-                    c.setIconValue("i_money", Treasury.Get(pKingdom));
                     if (icon.TryGetComponent(out TipButton tip))
                     {
                         tip.textOnClick = "vd_treasury";
@@ -100,7 +129,7 @@ namespace DiplomacyOverhaul
                     }
                 }
             }
-            catch (Exception e) { Safety.Fail(Sys.Interface, "选中王国国库", e); }
+            catch (Exception e) { Safety.Fail(Sys.Interface, "选中王国国库提示", e); }
         }
     }
 

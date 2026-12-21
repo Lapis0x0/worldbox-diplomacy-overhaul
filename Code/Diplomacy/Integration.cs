@@ -226,7 +226,7 @@ namespace DiplomacyOverhaul
             d += Borders(pVassal, pLord) ? 1f : -1f;
             if (pVassal.culture != null && pVassal.culture == pLord.culture) d += 1f;
             if (pVassal.religion != null && pVassal.religion == pLord.religion) d += 1f;
-            d += Policies.IntegrationDrift(pVassal, pLord);
+            d += Policies.IntegrationDrift(pVassal, pLord) + Reforms.IntegrationDrift(pLord);
             if (pVassal.getSpecies() != pLord.getSpecies()) d -= 1f;
             if (SameHouse(pVassal, pLord)) d += 1f;
             if (pVassal.countCities() * 2 >= pLord.countCities()) d -= 1f;

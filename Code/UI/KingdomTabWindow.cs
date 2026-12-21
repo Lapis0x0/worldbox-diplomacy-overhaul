@@ -170,6 +170,11 @@ namespace DiplomacyOverhaul
 
         internal static void Tick() => _active?._tick?.Invoke();
 
+        // 每帧回调：只用于需要即时响应指针的页签（如改革页的悬停）
+        public Action frame;
+
+        internal static void Frame() => _active?.frame?.Invoke();
+
         static readonly Vector2 CloseInset = new Vector2(15.8f, 7.5f);
 
         public void Show(Kingdom pKingdom)
@@ -341,6 +346,7 @@ namespace DiplomacyOverhaul
         void Update()
         {
             KingdomTabWindow.Animate();
+            KingdomTabWindow.Frame();
             _timer -= Time.unscaledDeltaTime;
             if (_timer > 0f) return;
             _timer = 0.5f;

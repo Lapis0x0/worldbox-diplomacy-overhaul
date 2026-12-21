@@ -256,13 +256,15 @@ namespace DiplomacyOverhaul
         internal static void PayTribute(Actor pActor, Actor pKing, float pTaxRate)
         {
             if (pActor.loot <= 0) return;
-            int loot = pActor.loot;
+            City city = pActor.city;
+            int loot = Mathf.RoundToInt(pActor.loot * Reforms.CityIncomeFactor(city));
+            pTaxRate = Mathf.Clamp01(pTaxRate + Reforms.TributeShift(city));
             int tribute = (int)(loot * pTaxRate);
             int rest = loot - tribute;
             int toCity = (int)(rest * 0.5f);
             pActor.city.addResourcesToRandomStockpile("gold", toCity);
             pActor.addMoney(rest - toCity);
-            float exact = tribute * Efficiency.Loss(pActor.kingdom);
+            float exact = tribute * Efficiency.Loss(pActor.kingdom) * Reforms.LossFactor(pActor.kingdom);
             int lost = (int)exact;
             if (Randy.randomChance(exact - lost)) lost++;
             int arrived = tribute - lost;
@@ -270,10 +272,12 @@ namespace DiplomacyOverhaul
             if (toKing > 0) pKing.addLoot(toKing);
             // 分配完成后立即清空城主身上金币，防止后续记账异常导致重复上缴
             pActor.paidTax(pTaxRate, "fx_money_paid_tribute");
-            Ledger.RecordTax(pActor.city, tribute);
+            // 国库收入加成计入上缴，使账簿收支平衡
+            int bonus = Mathf.RoundToInt((arrived - toKing) * (Reforms.TreasuryFactor(pActor.kingdom) - 1f));
+            Ledger.RecordTax(pActor.city, tribute + bonus);
             Ledger.Record(pActor.kingdom, Ledger.Flow.Lost, lost);
             Ledger.Record(pActor.kingdom, Ledger.Flow.King, toKing);
-            Income(pActor.kingdom, arrived - toKing);
+            Income(pActor.kingdom, arrived - toKing + bonus);
         }
 
         // 原版城主仅在随机决策且身处本城时才上缴，导致财政波动剧烈；每年发饷前强制归集一次

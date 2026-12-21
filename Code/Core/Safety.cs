@@ -20,7 +20,8 @@ namespace DiplomacyOverhaul
         Military,
         Economy,
         Interface,
-        Situation
+        Situation,
+        Reform
     }
 
     // 系统级熔断：单系统在窗口内失败达阈值后本局停用并回退原版逻辑，读档或新建世界后恢复
@@ -92,6 +93,7 @@ namespace DiplomacyOverhaul
                 case Sys.Military: return "vd_group_military";
                 case Sys.Economy: return "vd_sys_economy";
                 case Sys.Situation: return "vd_sys_situation";
+                case Sys.Reform: return "vd_sys_reform";
                 default: return "vd_sys_interface";
             }
         }

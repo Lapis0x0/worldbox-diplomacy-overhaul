@@ -281,7 +281,7 @@ namespace DiplomacyOverhaul
 
             Bill bill = Parliament.GetBill(_kingdom);
             var ok = new System.Text.StringBuilder(k).Append((int)_tab).Append('|').Append(_open).Append('|').Append(republic).Append('|');
-            foreach (Policy p in Policies.All) ok.Append(p.shown(_kingdom) ? p.Get(_kingdom) : -1).Append(Parliament.Locked(_kingdom, p) ? 'L' : ',');
+            foreach (Policy p in Policies.All) ok.Append(p.shown(_kingdom) ? p.Raw(_kingdom) : -1).Append(Parliament.Locked(_kingdom, p) ? 'L' : ',');
             if (bill != null) ok.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player);
             Build(_policies, ok.ToString(), () => BuildPolicies(bill));
 
@@ -289,7 +289,7 @@ namespace DiplomacyOverhaul
             var bk = new System.Text.StringBuilder(clanKey).Append(Parliament.Dissolved(_kingdom) ? Parliament.ReconveneIn(_kingdom) : -1).Append('|');
             if (bill != null)
             {
-                bk.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player).Append(bill.proposer).Append('|').Append(bill.policy.Get(_kingdom)).Append('|').Append(result.yes).Append(':').Append(result.no)
+                bk.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player).Append(bill.proposer).Append('|').Append(bill.policy.Raw(_kingdom)).Append('|').Append(result.yes).Append(':').Append(result.no)
                     .Append('|').Append(Parliament.Threshold(_kingdom, bill.policy).ToString("F2"));
                 foreach (ParliamentClan pc in clans) bk.Append(result.votes.TryGetValue(pc.Key, out bool v) && v ? 'y' : 'n');
                 foreach (long e in _expanded) bk.Append('e').Append(e);
@@ -429,7 +429,7 @@ namespace DiplomacyOverhaul
                 TipName = pPolicy.OptionName(_kingdom, pOption);
                 TipEffects = Policies.Effects(_kingdom, pPolicy, pOption);
                 TipLines = null;
-                TipBill = pPolicy.Get(_kingdom) != pOption ? new Bill { policy = pPolicy, option = pOption } : null;
+                TipBill = pPolicy.Raw(_kingdom) != pOption ? new Bill { policy = pPolicy, option = pOption } : null;
                 TipVote = TipBill != null ? Parliament.Vote(_kingdom, TipBill, Parliament.Clans(_kingdom)) : null;
                 Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = TipName, tip_description = DescriptionKey(pPolicy, pOption) });
             });

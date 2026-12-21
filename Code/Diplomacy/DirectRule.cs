@@ -41,7 +41,7 @@ namespace DiplomacyOverhaul
 
         static int Free(Kingdom pKingdom)
         {
-            if (Vassals.IsVassal(pKingdom)) return 0;
+            if (Vassals.IsVassal(pKingdom) || Reforms.ForbidsDirectRule(pKingdom)) return 0;
             CyclePhase phase = Cycle.Get(pKingdom);
             if (phase == CyclePhase.Decline || phase == CyclePhase.Collapse) return 0;
             return Mathf.Max(0, pKingdom.getMaxCities() - pKingdom.countCities());

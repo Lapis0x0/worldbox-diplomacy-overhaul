@@ -156,6 +156,11 @@ namespace DiplomacyOverhaul
         }
 
         static void SetDecay(Kingdom pKingdom, float pValue) => pKingdom.data.set(KeyDecay, Mathf.Max(0f, pValue));
+
+        internal static float DecayOf(Kingdom pKingdom) => Decay(pKingdom);
+
+        // 改革推满削减积弊：按比例削减已有积弊
+        internal static void ScaleDecay(Kingdom pKingdom, float pFactor) => SetDecay(pKingdom, Decay(pKingdom) * pFactor);
         static void SetScar(Kingdom pKingdom, float pValue) => pKingdom.data.set(KeyScar, Mathf.Max(0f, pValue));
 
         static readonly float[] DamageAt = { 0f, 20f, 35f, 50f, 80f, 100f, 150f, 200f };
@@ -214,6 +219,7 @@ namespace DiplomacyOverhaul
             g.Ruler = king != null && king.isAlive()
                 ? Mathf.Clamp(RulerWeight * (king.stewardship + king.intelligence - RulerMid), -RulerCap, RulerCap)
                 : NoRuler;
+            if (g.Ruler < 0f) g.Ruler *= Reforms.RulerPenaltyFactor(pKingdom);
 
             List<Kingdom> vassals = Vassals.GetVassals(pKingdom);
             if (vassals.Count > 0)

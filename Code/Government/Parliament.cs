@@ -246,10 +246,10 @@ namespace DiplomacyOverhaul
 
         static int Current(Kingdom pKingdom, Policy pPolicy)
         {
-            if (_memo == null) return pPolicy.Get(pKingdom);
+            if (_memo == null) return pPolicy.Raw(pKingdom);
             if (!_memo.current.TryGetValue((pKingdom, pPolicy), out int current))
             {
-                current = pPolicy.Get(pKingdom);
+                current = pPolicy.Raw(pKingdom);
                 _memo.current[(pKingdom, pPolicy)] = current;
             }
             return current;
@@ -290,7 +290,7 @@ namespace DiplomacyOverhaul
         public static VoteResult Vote(Kingdom pKingdom, Bill pBill, List<ParliamentClan> pClans, RiskMemo pRisks = null)
         {
             var result = new VoteResult { gains = new float[pClans.Count], blocs = Blocs.Of(pKingdom, pClans) };
-            int current = pBill.policy.Get(pKingdom);
+            int current = pBill.policy.Raw(pKingdom);
             ParliamentClan proposer = Proposer(pClans, pBill);
             var scores = new float[pClans.Count];
             for (int i = 0; i < pClans.Count; i++)
@@ -359,8 +359,8 @@ namespace DiplomacyOverhaul
         }
 
         static bool Valid(Kingdom pKingdom, Bill pBill) =>
-            pBill.option >= 0 && pBill.option < pBill.policy.count && pBill.policy.CanPropose(pKingdom)
-            && pBill.policy.Get(pKingdom) != pBill.option && (pBill.player || !Locked(pKingdom, pBill.policy));
+            pBill.policy.OptionOpen(pKingdom, pBill.option) && pBill.policy.CanPropose(pKingdom)
+            && pBill.policy.Raw(pKingdom) != pBill.option && (pBill.player || !Locked(pKingdom, pBill.policy));
 
         public static bool Locked(Kingdom pKingdom, Policy pPolicy)
         {
@@ -378,7 +378,7 @@ namespace DiplomacyOverhaul
             if (Locked(pKingdom, pPolicy)) return;
             pKingdom.data.set(KeyLockPrefix + pPolicy.id, true);
             WorldLogs.Add(WorldLogs.Charter, Location(pKingdom), pKingdom.king,
-                new[] { pKingdom.data.name, LM.Get(pPolicy.OptionName(pKingdom, pPolicy.Get(pKingdom))) }, new[] { pKingdom, pKingdom },
+                new[] { pKingdom.data.name, LM.Get(pPolicy.OptionName(pKingdom, pPolicy.Raw(pKingdom))) }, new[] { pKingdom, pKingdom },
                 Settings.PolicyLogEnabled);
         }
 
@@ -427,13 +427,14 @@ namespace DiplomacyOverhaul
                 int current = p == pChanged ? pOption : Current(pKingdom, p);
                 float best = float.MaxValue;
                 int bestOption = current;
-                for (int o = 0; o < p.count; o++)
+                for (int o = 0; o < p.Span; o++)
                 {
+                    if (o >= p.count && o != current && !p.OptionOpen(pKingdom, o)) continue;
                     float d = Mathf.Abs(p.Center(o) - ideal);
                     if (d < best) { best = d; bestOption = o; }
                 }
                 float regret = Mathf.Abs(p.Center(current) - ideal) - best;
-                if (p.crown && current > bestOption) crown += regret;
+                if (p.crown && p.Center(current) > p.Center(bestOption)) crown += regret;
                 else politics += regret;
             }
             float salience = Salience(pClan);
@@ -465,7 +466,14 @@ namespace DiplomacyOverhaul
             _foreign.Clear();
         }
 
-        public static int CityLoyalty(City pCity) => CityModifiers(pCity).dissent;
+        public static int CityLoyalty(City pCity)
+        {
+            int v = CityModifiers(pCity).dissent;
+            return v < 0 ? Mathf.RoundToInt(v * Reforms.DissentFactor(pCity.kingdom)) : v;
+        }
+
+        // 改革等级变化后忠诚修正需重算
+        public static void Forget(Kingdom pKingdom) => _modifiers.Remove(pKingdom.id);
 
         static int GrievanceLoyalty(City pCity) => CityModifiers(pCity).grievance;
 

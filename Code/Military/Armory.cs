@@ -120,7 +120,7 @@ namespace DiplomacyOverhaul
             int rest = pTier.amount - domestic;
             if (rest > 0 && pTier.import == 0) return -1;
             int cost = domestic * pArsenal.DomesticPrice(pTier) + rest * pTier.import + Mathf.CeilToInt(pTier.value / 10f);
-            return pArsenal.city != null ? cost : Efficiency.Price(pArsenal.kingdom, cost);
+            return pArsenal.city != null ? cost : Efficiency.Price(pArsenal.kingdom, Mathf.RoundToInt(cost * Reforms.ArmsCostFactor(pArsenal.kingdom)));
         }
 
         static int ListPrice(Tier pTier) =>
@@ -323,7 +323,7 @@ namespace DiplomacyOverhaul
         {
             float spent = 0f;
             bool broke = false;
-            float factor = pArsenal.city != null ? 1f : Efficiency.CostFactor(pArsenal.kingdom);
+            float factor = pArsenal.city != null ? 1f : Efficiency.CostFactor(pArsenal.kingdom) * Reforms.ArmsCostFactor(pArsenal.kingdom);
             foreach (Actor a in pArsenal.members)
             {
                 bool repaired = false;

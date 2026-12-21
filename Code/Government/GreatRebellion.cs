@@ -39,6 +39,8 @@ namespace DiplomacyOverhaul
                 Cycle.OnGreatRebellion(pKingdom);
                 WorldTip.showNow(LM.Get("vd_tip_great_rebellion").Replace("$kingdom$", pKingdom.data.name), false, "top");
             }
+            // 大叛乱打断改革：当前议程中止、停止拨款，各城进度保留
+            if (count > 0) Reforms.Interrupt(pKingdom);
             return count;
         }
 

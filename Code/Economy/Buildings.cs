@@ -120,6 +120,7 @@ namespace DiplomacyOverhaul
             {
                 float w = Buildings.Weight(__instance, Buildings.Barracks);
                 if (w > 0f) __result *= 1f + Buildings.BarracksArmy * w;
+                __result *= Reforms.ArmyMaxFactor(__instance);
             }
             catch (Exception e) { Safety.Fail(Sys.Economy, "兵营", e); }
         }

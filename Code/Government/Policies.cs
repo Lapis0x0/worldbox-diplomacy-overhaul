@@ -30,21 +30,62 @@ namespace DiplomacyOverhaul
         public Action<Kingdom, int> write;
         public bool crown;
 
-        public int Get(Kingdom pKingdom)
+        // 改革新增档：lo 存为 count（保守/分权端外侧），hi 存为 count + 1（激进/集权端外侧）
+        public bool lo, hi;
+
+        public bool IsTier(int pOption) => lo && pOption == count || hi && pOption == count + 1;
+
+        // 原始档位，含新增档；议会与界面使用
+        public int Raw(Kingdom pKingdom)
         {
             if (read != null) return read(pKingdom);
             if (!Settings.ParliamentEnabled) return Policies.Default;
             pKingdom.data.get(id, out int value, -1);
-            return value < 0 || value >= count ? Policies.Default : value;
+            if (value >= 0 && value < count || IsTier(value)) return value;
+            return Policies.Default;
+        }
+
+        // 新增档按相邻端档返回，现有效果不受影响；新增档自身的效果经 Tier 判定
+        public int Get(Kingdom pKingdom)
+        {
+            int v = Raw(pKingdom);
+            return lo && v == count ? 0 : hi && v == count + 1 ? count - 1 : v;
+        }
+
+        public int Tier(Kingdom pKingdom)
+        {
+            if (!lo && !hi) return 0;
+            int v = Raw(pKingdom);
+            return lo && v == count ? -1 : hi && v == count + 1 ? 1 : 0;
+        }
+
+        public bool TierOpen(Kingdom pKingdom, int pOption) => IsTier(pOption) && Reforms.TierOpen(pKingdom, this, pOption == count ? Reforms.L : Reforms.R);
+
+        public bool OptionOpen(Kingdom pKingdom, int pOption) => pOption >= 0 && pOption < count || TierOpen(pKingdom, pOption);
+
+        // 含新增档的存储值上界（不含），供热路径按下标遍历而不分配列表
+        public int Span => hi ? count + 2 : lo ? count + 1 : count;
+
+        // 按政治轴从左到右排列的可见档位：已解锁的新增档，以及现行所处的新增档
+        public List<int> Choices(Kingdom pKingdom)
+        {
+            var list = new List<int>(count + 2);
+            int raw = Raw(pKingdom);
+            if (lo && (raw == count || TierOpen(pKingdom, count))) list.Add(count);
+            for (int o = 0; o < count; o++) list.Add(o);
+            if (hi && (raw == count + 1 || TierOpen(pKingdom, count + 1))) list.Add(count + 1);
+            return list;
         }
 
         public void Set(Kingdom pKingdom, int pOption)
         {
-            if (id == Policies.Tax && Get(pKingdom) != pOption) Ledger.Log(pKingdom, "vd_ledger_tax", OptionKey(pOption));
+            if (id == Policies.Tax && Raw(pKingdom) != pOption) Ledger.Log(pKingdom, "vd_ledger_tax", OptionKey(pOption));
             if (write != null) write(pKingdom, pOption);
             else pKingdom.data.set(id, pOption);
             if (id == Policies.Navy)
                 foreach (Actor a in pKingdom.units) a.setStatsDirty();
+            // 兵制新增档改变禁军与地方军伤害
+            else if (id == Policies.Army) Reforms.RefreshDamage(pKingdom);
         }
 
         public bool CanPropose(Kingdom pKingdom) => active && shown(pKingdom) && !Parliament.Dissolved(pKingdom) && (proposable == null || proposable(pKingdom));
@@ -110,7 +151,8 @@ namespace DiplomacyOverhaul
         const string TributeHigh = "tax_rate_tribute_high";
         const string TributeGroup = "tribute";
         const string KeyTributeRestored = "vd_tribute_restored";
-        static float TributeRate(int pOption) => Tune.TaxRates[pOption].Share;
+        // 新增档：特许制上缴 10%，专营制上缴 90%
+        static float TributeRate(int pOption) => pOption == 3 ? 0.1f : pOption == 4 ? 0.9f : Tune.TaxRates[pOption].Share;
 
         public static readonly List<Policy> All = new List<Policy>();
         static readonly Dictionary<string, Policy> _byId = new Dictionary<string, Policy>();
@@ -147,19 +189,19 @@ namespace DiplomacyOverhaul
             });
             Add(new Policy
             {
-                id = Office, tab = PolicyTab.Domestic, axis = PolicyAxis.Radical, icon = "ui/Icons/iconLeaders",
+                id = Office, tab = PolicyTab.Domestic, axis = PolicyAxis.Radical, icon = "ui/Icons/iconLeaders", lo = true, hi = true,
                 lean = (k, pc) => (pc.Local ? -OfficeLocal : OfficeRuler) + OfficePromoted * pc.promoted
             });
             Add(new Policy
             {
-                id = Territory, tab = PolicyTab.Domestic, axis = PolicyAxis.Central, icon = "ui/Icons/iconVillages",
+                id = Territory, tab = PolicyTab.Domestic, axis = PolicyAxis.Central, icon = "ui/Icons/iconVillages", lo = true, hi = true,
                 shown = k => !DiplomacyOverhaul.Vassals.IsVassal(k),
                 lean = (k, pc) => (Is(pc, "administrator") ? PersonalityLean : 0f) - TerritoryFar * pc.far
                     - (pc.cadet ? TerritoryCadet : 0f) - (pc.ruling && !Government.IsRepublic(k) ? TerritoryRoyal : 0f)
             });
             Add(new Policy
             {
-                id = Tax, tab = PolicyTab.Domestic, axis = PolicyAxis.Central, icon = "ui/Icons/iconMoney", crown = true,
+                id = Tax, tab = PolicyTab.Domestic, axis = PolicyAxis.Central, icon = "ui/Icons/iconMoney", crown = true, lo = true, hi = true,
                 lean = (k, pc) => (Is(pc, "administrator") ? PersonalityLean : 0f) + Crown(pc)
             });
             Add(new Policy
@@ -176,7 +218,7 @@ namespace DiplomacyOverhaul
             });
             Add(new Policy
             {
-                id = Army, tab = PolicyTab.Military, axis = PolicyAxis.Central, count = 4, icon = "ui/Icons/iconArmy", crown = true,
+                id = Army, tab = PolicyTab.Military, axis = PolicyAxis.Central, count = 4, icon = "ui/Icons/iconArmy", crown = true, lo = true, hi = true,
                 shown = _ => Military.On,
                 lean = (k, pc) => (Is(pc, "militarist") ? PersonalityLean : 0f) + Crown(pc)
             });
@@ -248,6 +290,8 @@ namespace DiplomacyOverhaul
             pKingdom.data.get(KeyTributeRestored, out bool done, false);
             if (done) return;
             pKingdom.data.get(Tax, out int value, -1);
+            // 新增档按相邻端档换成原版贡赋特质；重新开启议会时取回的是端档
+            value = EndOf(Tax, value);
             if (value == TaxFarming) pKingdom.addTrait(TributeLow, true);
             else if (value == TaxCentral) pKingdom.addTrait(TributeHigh, true);
             pKingdom.data.set(KeyTributeRestored, true);
@@ -275,9 +319,17 @@ namespace DiplomacyOverhaul
             }
         }
 
+        // 新增档对应的端档（非新增档原样返回）
+        static int EndOf(string pPolicy, int pValue)
+        {
+            Policy p = Get(pPolicy);
+            return p.lo && pValue == p.count ? 0 : p.hi && pValue == p.count + 1 ? p.count - 1 : pValue;
+        }
+
         public static float TributeRate(Kingdom pKingdom)
         {
             pKingdom.data.get(Tax, out int value, -1);
+            if (Get(Tax).IsTier(value)) return TributeRate(Settings.ParliamentEnabled ? value : EndOf(Tax, value));
             if (value < 0)
             {
                 if (pKingdom.hasTrait(TributeLow)) return TributeRate(TaxFarming);
@@ -291,9 +343,9 @@ namespace DiplomacyOverhaul
         static readonly float[] AppanageFactors = { 2f, 1f, 0.5f };
         static readonly float[] ReclaimFactors = { 0.5f, 1f, 2f };
 
-        public static float FeudalChance(Kingdom pLord) => GrantFactors[Value(pLord, Territory)];
-        public static float AppanageFactor(Kingdom pKingdom) => AppanageFactors[Value(pKingdom, Territory)];
-        public static float ReclaimFactor(Kingdom pKingdom) => ReclaimFactors[Value(pKingdom, Territory)];
+        public static float FeudalChance(Kingdom pLord) => Reforms.ForbidsGrant(pLord) ? 0f : GrantFactors[Value(pLord, Territory)] * Reforms.GrantFactor(pLord);
+        public static float AppanageFactor(Kingdom pKingdom) => AppanageFactors[Value(pKingdom, Territory)] * Reforms.GrantFactor(pKingdom);
+        public static float ReclaimFactor(Kingdom pKingdom) => ReclaimFactors[Value(pKingdom, Territory)] * Reforms.ReclaimFactor(pKingdom);
 
         static readonly float[] ForeignLoyaltyFactors = { 0.5f, 1f, 1.5f };
 
@@ -344,6 +396,11 @@ namespace DiplomacyOverhaul
         {
             var rows = new List<(string, string)>();
             bool republic = Government.IsRepublic(pKingdom);
+            if (pPolicy.IsTier(pOption))
+            {
+                TierEffects(rows, pPolicy, pOption == pPolicy.count, republic);
+                return rows;
+            }
             switch (pPolicy.id)
             {
                 case Tax:
@@ -401,6 +458,52 @@ namespace DiplomacyOverhaul
             return rows;
         }
 
+        // 改革新增档的效果说明，数值与 Reforms.Effects 一致
+        static void TierEffects(List<(string, string)> pRows, Policy pPolicy, bool pLo, bool pRepublic)
+        {
+            switch (pPolicy.id)
+            {
+                case Tax:
+                    pRows.Add((pRepublic ? "vd_eff_tribute_republic" : "vd_eff_tribute", Percent(TributeRate(pLo ? 3 : 4))));
+                    if (pLo) pRows.Add(("vd_eff_noncapital_loyalty", Signed(25)));
+                    break;
+                case Army:
+                    if (pLo)
+                    {
+                        pRows.Add(("vd_eff_capital_guard", Percent(0.5f)));
+                        pRows.Add(("vd_eff_local_damage", Change(1.1f)));
+                    }
+                    else pRows.Add(("vd_eff_guard_share", Percent(1f)));
+                    break;
+                case Territory:
+                    if (pLo)
+                    {
+                        pRows.Add(("vd_eff_grant", Change(GrantFactors[Feudal] * 2f)));
+                        if (!pRepublic) pRows.Add(("vd_eff_appanage", Change(AppanageFactors[Feudal] * 2f)));
+                        pRows.Add(("vd_eff_no_reclaim", ""));
+                    }
+                    else
+                    {
+                        pRows.Add(("vd_eff_no_grant", ""));
+                        pRows.Add(("vd_eff_reclaim", Change(ReclaimFactors[DirectRule] * 2f)));
+                    }
+                    break;
+                case Office:
+                    if (pLo)
+                    {
+                        pRows.Add(("vd_eff_office_hereditary", ""));
+                        pRows.Add(("vd_eff_clan_penalty", Change(0.5f)));
+                    }
+                    else
+                    {
+                        pRows.Add(("vd_eff_office_merit", ""));
+                        pRows.Add(("vd_eff_governance", Signed(2)));
+                        pRows.Add(("vd_eff_nonruling_loyalty", Signed(-25)));
+                    }
+                    break;
+            }
+        }
+
         static string Percent(float pValue) => UnityEngine.Mathf.RoundToInt(pValue * 100f) + "%";
 
         static string Signed(float pValue)
@@ -447,6 +550,7 @@ namespace DiplomacyOverhaul
                 factor *= 1f + Situations.DamagePercent(k) / 100f;
                 factor *= 1f - Treasury.Penalty(__instance);
                 factor *= Armory.WeaponFactor(__instance);
+                if (!__instance.asset.is_boat && __instance.isWarrior()) factor *= Reforms.UnitDamageFactor(__instance);
                 if (factor != 1f) __instance.stats["damage"] *= factor;
             }
             catch (Exception e) { Isolation.Report("单位伤害倍数", e); }

@@ -1,0 +1,129 @@
+using System.Linq;
+using System.Text;
+using UnityEngine;
+
+namespace DiplomacyOverhaul.Perf
+{
+    // 开发命令 reform：查看与操作改革状态
+    static class ReformDev
+    {
+        public static void Run(string[] a)
+        {
+            string op = a.Length > 1 ? a[1] : "show";
+            Kingdom k = a.Length > 2 ? Dev.FindKingdom(a[2]) : null;
+            switch (op)
+            {
+                case "show": Show(k); break;
+                case "start":
+                    Reforms.Start(k, int.Parse(a[3]), int.Parse(a[4]), int.Parse(a[5]));
+                    Show(k);
+                    break;
+                case "tick":
+                    for (int i = 0, n = a.Length > 3 ? int.Parse(a[3]) : 1; i < n; i++) Reforms.Update(k);
+                    Show(k);
+                    break;
+                case "ui": ReformWindow.Open(k); Dev.Log("@reform ui " + k.data.name); break;
+                case "select":
+                    ReformWindow.Open(k);
+                    ReformWindow.Select(int.Parse(a[3]), int.Parse(a[4]), int.Parse(a[5]));
+                    global::Tooltip.hideTooltip();
+                    break;
+                case "hover":
+                {
+                    // reform hover <国家> <城名|off> [live]：固定城市条与地图所示的城，live 时同时提亮方格
+                    City c = a[3] == "off" ? null : System.Linq.Enumerable.FirstOrDefault(k.getCities(), x => x.name == a[3]);
+                    if (c == null && a[3] != "off") { Dev.Log("! no city " + a[3]); break; }
+                    if (c == null) ReformWindow.DevFreeze = false;
+                    else ReformWindow.DevHover(c, a.Length > 4 && a[4] == "live");
+                    global::Tooltip.hideTooltip();
+                    break;
+                }
+                case "enact": Reforms.Enact(k); Show(k); break;
+                case "halt": Reforms.Halt(k); Show(k); break;
+                case "abolish":
+                    Reforms.Abolish(k, int.Parse(a[3]), int.Parse(a[4]), int.Parse(a[5]));
+                    Show(k);
+                    break;
+                case "set":
+                {
+                    int d = int.Parse(a[3]), s = int.Parse(a[4]);
+                    float v = float.Parse(a[5], System.Globalization.CultureInfo.InvariantCulture);
+                    foreach (City c in k.getCities()) c.data.set("vd_rf_" + d + s, Mathf.Clamp(v, 0f, 3f));
+                    Reforms.Refresh(k);
+                    Show(k);
+                    break;
+                }
+                case "cities":
+                {
+                    // reform cities <国家> <领域> <支> <值> <城数>：按人口从多到少设置前若干城的采纳度
+                    int d = int.Parse(a[3]), s = int.Parse(a[4]), n = int.Parse(a[6]);
+                    float v = float.Parse(a[5], System.Globalization.CultureInfo.InvariantCulture);
+                    var list = new System.Collections.Generic.List<City>(k.getCities());
+                    list.Sort((x, y) => y.getPopulationPeople().CompareTo(x.getPopulationPeople()));
+                    for (int i = 0; i < n && i < list.Count; i++) list[i].data.set("vd_rf_" + d + s, Mathf.Clamp(v, 0f, 3f));
+                    Show(k);
+                    break;
+                }
+                case "fx":
+                {
+                    Dev.Log($"@reform fx {k.data.name} eff={Efficiency.Value(k):F0} shift={Reforms.EfficiencyShift(k)} maxCities={k.getMaxCities()} loss={Reforms.LossFactor(k)} treasury={Reforms.TreasuryFactor(k)} works={Reforms.WorksCostFactor(k)} arms={Reforms.ArmsCostFactor(k)} guardDmg={Reforms.DamageFactor(k, true):F2} localDmg={Reforms.DamageFactor(k, false):F2} dissent={Reforms.DissentFactor(k)} rulerPen={Reforms.RulerPenaltyFactor(k)} tribute={k.getTaxRateTribute():F2} grant={Policies.FeudalChance(k):F2} reclaim={Policies.ReclaimFactor(k):F2}");
+                    foreach (City c in k.getCities())
+                        Dev.Log($"  {c.name} cap={c.isCapitalCity()} max={c.getMaxWarriors()} quota={Guard.Quota(c)} armyF={Reforms.ArmyMaxFactor(c):F2} income={Reforms.CityIncomeFactor(c)} tribShift={Reforms.TributeShift(c)} loyalty={Reforms.CityLoyalty(c)} foreign={Reforms.ForeignPenaltyFactor(c)} speed={Reforms.SpeedFactor(k, c):F2} parlDissent={Parliament.CityLoyalty(c)}");
+                    break;
+                }
+                case "pick":
+                {
+                    int code = Reforms.Pick(k, false, out float score);
+                    Dev.Log($"@reform pick {k.data.name} code={code} score={score:F2} decay={Cycle.DecayOf(k):F1}");
+                    Actor king = k.king;
+                    if (king != null) Dev.Log($"  possible={Reforms.plot_reform.checkIsPossible(king)} money={king.hasEnoughMoney(Reforms.plot_reform.money_cost)} running={Motives.IsPlotRunning(Reforms.plot_reform, k)} kingPlot={king.plot?.getAsset()?.id}");
+                    Dev.Log($"  king={(king != null ? king.getName() + " lv" + king.level : "none")} cool=" + string.Join(",", new[] { 0, 1, 2, 3 }.Select(d => Reforms.CoolUntil(k, d, 0) + "/" + Reforms.CoolUntil(k, d, 1))) + $" year={Date.getCurrentYear()}");
+                    break;
+                }
+                case "all":
+                    foreach (Kingdom kk in World.world.kingdoms)
+                        if (kk.isAlive() && kk.isCiv() && kk.countCities() > 0) Line(kk);
+                    break;
+                default: Dev.Log("! reform show|start|enact|halt|abolish|set|pick|all"); break;
+            }
+        }
+
+        static void Line(Kingdom k)
+        {
+            var sb = new StringBuilder();
+            sb.Append($"@reform {k.data.name} cities={k.countCities()} agenda={Reforms.Agenda(k)} lv=");
+            for (int d = 0; d < Reforms.DomainCount; d++) sb.Append(Reforms.Level(k, d, 0)).Append('/').Append(Reforms.Level(k, d, 1)).Append(' ');
+            sb.Append($"eff={Efficiency.Value(k):F0} decay={Cycle.DecayOf(k):F1} treasury={Treasury.Get(k)} tax={Ledger.ThisYear(k, Ledger.Flow.Tax)}/{Ledger.LastYear(k, Ledger.Flow.Tax)} reformPaid={Ledger.LastYear(k, Ledger.Flow.Reform)}");
+            k.data.get("vd_rf_agenda_short", out int sh, 0);
+            sb.Append(" short=").Append(sh);
+            Dev.Log(sb.ToString());
+        }
+
+        static void Show(Kingdom k)
+        {
+            Line(k);
+            int agenda = Reforms.Agenda(k);
+            if (agenda >= 0)
+            {
+                Reforms.Decode(agenda, out int d, out int s, out int lv);
+                Dev.Log($"@reform agenda {d}{s}{lv} since={Reforms.AgendaYear(k)} cov={Reforms.Coverage(k, d, s, lv):P0} ruler={Reforms.RulerFactor(k):F2} eff={Reforms.EfficiencyFactor(k):F2} treasury={Treasury.Get(k)}");
+                var stances = Reforms.Stances(k, out var who);
+                foreach (City c in k.getCities())
+                {
+                    float st = Reforms.StanceToward(stances.TryGetValue(c, out float v) ? v : 0f, s);
+                    Dev.Log($"  {c.name} pop={Reforms.Population(c)} a={Reforms.Adoption(c, d, s):F2} stance={st:F2} loyal={Reforms.CoreLoyalty(c)} rate={Reforms.Rate(k, c, s, stances.TryGetValue(c, out float v2) ? v2 : 0f, Reforms.RulerFactor(k), Reforms.EfficiencyFactor(k)):F3} who={(who.TryGetValue(c, out string w) ? w : "")} reform_loyalty={Reforms.CityLoyalty(c)} resist={Reforms.ResistLoyaltyOf(c)}");
+                }
+            }
+            for (int d = 0; d < Reforms.DomainCount; d++)
+                for (int s = 0; s < 2; s++)
+                    for (int l = 1; l <= 3; l++)
+                    {
+                        float cov = Reforms.Coverage(k, d, s, l);
+                        if (cov <= 0f) continue;
+                        Dev.Log($"  {d}{s}{l} {LM(d, s, l)} {Reforms.State(k, d, s, l)} cov={cov:P0} base={Reforms.Base(k, d, s, l):P0} margin={Reforms.Margin(k, d, s, l, cov):F2}");
+                    }
+        }
+
+        static string LM(int d, int s, int l) => NeoModLoader.General.LM.Get(Reforms.Level(d, s, l).Name);
+    }
+}

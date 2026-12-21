@@ -74,7 +74,7 @@ namespace DiplomacyOverhaul
             float integration = Integration.Get(k);
             grudge *= 1.2f - integration / 100f;
             if (LordAtWar(lord)) grudge *= 1f + Mathf.Clamp01(1f - integration / 50f);
-            grudge *= Policies.IndependenceFactor(k);
+            grudge *= Policies.IndependenceFactor(k) * Reforms.IndependenceFactor(lord);
             return grudge * Motives.Personality(pActor, Motives.Stat(pActor, Motives.Aggression), true);
         }
 

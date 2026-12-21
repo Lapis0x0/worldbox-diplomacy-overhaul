@@ -41,7 +41,7 @@ namespace DiplomacyOverhaul
 
         static int Excess(Kingdom pKingdom)
         {
-            if (!Feudal.CanGrant(pKingdom) || Government.Form(pKingdom) != GovForm.Monarchy) return 0;
+            if (!Feudal.CanGrant(pKingdom) || Government.Form(pKingdom) != GovForm.Monarchy || Reforms.ForbidsGrant(pKingdom)) return 0;
             return Mathf.Max(0, pKingdom.countCities() - pKingdom.getMaxCities());
         }
 

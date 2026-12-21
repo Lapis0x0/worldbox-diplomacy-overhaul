@@ -23,6 +23,7 @@ Existing saves remain compatible; missing mod data is initialized automatically 
 | [Governments and Rulers](government.md) | Monarchy and republic, titles and diplomatic tendencies, succession, consul elections, Elections & Offices window |
 | [Parliament and Blocs](parliament.md) | Seats and royal kin, stances and factions, clan relations, parliamentary blocs, bills and voting, player intervention |
 | [Policies and Regimes](policies.md) | Domestic, military, and foreign policies reference, regime names, local dissent, and charters |
+| [Reforms](reform.md) | Four-domain reforms, city-by-city rollout and resistance, cutting decay, player controls, and unlocked policy tiers |
 
 ### Cycles & Situations
 

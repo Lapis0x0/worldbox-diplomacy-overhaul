@@ -41,6 +41,7 @@ namespace DiplomacyOverhaul
             Politics.Init();
             Blocs.Init();
             Situations.Init();
+            Reforms.Init();
             PeaceTalks.Init();
             Appanage.Init();
             DirectRule.Init();
@@ -61,6 +62,7 @@ namespace DiplomacyOverhaul
             TreasuryWindow.Init();
             ClanPoliticsTab.Init();
             SituationWindow.Init();
+            ReformWindow.Init();
             SettingsWindow.Init();
             BlocListWindow.Init();
             BlocWindow.Init();

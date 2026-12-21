@@ -68,6 +68,7 @@ namespace DiplomacyOverhaul
             var pending = new List<Actor>();
             foreach (City city in pTarget.getCities())
             {
+                if (Reforms.BlocksAssimilation(city)) continue;
                 pending.Clear();
                 int total = 0;
                 foreach (Actor a in city.getUnits())
@@ -108,7 +109,7 @@ namespace DiplomacyOverhaul
         static int Foreign(City pCity, bool pSame, int pSameValue, int pDifferent)
         {
             if (pCity.isCapitalCity() || !pCity.kingdom.hasCapital()) return 0;
-            return pSame ? pSameValue : Mathf.RoundToInt(pDifferent * Policies.ForeignLoyaltyFactor(pCity.kingdom));
+            return pSame ? pSameValue : Mathf.RoundToInt(pDifferent * Policies.ForeignLoyaltyFactor(pCity.kingdom) * Reforms.ForeignPenaltyFactor(pCity));
         }
     }
 }

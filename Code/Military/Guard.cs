@@ -24,8 +24,16 @@ namespace DiplomacyOverhaul
 
         public static bool IsMember(Actor pActor) => pActor?.data != null && pActor.data.hasFlag(FlagMember);
 
-        public static int Quota(City pCity) =>
-            pCity.isCapitalCity() ? pCity.getMaxWarriors() : Mathf.RoundToInt(pCity.getMaxWarriors() * Rate(pCity.kingdom));
+        // 该城编入禁军的基础比例：首都 100%（封建征召 50%），其余按兵制（普遍动员 100%）
+        public static float CityRate(City pCity) => Reforms.GuardRate(pCity, pCity.isCapitalCity() ? 1f : Rate(pCity.kingdom));
+
+        // 改革兵额修正已计入 getMaxWarriors（Reforms.ArmyMaxFactor），此处按两部分修正后的占比拆分
+        public static int Quota(City pCity)
+        {
+            float r = CityRate(pCity);
+            float g = r * Reforms.GuardQuotaFactor(pCity), l = (1f - r) * Reforms.LocalQuotaFactor(pCity);
+            return g + l <= 0f ? 0 : Mathf.RoundToInt(pCity.getMaxWarriors() * g / (g + l));
+        }
 
         static List<Actor> Warriors(City pCity) =>
             pCity._professions_dict.TryGetValue(UnitProfession.Warrior, out List<Actor> list) ? list : null;

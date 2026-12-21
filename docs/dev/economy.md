@@ -160,9 +160,10 @@
 | 禁军军械（实付减回收退款） | `Armory` 的 `Spend` / `Refund` |
 | 密谋开销（实付） | `Patch_SpendMoney` |
 | 国家营建（实付） | `Works.Grant` |
+| 改革经费（推行期间每年拨款） | `Reforms.Fund`（见[改革](reform.md#拨款与财政断供)） |
 
 - **账簿事件**：仅记录一次性重大财务变动，倒序保留最近 20 条：获赔款、战败赔款、发起密谋、禁军欠饷与补清、税收体制变更（`Policy.Set`）、附庸建立或解除（`Vassals.MakeVassal` / `Release`，双方各记）、国家营建。开发命令模拟议会时通过 `Ledger.Muted` 静默。
-- **国库页**：王国窗口左侧页签（位于名人页签之前），采用窗内页签切换。自上而下依次展示存金与去年结余、桑基资金流向图（左列前 3 大缴税城、其余城市汇总、附庸贡赋与赔款；中柱宽 16，自上而下为统治者分成、国库、损耗；右列禁军军饷、军械、营建、密谋、上缴宗主贡赋与赔款；结余补入右侧「存入国库」，亏空补入左侧「动用存金」；未结账前提示「国库的账年底才结」）以及可滚动账簿列表。
+- **国库页**：王国窗口左侧页签（位于名人页签之前），采用窗内页签切换。自上而下依次展示存金与去年结余、桑基资金流向图（左列前 3 大缴税城、其余城市汇总、附庸贡赋与赔款；中柱宽 16，自上而下为统治者分成、国库、损耗；右列禁军军饷、军械、营建、改革经费、密谋、上缴宗主贡赋与赔款；结余补入右侧「存入国库」，亏空补入左侧「动用存金」；未结账前提示「国库的账年底才结」）以及可滚动账簿列表。
 
 ## 实现与数据键
 
@@ -186,6 +187,6 @@
 - `Actor.updateStats`：欠饷士兵伤害减益。
 - `StatsWindow.showStatRow`、`TooltipLibrary.showCity`、`Tooltip.addLineText`：城市与王国界面的欠饷、行政效率及国库行。
 - `PlotAsset.checkIsPossible`、`PlotManager.newPlot`、`Actor.hasEnoughMoney`、`Actor.spendMoney`：统治者密谋校验并扣除国库。
-- `SelectedKingdom.showStatsGeneral`：底部信息栏金币格切换为国库。
+- `SelectedKingdom.showStatsGeneral`：以 Transpiler 将 `countTotalMoney` 替换为国库余额，后缀补丁仅改写悬停提示。金币格每次刷新只写入一次，避免原版数字滚动动画从居民金币总和滚动到国库。
 - `Kingdom.getMaxCities`：行政效率城市上限加成。
 - `BehGenerateLootFromHouse.execute`、`City.getArmyMaxMultiplier`、`BuildingTower.checkTargets`、`CityBehCheckFarms.behFindTileForFarm`、`City.getLimitOfBuildingsType`：六类建筑增幅与营建上限放宽（原版上限 0 表示无限制，不改动）。

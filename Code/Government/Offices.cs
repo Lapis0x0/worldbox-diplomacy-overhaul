@@ -8,6 +8,8 @@ namespace DiplomacyOverhaul
     {
         const string KeyClan = "vd_leader_clan";
         const string KeyMerit = "vd_merit_leader";
+        const string KeyLeader = "vd_leader_id";
+        const string KeyInherited = "vd_leader_inherited";
 
         public static bool FindLeader(City pCity)
         {
@@ -34,7 +36,23 @@ namespace DiplomacyOverhaul
             Actor leader = pCity.leader;
             if (!leader.hasClan()) return;
             pCity.data.get(KeyClan, out long id, -1L);
+            pCity.data.get(KeyLeader, out long was, -1L);
+            if (was != leader.data.id)
+            {
+                // 城主更替时记下新任是否与前任同氏族，供改革「世袭特权」判定
+                pCity.data.set(KeyLeader, leader.data.id);
+                pCity.data.set(KeyInherited, was >= 0 && id == leader.clan.id);
+            }
             if (id != leader.clan.id) pCity.data.set(KeyClan, leader.clan.id);
+        }
+
+        public static bool Inherited(City pCity)
+        {
+            if (pCity?.data == null || !pCity.hasLeader()) return false;
+            pCity.data.get(KeyLeader, out long id, -1L);
+            if (id != pCity.leader.data.id) return false;
+            pCity.data.get(KeyInherited, out bool v, false);
+            return v;
         }
 
         static Actor Heir(City pCity)

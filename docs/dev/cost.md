@@ -78,6 +78,8 @@
 | `getOpinion(` | 重算两国双向全部好感项（~0.2ms） | 同轮计算对同对国家仅取一次，禁入档位/选项循环 |
 | `isOpinionTowardsKingdomGood(` | 内部调用 `getOpinion` | 同上 |
 | `Clans(` | 重建全议会（全城、全氏族、每族至多 50 人） | 同轮计算仅建一次并向下传递 |
+| `Reforms.Stances(` | 内部调用 `Parliament.Clans` 与 `Blocs.Of` | 年结与界面构建各调一次；密谋判定与忠诚回调用 `CachedStances`（年结或等级变化时失效） |
+| `Reforms.Coverage(` | 遍历本国全部城市 | 年结、玩家操作与界面构建时调用，不进入忠诚、属性等高频回调 |
 | `Branches.Settle(` | 遍历全图城市与氏族（无变动仅比对标记，18 国 ~0.15ms） | 仅每月执行；`Clans` 遇未认定势力时自动补调 |
 | `Outsider(` | 计算议会外氏族处境与意识形态（遍历本国全城及至多 50 族人） | 仅在议会列表未命中发起方时调用 |
 | `PickRegent(` | 遍历王室全员及议会各方 | 仅在王权旁落开局时调用 |

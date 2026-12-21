@@ -623,6 +623,7 @@ namespace DiplomacyOverhaul.Perf
                 case "parl": ParlDev.Run(a); break;
                 case "branch": BranchDev.Run(a); break;
                 case "sit": SituationDev.Run(a); break;
+                case "reform": ReformDev.Run(a); break;
                 case "arms": ArmsDev.Run(a); break;
                 case "treasury": TreasuryDev.Run(a); break;
                 case "works": WorksDev.Run(a); break;
