@@ -93,6 +93,7 @@ namespace DiplomacyOverhaul
                     foreach (City c in pKingdom.getCities())
                         if (Resists(StanceToward(StanceOf(stances, c), s))) oppose += Population(c);
                     float share = total > 0 ? oppose / total : 0f;
+                    if (share > Majority) continue;
                     float score = (0.5f + 0.5f * StanceToward(ruling, s)) * (1f - share) + 0.5f * Mathf.Clamp01(Cycle.DecayOf(pKingdom) / UrgencyDecay);
                     if (score > 0f) score += Aptitude(pKingdom.king, d);
                     if (score > pScore) { pScore = score; best = Code(d, s, lv); }

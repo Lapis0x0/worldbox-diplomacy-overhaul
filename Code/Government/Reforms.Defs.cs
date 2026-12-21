@@ -2,20 +2,18 @@ using System.Collections.Generic;
 
 namespace DiplomacyOverhaul
 {
-    // 一项效果：标签键、数值（0 表示纯文字效果）、单位；city 为只在推满该级的城生效
+    // 一项效果：标签键、数值（0 表示纯文字效果）、单位
     public class ReformEffect
     {
         public string key;
         public float value;
         public string unit;
-        public bool city;
 
-        public ReformEffect(string pKey, float pValue = 0f, string pUnit = "", bool pCity = false)
+        public ReformEffect(string pKey, float pValue = 0f, string pUnit = "")
         {
             key = pKey;
             value = pValue;
             unit = pUnit;
-            city = pCity;
         }
     }
 
@@ -76,43 +74,42 @@ namespace DiplomacyOverhaul
             Branches[pDom, pSide] = br;
         }
 
-        static ReformEffect C(string pKey, float pValue = 0f, string pUnit = "") => new ReformEffect(pKey, pValue, pUnit, true);
         static ReformEffect N(string pKey, float pValue = 0f, string pUnit = "") => new ReformEffect(pKey, pValue, pUnit);
 
         // 数值与 .plans/reform.md「改革内容」一致；效果的实际接入见 Reforms.Effects.cs
         static void Define()
         {
             Branch(Finance, R, Policies.Tax, 4,
-                Lv(Finance, R, 1, new[] { "+^vd_rf_tag_tax", "-vvd_rf_tag_loyalty" }, C("vd_rf_e_city_income", 10, "%"), C("vd_rf_e_loyalty", -15)),
+                Lv(Finance, R, 1, new[] { "+^vd_rf_tag_tax", "-vvd_rf_tag_loyalty" }, N("vd_rf_e_city_income", 10, "%"), N("vd_rf_e_loyalty", -15)),
                 Lv(Finance, R, 2, new[] { "+vvd_rf_tag_waste" }, N("vd_rf_e_tax_waste", -50, "%")),
                 Lv(Finance, R, 3, new[] { "+^vd_rf_tag_treasury", "-vvd_rf_tag_loyalty" }, N("vd_rf_e_treasury_income", 10, "%"), N("vd_rf_e_loyalty_noncapital", -25)));
             Branch(Finance, L, Policies.Tax, 3,
-                Lv(Finance, L, 1, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_tribute" }, C("vd_rf_e_loyalty", 15), C("vd_rf_e_tribute", -5, "%")),
+                Lv(Finance, L, 1, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_tribute" }, N("vd_rf_e_loyalty", 15), N("vd_rf_e_tribute", -5, "%")),
                 Lv(Finance, L, 2, new[] { "+vvd_rf_tag_cost" }, N("vd_rf_e_works_cost", -15, "%")),
-                Lv(Finance, L, 3, new[] { "+^vd_rf_tag_loyalty" }, C("vd_rf_e_loyalty", 25)));
+                Lv(Finance, L, 3, new[] { "+^vd_rf_tag_loyalty" }, N("vd_rf_e_loyalty", 25)));
             Branch(Army, R, Policies.Army, 5,
                 Lv(Army, R, 1, new[] { "+^vd_rf_tag_guard" }, N("vd_rf_e_guard_damage", 5, "%")),
                 Lv(Army, R, 2, new[] { "+vvd_rf_tag_arms" }, N("vd_rf_e_arms_cost", -15, "%")),
-                Lv(Army, R, 3, new[] { "+^vd_rf_tag_quota", "-vvd_rf_tag_loyalty" }, C("vd_rf_e_guard_quota", 10, "%"), C("vd_rf_e_loyalty", -15)));
+                Lv(Army, R, 3, new[] { "+^vd_rf_tag_quota", "-vvd_rf_tag_loyalty" }, N("vd_rf_e_guard_quota", 10, "%"), N("vd_rf_e_loyalty", -15)));
             Branch(Army, L, Policies.Army, 4,
-                Lv(Army, L, 1, new[] { "+^vd_rf_tag_quota" }, C("vd_rf_e_local_quota", 15, "%")),
-                Lv(Army, L, 2, new[] { "+^vd_rf_tag_garrison" }, C("vd_rf_e_local_damage", 10, "%")),
+                Lv(Army, L, 1, new[] { "+^vd_rf_tag_quota" }, N("vd_rf_e_local_quota", 15, "%")),
+                Lv(Army, L, 2, new[] { "+^vd_rf_tag_garrison" }, N("vd_rf_e_local_damage", 10, "%")),
                 Lv(Army, L, 3, new[] { "+^vd_rf_tag_garrison", "-vvd_rf_tag_guard" }, N("vd_rf_e_local_damage", 10, "%"), N("vd_rf_e_guard_damage", -5, "%")));
             Branch(Local, R, Policies.Territory, 4,
                 Lv(Local, R, 1, new[] { "+^vd_rf_tag_governance", "-vvd_rf_tag_favor" }, N("vd_rf_e_governance", 2), N("vd_rf_e_vassal_favor", -5)),
-                Lv(Local, R, 2, new[] { "+^vd_rf_tag_loyalty" }, C("vd_rf_e_loyalty", 15)),
+                Lv(Local, R, 2, new[] { "+^vd_rf_tag_loyalty" }, N("vd_rf_e_loyalty", 15)),
                 Lv(Local, R, 3, new[] { "+^vd_rf_tag_integration", "-vvd_rf_tag_favor" }, N("vd_rf_e_integration", 1), N("vd_rf_e_vassal_favor", -10)));
             Branch(Local, L, Policies.Territory, 3,
-                Lv(Local, L, 1, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_assimilation" }, C("vd_rf_e_foreign_penalty"), C("vd_rf_e_no_assimilation")),
+                Lv(Local, L, 1, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_assimilation" }, N("vd_rf_e_foreign_penalty"), N("vd_rf_e_no_assimilation")),
                 Lv(Local, L, 2, new[] { "+^vd_rf_tag_favor" }, N("vd_rf_e_vassal_favor", 15)),
                 Lv(Local, L, 3, new[] { "+vvd_rf_tag_independence" }, N("vd_rf_e_independence")));
             Branch(Office, L, Policies.Office, 3,
                 Lv(Office, L, 1, new[] { "+^vd_rf_tag_loyalty" }, N("vd_rf_e_dissent", -25, "%")),
-                Lv(Office, L, 2, new[] { "+^vd_rf_tag_loyalty" }, C("vd_rf_e_hereditary_loyalty", 15)),
+                Lv(Office, L, 2, new[] { "+^vd_rf_tag_loyalty" }, N("vd_rf_e_hereditary_loyalty", 15)),
                 Lv(Office, L, 3, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_reform" }, N("vd_rf_e_loyalty_nonruling", 25), N("vd_rf_e_reform_speed", -15, "%")));
             Branch(Office, R, Policies.Office, 4,
                 Lv(Office, R, 1, new[] { "+^vd_rf_tag_mandate", "-vvd_rf_tag_loyalty" }, N("vd_rf_e_ruler_mandate"), N("vd_rf_e_loyalty_local_clans", -15)),
-                Lv(Office, R, 2, new[] { "+^vd_rf_tag_reform", "-vvd_rf_tag_loyalty" }, C("vd_rf_e_reform_speed", 20, "%"), C("vd_rf_e_loyalty", -15)),
+                Lv(Office, R, 2, new[] { "+^vd_rf_tag_reform", "-vvd_rf_tag_loyalty" }, N("vd_rf_e_reform_speed", 20, "%"), N("vd_rf_e_loyalty", -15)),
                 Lv(Office, R, 3, new[] { "+^vd_rf_tag_efficiency", "-vvd_rf_tag_loyalty" }, N("vd_rf_e_efficiency", 3), N("vd_rf_e_loyalty_nonruling", -25)));
         }
 

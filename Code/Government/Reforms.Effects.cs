@@ -69,14 +69,11 @@ namespace DiplomacyOverhaul
             foreach (Actor a in pKingdom.units) a?.setStatsDirty();
         }
 
-        static int DamageSignature(Kingdom pKingdom)
-        {
-            // 「领主卫队」按城生效：签名含具体是哪些城，同年一得一失也能察觉
-            int cities = 17;
-            foreach (City c in pKingdom.getCities())
-                if (CityOn(c, Army, L, 2)) cities = cities * 31 + (int)c.data.id;
-            return (Level(pKingdom, Army, R) * 10 + Level(pKingdom, Army, L) + 100 * Policies.Get(Policies.Army).Raw(pKingdom)) ^ cities * 7919;
-        }
+        static int DamageSignature(Kingdom pKingdom) =>
+            (Suspended(pKingdom) ? 1000 : 0) + Level(pKingdom, Army, R) * 10 + Level(pKingdom, Army, L) + 100 * Policies.Get(Policies.Army).Raw(pKingdom);
+
+        // 原「城」范围的效果：改为所属国家推行即对全国各城生效
+        static bool CityOn(City pCity, int pDom, int pSide, int pLv) => pCity?.kingdom != null && Has(pCity.kingdom, pDom, pSide, pLv);
 
         public static float UnitDamageFactor(Actor pActor)
         {

@@ -115,9 +115,7 @@ namespace DiplomacyOverhaul
                 Reforms.Decode(agenda, out int ad, out int asd, out int al);
                 sb.Append('|').Append(Mathf.RoundToInt(Reforms.Coverage(_kingdom, ad, asd, al) * 1000f));
             }
-            int disloyal = 0;
-            foreach (City c in _kingdom.getCities()) if (Reforms.CoreLoyalty(c) < 0) disloyal++;
-            sb.Append('|').Append(disloyal);
+            for (int s = 0; s < 2; s++) sb.Append('|').Append(Reforms.Opposed(_kingdom, s));
             return sb.ToString();
         }
 
@@ -240,21 +238,19 @@ namespace DiplomacyOverhaul
             RectTransform wm = Icon(content, Reforms.DomainIcons[pDom], CardW - 20f, CardH - 20f, 22f);
             wm.GetComponent<Image>().color = new Color(1f, 1f, 1f, st == ReformState.Done || st == ReformState.Active ? 0.3f : 0.15f);
             Text(content, Fit(LM.Get(level.Name), 7, CardW - 6f), 4f, 2f, CardW - 6f, 12f, 7, Color.white, TextAnchor.MiddleLeft);
-            bool regress = st == ReformState.Done && Reforms.Regressing(_kingdom, pDom, pSide, pLv);
-            string label = st == ReformState.Active ? LM.Get("vd_rf_active") : regress ? LM.Get("vd_rf_regress") : null;
-            if (label != null) Text(content, label, 0f, 2f, CardW - 3f, 9f, 5, regress ? Bad : Gold, TextAnchor.MiddleRight);
+            bool waning = st == ReformState.Done && Reforms.Opposed(_kingdom, pSide);
+            string label = st == ReformState.Active ? LM.Get("vd_rf_active") : waning ? LM.Get("vd_rf_waning") : null;
+            if (label != null) Text(content, label, 0f, 2f, CardW - 3f, 9f, 5, waning ? Bad : Gold, TextAnchor.MiddleRight);
             Text(content, Tags(level), 4f, 17f, CardW - 6f, 10f, 5, Muted, TextAnchor.MiddleLeft);
 
-            float cov = st == ReformState.Active || st == ReformState.Done ? Reforms.Coverage(_kingdom, pDom, pSide, pLv) : 0f;
-            if (st == ReformState.Active)
-                Progress(card, cov, pSide == Reforms.L, false, selected);
-            else if (st == ReformState.Done)
+            // 边框即推行进度：推行中与中止后留有进度的一级按进度点亮，已推行描满
+            float cov = st == ReformState.Locked ? 0f : Reforms.Coverage(_kingdom, pDom, pSide, pLv);
+            if (st == ReformState.Done)
             {
-                float margin = Reforms.Margin(_kingdom, pDom, pSide, pLv, cov);
-                if (margin < 0.999f) Progress(card, margin, pSide == Reforms.L, true, selected);
-                else if (selected) Frame(card, -2f);
+                if (selected) Frame(card, -2f);
                 else Straight(card, 1f, 1f);
             }
+            else if (st == ReformState.Active || cov > 0f) Progress(card, cov, pSide == Reforms.L, selected);
             else if (selected) Frame(card, -2f);
             CardTip(card, pDom, pSide, pLv, st, cov);
         }
@@ -279,11 +275,10 @@ namespace DiplomacyOverhaul
             return _white;
         }
 
-        // 进度框：暗轨打底，亮框按比例自顶端扇形显露；分权一侧顺时针，集权一侧逆时针。直线框用于已推行一级的余量
-        static void Progress(RectTransform pCard, float pFill, bool pClockwise, bool pStraight, bool pSelected)
+        // 进度框：暗轨打底，亮框按比例自顶端扇形显露；分权一侧顺时针，集权一侧逆时针
+        static void Progress(RectTransform pCard, float pFill, bool pClockwise, bool pSelected)
         {
-            if (pStraight) Straight(pCard, 0.3f, 1f);
-            else Frame(pCard, -2f).GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.3f);
+            Frame(pCard, -2f).GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.3f);
             RectTransform mask = Box(pCard, -4f, -4f, CardW + 8f, CardH + 8f, "mask");
             Image img = mask.gameObject.AddComponent<Image>();
             img.sprite = White();
@@ -295,16 +290,8 @@ namespace DiplomacyOverhaul
             img.raycastTarget = false;
             mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             float alpha = pSelected ? 1f : 0.75f;
-            if (pStraight)
-            {
-                RectTransform holder = Box(mask, 4f, 4f, CardW, CardH, "frame");
-                Straight(holder, alpha, 1f);
-            }
-            else
-            {
-                RectTransform frame = Frame(mask, 2f);
-                frame.GetComponent<Image>().color = new Color(1f, 1f, 1f, alpha);
-            }
+            RectTransform frame = Frame(mask, 2f);
+            frame.GetComponent<Image>().color = new Color(1f, 1f, 1f, alpha);
         }
 
         // 直线金框
@@ -329,7 +316,7 @@ namespace DiplomacyOverhaul
                 var lines = new List<(string, string, string)>();
                 foreach ((string label, string value) in EffectRows(pDom, pSide, pLv)) lines.Add((label, value, Tag(Ink)));
                 if (pLv == 3) lines.Add(("vd_rf_unlock", LM.Get(Reforms.Branches[pDom, pSide].tierKey), Tag(Gold)));
-                if (pState == ReformState.Active || pState == ReformState.Done)
+                if (pState != ReformState.Locked && pCoverage > 0f)
                     lines.Add(("vd_rf_coverage", Mathf.RoundToInt(pCoverage * 100f) + "%", Tag(Gold)));
                 ParliamentWindow.TipLines = lines;
                 ParliamentWindow.TipVote = null;

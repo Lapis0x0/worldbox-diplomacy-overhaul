@@ -13,7 +13,7 @@ namespace DiplomacyOverhaul
         Done
     }
 
-    // 改革：采纳度记在城市上，国家只记议程、已推行等级与基准覆盖率。规则见 docs/dev/reform.md
+    // 改革：推行进度记在城市上，生效与否以国家为单位。规则见 docs/dev/reform.md
     public static partial class Reforms
     {
         const string KeyAgenda = "vd_rf_agenda";
@@ -24,24 +24,20 @@ namespace DiplomacyOverhaul
         const string KeyOff = "vd_rf_off";
         const float Eps = 0.0001f;
 
-        public const float Threshold = 0.5f;
-        const float BaseRate = 0.25f;
-        const float DecayRate = 0.1f;
-        const float ShortDecay = 0.1f;
-        const int ShortYears = 2, ShortGiveUp = 5;
-        const float MinGain = 0.05f;
+        public const float Majority = 0.5f;
+        public const float CityYears = 5f;
+        const int GiveUpYears = 5;
         const float FundShare = 0.2f;
         static readonly int[] FundFloor = { 60, 90, 120 };
         const float DecayCut = 0.2f;
         const int ResistLoyalty = -5, ResistCap = -30;
         public const int Cooldown = 20, FailCooldown = 10;
-        const float StanceBoost = 0.2f, StanceStop = -0.3f;
+        const float StanceStop = -0.3f;
+        public const float WaneChance = 0.1f;
 
         static readonly string[,] _cityKey = new string[DomainCount, 2];
         static readonly string[,] _levelKey = new string[DomainCount, 2];
         static readonly string[,] _coolKey = new string[DomainCount, 2];
-        static readonly string[,,] _baseKey = new string[DomainCount, 2, 3];
-        static readonly string[,,] _doneKey = new string[DomainCount, 2, 3];
 
         public static bool On => Settings.ParliamentEnabled && Safety.On(Sys.Reform);
 
@@ -54,17 +50,12 @@ namespace DiplomacyOverhaul
                     _cityKey[d, s] = "vd_rf_" + d + s;
                     _levelKey[d, s] = "vd_rf_lv_" + d + s;
                     _coolKey[d, s] = "vd_rf_cool_" + d + s;
-                    for (int l = 0; l < 3; l++)
-                    {
-                        _baseKey[d, s, l] = "vd_rf_base_" + d + s + (l + 1);
-                        _doneKey[d, s, l] = "vd_rf_done_" + d + s + (l + 1);
-                    }
                 }
             InitEffects();
             InitPlot();
         }
 
-        // ---- 城市 ----
+        // ---- 城市进度 ----
 
         public static float Adoption(City pCity, int pDom, int pSide)
         {
@@ -85,12 +76,7 @@ namespace DiplomacyOverhaul
 
         public static int Population(City pCity) => Mathf.Max(0, pCity.getPopulationPeople());
 
-        // 不计王朝周期与局势修正的忠诚（同天命「城市归心」口径）
-        public static int CoreLoyalty(City pCity) =>
-            pCity.getCachedLoyalty() - Cycle.CityLoyalty(pCity) - Situations.Loyalty(pCity);
-
-        // ---- 国家 ----
-
+        // 推行进度：全国各城该级进度按人口加权
         public static float Coverage(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
             float sum = 0f;
@@ -104,7 +90,17 @@ namespace DiplomacyOverhaul
             return total > 0 ? sum / total : 0f;
         }
 
-        // 已推行等级：按年结与玩家操作刷新，供高频与并行线程读取
+        static bool AllHave(Kingdom pKingdom, int pDom, int pSide, int pLv)
+        {
+            if (pKingdom.countCities() == 0) return false;
+            foreach (City c in pKingdom.getCities())
+                if (!CityHas(c, pDom, pSide, pLv)) return false;
+            return true;
+        }
+
+        // ---- 国家状态 ----
+
+        // 已推行等级：全国推满时升级，只因废弛与废除降级；供高频与并行线程读取
         public static int Level(Kingdom pKingdom, int pDom, int pSide)
         {
             if (pKingdom?.data == null) return 0;
@@ -124,9 +120,6 @@ namespace DiplomacyOverhaul
             pKingdom.data.get(KeyOff, out bool v, false);
             return v;
         }
-
-        // 城市级效果：该城已推满且所属国家未暂停
-        static bool CityOn(City pCity, int pDom, int pSide, int pLv) => CityHas(pCity, pDom, pSide, pLv) && !Suspended(pCity.kingdom);
 
         public static int Agenda(Kingdom pKingdom)
         {
@@ -153,24 +146,10 @@ namespace DiplomacyOverhaul
 
         public static ReformState State(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
-            if (IsAgenda(pKingdom, pDom, pSide, pLv)) return ReformState.Active;
             int level = Level(pKingdom, pDom, pSide);
             if (level >= pLv) return ReformState.Done;
+            if (IsAgenda(pKingdom, pDom, pSide, pLv)) return ReformState.Active;
             return level == pLv - 1 ? ReformState.Open : ReformState.Locked;
-        }
-
-        public static float Base(Kingdom pKingdom, int pDom, int pSide, int pLv)
-        {
-            pKingdom.data.get(_baseKey[pDom, pSide, pLv - 1], out float v, 0f);
-            return v;
-        }
-
-        // 已推行一级离失效的余量：基准时为 1，覆盖率降到 50% 为 0
-        public static float Margin(Kingdom pKingdom, int pDom, int pSide, int pLv, float pCoverage)
-        {
-            float b = Base(pKingdom, pDom, pSide, pLv);
-            if (b <= Threshold + Eps) return pCoverage >= Threshold ? 1f : 0f;
-            return Mathf.Clamp01((pCoverage - Threshold) / (b - Threshold));
         }
 
         public static int CoolUntil(Kingdom pKingdom, int pDom, int pSide)
@@ -179,44 +158,7 @@ namespace DiplomacyOverhaul
             return v;
         }
 
-        // 倒退的一支：该城采纳度最低且大于 0 的一支，根基最浅的改革先被抛弃
-        static bool RegressTarget(City pCity, out int pDom, out int pSide)
-        {
-            pDom = pSide = -1;
-            float min = float.MaxValue;
-            for (int d = 0; d < DomainCount; d++)
-                for (int s = 0; s < 2; s++)
-                {
-                    float a = Adoption(pCity, d, s);
-                    if (a > Eps && a < min - Eps)
-                    {
-                        min = a;
-                        pDom = d;
-                        pSide = s;
-                    }
-                }
-            return pDom >= 0;
-        }
-
-        // 倒退中：城市忠诚为负且该支是这座城当年倒退的一支
-        public static bool Regressing(City pCity, int pDom, int pSide) =>
-            CoreLoyalty(pCity) < 0 && RegressTarget(pCity, out int d, out int s) && d == pDom && s == pSide;
-
-        // 倒退总是先削该支已有的最高一级：只有采纳度落在 (lv − 1, lv] 的城才在这一级倒退
-        public static bool RegressesAt(City pCity, int pDom, int pSide, int pLv)
-        {
-            float a = Adoption(pCity, pDom, pSide);
-            return a > pLv - 1 + Eps && a <= pLv + Eps && Regressing(pCity, pDom, pSide);
-        }
-
-        public static bool Regressing(Kingdom pKingdom, int pDom, int pSide, int pLv)
-        {
-            foreach (City c in pKingdom.getCities())
-                if (RegressesAt(c, pDom, pSide, pLv)) return true;
-            return false;
-        }
-
-        // ---- 立场 ----
+        // ---- 立场与反对 ----
 
         // 各城对集权方向的立场（−1 分权至 +1 集权）：城主所属势力的集权坐标；集团成员取集团按人口加权的平均
         public static Dictionary<City, float> Stances(Kingdom pKingdom, out Dictionary<City, string> pWho, Dictionary<City, ParliamentClan> pOwners = null)
@@ -256,13 +198,28 @@ namespace DiplomacyOverhaul
 
         public static float StanceToward(float pCentral, int pSide) => pSide == R ? pCentral : -pCentral;
 
-        // 立场系数：赞成加速至多 ×1.2；反对线性减速，低于 −0.3 为 0（抵制）
-        public static float StanceFactor(float pStance) =>
-            pStance >= 0f ? 1f + StanceBoost * pStance : Mathf.Max(0f, 1f + pStance / -StanceStop);
-
+        // 反对：朝该方向的立场 ≤ −0.3
         public static bool Resists(float pStance) => pStance <= StanceStop;
 
-        // ---- 推进系数 ----
+        static float StanceOf(Dictionary<City, float> pStances, City pCity) => pStances.TryGetValue(pCity, out float v) ? v : 0f;
+
+        // 反对该方向的城所占人口比例；过半则不能立项，已推行的该方向改革逐级废弛
+        public static float Opposition(Kingdom pKingdom, int pSide)
+        {
+            Dictionary<City, float> stances = CachedStances(pKingdom);
+            int total = 0, oppose = 0;
+            foreach (City c in pKingdom.getCities())
+            {
+                int pop = Population(c);
+                total += pop;
+                if (Resists(StanceToward(StanceOf(stances, c), pSide))) oppose += pop;
+            }
+            return total > 0 ? (float)oppose / total : 0f;
+        }
+
+        public static bool Opposed(Kingdom pKingdom, int pSide) => Opposition(pKingdom, pSide) > Majority;
+
+        // ---- 推进 ----
 
         public static float RulerFactor(Kingdom pKingdom)
         {
@@ -271,13 +228,11 @@ namespace DiplomacyOverhaul
             return Mathf.Clamp(1f + 0.03f * (king.stewardship + king.intelligence - Cycle.RulerMid), 0.6f, 1.4f);
         }
 
-        public static float EfficiencyFactor(Kingdom pKingdom) => 0.4f + 0.012f * Efficiency.Value(pKingdom);
+        public static float EfficiencyFactor(Kingdom pKingdom) => 0.7f + 0.006f * Efficiency.Value(pKingdom);
 
-        public static float LoyaltyFactor(City pCity) => Mathf.Clamp01(CoreLoyalty(pCity) / 100f);
-
-        // 单城每年进度（采纳度单位，1 = 一级）
-        public static float Rate(Kingdom pKingdom, City pCity, int pSide, float pStance, float pRuler, float pEfficiency) =>
-            BaseRate * pRuler * pEfficiency * LoyaltyFactor(pCity) * StanceFactor(StanceToward(pStance, pSide)) * SpeedFactor(pKingdom, pCity);
+        // 单城每年进度（1 = 一级）：只看统治者、行政效率与改革速度修正，与该城忠诚、立场无关
+        public static float Rate(Kingdom pKingdom, City pCity) =>
+            RulerFactor(pKingdom) * EfficiencyFactor(pKingdom) * SpeedFactor(pKingdom, pCity) / CityYears;
 
         // ---- 年结 ----
 
@@ -293,25 +248,33 @@ namespace DiplomacyOverhaul
 
         internal static void Update(Kingdom pKingdom)
         {
+            _clanStance.Remove(pKingdom.id);
             if (Eligible(pKingdom))
             {
-                Regress(pKingdom);
+                Wane(pKingdom);
                 int agenda = Agenda(pKingdom);
                 if (agenda >= 0) Advance(pKingdom, agenda);
             }
-            else End(pKingdom, false);
-            _clanStance.Remove(pKingdom.id);
+            else End(pKingdom);
             Refresh(pKingdom);
             RefreshDamage(pKingdom);
         }
 
-        // 倒退：忠诚为负的城每年只退一支 0.1
-        static void Regress(Kingdom pKingdom)
+        // 废弛：某方向反对过半时，每年有一定几率在该方向已推行的领域中随机挑一个，废除其最外一级
+        internal static void Wane(Kingdom pKingdom, float pChance = WaneChance)
         {
-            foreach (City c in pKingdom.getCities())
+            int agenda = Agenda(pKingdom);
+            for (int s = 0; s < 2; s++)
             {
-                if (CoreLoyalty(c) >= 0 || !RegressTarget(c, out int d, out int s)) continue;
-                SetAdoption(c, d, s, Adoption(c, d, s) - DecayRate);
+                if (!Opposed(pKingdom, s) || !Randy.randomChance(pChance)) continue;
+                var doms = new List<int>();
+                for (int d = 0; d < DomainCount; d++)
+                    if (Level(pKingdom, d, s) > 0 && (agenda < 0 || agenda / 100 != d || agenda / 10 % 10 != s)) doms.Add(d);
+                if (doms.Count == 0) continue;
+                int dom = doms[Randy.randomInt(0, doms.Count)];
+                int lv = Level(pKingdom, dom, s);
+                Drop(pKingdom, dom, s, lv);
+                Log(WorldLogs.ReformWaned, pKingdom, dom, s, lv);
             }
         }
 
@@ -322,47 +285,31 @@ namespace DiplomacyOverhaul
             {
                 pKingdom.data.get(KeyShort, out int shortYears, 0);
                 pKingdom.data.set(KeyShort, ++shortYears);
-                if (shortYears >= ShortYears)
-                    foreach (City c in pKingdom.getCities())
-                    {
-                        float a = Adoption(c, dom, side);
-                        if (a > lv - 1 + Eps && a < lv - Eps) SetAdoption(c, dom, side, Mathf.Max(lv - 1, a - ShortDecay));
-                    }
-                // 长期断供即放弃议程
-                if (shortYears >= ShortGiveUp) End(pKingdom, Coverage(pKingdom, dom, side, lv) < Threshold);
+                if (shortYears >= GiveUpYears) Fail(pKingdom);
                 return;
             }
             pKingdom.data.set(KeyShort, 0);
 
-            Dictionary<City, float> stances = Stances(pKingdom, out _);
-            float ruler = RulerFactor(pKingdom), eff = EfficiencyFactor(pKingdom);
+            Dictionary<City, float> stances = CachedStances(pKingdom);
             int total = 0;
             foreach (City c in pKingdom.getCities()) total += Population(c);
-            float pace = 0f;
-            int reach = 0;
-            foreach (City c in Reachable(pKingdom, dom, side, lv, stances))
+            foreach (City c in Reachable(pKingdom, dom, side, lv))
             {
-                float stance = StanceOf(stances, c);
-                reach += Population(c);
-                if (Resists(StanceToward(stance, side)))
+                if (Resists(StanceToward(StanceOf(stances, c), side)))
                 {
                     c.data.get(KeyResist, out int years, 0);
                     c.data.set(KeyResist, years + 1);
-                    continue;
                 }
-                float rate = Rate(pKingdom, c, side, stance, ruler, eff);
-                if (rate <= Eps) continue;
                 float before = Adoption(c, dom, side);
-                float after = Mathf.Min(lv, before + rate);
+                float after = Mathf.Min(lv, before + Rate(pKingdom, c));
                 SetAdoption(c, dom, side, after);
-                pace += Population(c) * rate;
-                if (before < lv - Eps && after >= lv - Eps && total > 0) Completed(pKingdom, c, dom, side, lv, total);
+                Crossed(pKingdom, c, dom, side, before, after, total);
             }
-            float cov = Coverage(pKingdom, dom, side, lv);
-            if (cov >= Threshold) Succeed(pKingdom, dom, side, lv, cov);
-            // 推进范围（含抵制城）按人口加权的平均年进度不足 MinGain 即视为无从推进，议程结束；
-            // 以推进范围而非全国人口为分母，大国起步时只推首都也不会被误判
-            if (reach <= 0 || pace / reach < MinGain) End(pKingdom, cov < Threshold);
+            if (AllHave(pKingdom, dom, side, lv))
+            {
+                Log(WorldLogs.ReformDone, pKingdom, dom, side, lv);
+                End(pKingdom);
+            }
         }
 
         // 拨款：当年税收入账的 20%，不低于按级定额；国库不足则全国停推
@@ -378,25 +325,27 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 一座城推完一级，积弊按该城人口占比削减
-        // 每城每级只削一次：倒退后重推、废除后重推都不再重复削减
-        static void Completed(Kingdom pKingdom, City pCity, int pDom, int pSide, int pLv, int pTotal)
+        // 进度跨过的每一级都按该城人口占比削减积弊；每城每级只削一次，废弛或废除后重推不再削减
+        static void Crossed(Kingdom pKingdom, City pCity, int pDom, int pSide, float pBefore, float pAfter, int pTotal)
         {
-            int bit = 1 << (pDom * 6 + pSide * 3 + pLv - 1);
-            pCity.data.get(KeyCut, out int done, 0);
-            if ((done & bit) != 0) return;
-            pCity.data.set(KeyCut, done | bit);
-            Cycle.ScaleDecay(pKingdom, 1f - DecayCut * Population(pCity) / pTotal);
+            if (pTotal <= 0) return;
+            for (int m = Mathf.FloorToInt(pBefore + Eps) + 1; m <= 3 && pAfter >= m - Eps; m++)
+            {
+                int bit = 1 << (pDom * 6 + pSide * 3 + m - 1);
+                pCity.data.get(KeyCut, out int done, 0);
+                if ((done & bit) != 0) continue;
+                pCity.data.set(KeyCut, done | bit);
+                Cycle.ScaleDecay(pKingdom, 1f - DecayCut * Population(pCity) / pTotal);
+            }
         }
 
-        // 推进范围：首都，以及与本级进度过半之城相邻的城；陆路已无可推进的城时，按距首都远近补入一座隔海的城
-        static List<City> Reachable(Kingdom pKingdom, int pDom, int pSide, int pLv, Dictionary<City, float> pStances)
+        // 推进范围：首都、已开始推这一级的城，以及与已推满这一级的同国城市陆路相邻的城；
+        // 陆路推不下去而仍有未推满的城（隔海或被隔开）时，这些城同时开始
+        internal static List<City> Reachable(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
             var list = new List<City>();
-            City capital = pKingdom.capital;
-            float half = pLv - 1 + 0.5f;
             var pending = new List<City>();
-            bool front = false;
+            City capital = pKingdom.capital;
             foreach (City c in pKingdom.getCities())
             {
                 float a = Adoption(c, pDom, pSide);
@@ -404,52 +353,32 @@ namespace DiplomacyOverhaul
                 bool near = c == capital || a > pLv - 1 + Eps;
                 if (!near)
                     foreach (City n in c.neighbours_cities)
-                        if (n != null && n.kingdom == pKingdom && Adoption(n, pDom, pSide) >= half) { near = true; break; }
-                if (!near) { pending.Add(c); continue; }
-                list.Add(c);
-                if (!Resists(StanceToward(StanceOf(pStances, c), pSide)) && LoyaltyFactor(c) > 0f) front = true;
+                        if (n != null && n.kingdom == pKingdom && CityHas(n, pDom, pSide, pLv)) { near = true; break; }
+                (near ? list : pending).Add(c);
             }
-            if (!front && pending.Count > 0 && capital != null)
-            {
-                City best = null;
-                float bestD = float.MaxValue;
-                foreach (City c in pending)
-                {
-                    float dist = Toolbox.DistTile(c.getTile(), capital.getTile());
-                    if (dist < bestD) { bestD = dist; best = c; }
-                }
-                if (best != null) list.Add(best);
-            }
-            return list;
+            return list.Count > 0 ? list : pending;
         }
 
-        static float StanceOf(Dictionary<City, float> pStances, City pCity) => pStances.TryGetValue(pCity, out float v) ? v : 0f;
-
-        static void Succeed(Kingdom pKingdom, int pDom, int pSide, int pLv, float pCoverage)
-        {
-            string done = _doneKey[pDom, pSide, pLv - 1];
-            pKingdom.data.get(done, out bool logged, false);
-            if (logged) return;
-            pKingdom.data.set(done, true);
-            pKingdom.data.set(_baseKey[pDom, pSide, pLv - 1], pCoverage);
-            Log(WorldLogs.ReformDone, pKingdom, pDom, pSide, pLv);
-        }
-
-        static void End(Kingdom pKingdom, bool pFailed)
+        static void Fail(Kingdom pKingdom)
         {
             int agenda = Agenda(pKingdom);
             if (agenda < 0) return;
             Decode(agenda, out int dom, out int side, out int lv);
-            pKingdom.data.set(KeyAgenda, -1);
-            pKingdom.data.set(KeyShort, 0);
-            foreach (City c in pKingdom.getCities()) c.data.set(KeyResist, 0);
-            if (!pFailed) return;
             Log(WorldLogs.ReformFailed, pKingdom, dom, side, lv);
             // 未能推行后统治者暂不重提同一支，避免反复立项失败
             pKingdom.data.set(_coolKey[dom, side], Date.getCurrentYear() + FailCooldown);
+            End(pKingdom);
         }
 
-        // 刷新已推行等级与基准；失效的级清除基准与日志标记，第 3 级失效时新增档退回端档
+        static void End(Kingdom pKingdom)
+        {
+            if (Agenda(pKingdom) < 0) return;
+            pKingdom.data.set(KeyAgenda, -1);
+            pKingdom.data.set(KeyShort, 0);
+            foreach (City c in pKingdom.getCities()) c.data.set(KeyResist, 0);
+        }
+
+        // 刷新：全国推满即升级（含继承来的进度）；第 3 级以下与暂停时新增档退回端档
         public static void Refresh(Kingdom pKingdom)
         {
             if (pKingdom?.data == null) return;
@@ -460,31 +389,37 @@ namespace DiplomacyOverhaul
             for (int d = 0; d < DomainCount; d++)
                 for (int s = 0; s < 2; s++)
                 {
-                    int level = 0;
-                    for (int l = 1; l <= 3; l++)
+                    int level = Level(pKingdom, d, s);
+                    int raised = level;
+                    while (raised < 3 && AllHave(pKingdom, d, s, raised + 1)) raised++;
+                    if (raised != level)
                     {
-                        float cov = Coverage(pKingdom, d, s, l);
-                        string baseKey = _baseKey[d, s, l - 1];
-                        if (cov >= Threshold && level == l - 1)
-                        {
-                            level = l;
-                            pKingdom.data.get(baseKey, out float b, 0f);
-                            if (cov > b) pKingdom.data.set(baseKey, cov);
-                        }
-                        else
-                        {
-                            pKingdom.data.removeFloat(baseKey);
-                            pKingdom.data.removeBool(_doneKey[d, s, l - 1]);
-                        }
-                    }
-                    if (level != Level(pKingdom, d, s))
-                    {
-                        pKingdom.data.set(_levelKey[d, s], level);
+                        pKingdom.data.set(_levelKey[d, s], raised);
                         changed = true;
                     }
-                    if (level < 3 || off) RevertTier(pKingdom, d, s);
+                    if (raised < 3 || off) RevertTier(pKingdom, d, s);
                 }
             if (changed) EffectsChanged(pKingdom);
+        }
+
+        // 开发命令：全国各城该支进度设为 pValue，等级取其整数部分
+        internal static void DevSet(Kingdom pKingdom, int pDom, int pSide, float pValue)
+        {
+            foreach (City c in pKingdom.getCities()) SetAdoption(c, pDom, pSide, pValue);
+            pKingdom.data.set(_levelKey[pDom, pSide], Mathf.Clamp(Mathf.FloorToInt(pValue + Eps), 0, 3));
+            RevertTier(pKingdom, pDom, pSide);
+            EffectsChanged(pKingdom);
+            Refresh(pKingdom);
+        }
+
+        // 降至 pLv − 1 级：全国各城该级及以上的进度一并清除
+        static void Drop(Kingdom pKingdom, int pDom, int pSide, int pLv)
+        {
+            foreach (City c in pKingdom.getCities())
+                if (Adoption(c, pDom, pSide) > pLv - 1) SetAdoption(c, pDom, pSide, pLv - 1);
+            pKingdom.data.set(_levelKey[pDom, pSide], pLv - 1);
+            RevertTier(pKingdom, pDom, pSide);
+            EffectsChanged(pKingdom);
         }
 
         static void Log(string pId, Kingdom pKingdom, int pDom, int pSide, int pLv)
@@ -500,23 +435,62 @@ namespace DiplomacyOverhaul
             else WorldLogs.Add(pId, at, null, new[] { pKingdom.data.name, name }, new[] { pKingdom, pKingdom });
         }
 
+        // ---- 推演 ----
+
+        // 预计推行完毕的年数：各城自首都起按相邻关系逐城接续，陆路推不到的城在陆路推完后同时开始（不计断供与统治者更替）
+        public static int ForecastYears(Kingdom pKingdom, int pDom, int pSide, int pLv)
+        {
+            var finish = new Dictionary<City, float>();
+            var open = new List<City>();
+            City capital = pKingdom.capital;
+            foreach (City c in pKingdom.getCities())
+            {
+                float a = Adoption(c, pDom, pSide);
+                if (a >= pLv - Eps) finish[c] = 0f;
+                else if (c == capital || a > pLv - 1 + Eps) finish[c] = (pLv - a) / Mathf.Max(Rate(pKingdom, c), 0.001f);
+                else open.Add(c);
+            }
+            float last = 0f;
+            foreach (float f in finish.Values) last = Mathf.Max(last, f);
+            // 逐次取最早能开始的城（Dijkstra），城数有限，平方复杂度可接受
+            while (open.Count > 0)
+            {
+                City best = null;
+                float bestStart = float.MaxValue;
+                foreach (City c in open)
+                    foreach (City n in c.neighbours_cities)
+                        if (n != null && finish.TryGetValue(n, out float f) && f < bestStart) { bestStart = f; best = c; }
+                if (best == null)
+                {
+                    float t0 = last;
+                    foreach (City c in open) last = Mathf.Max(last, t0 + (pLv - Adoption(c, pDom, pSide)) / Mathf.Max(Rate(pKingdom, c), 0.001f));
+                    break;
+                }
+                float done = bestStart + (pLv - Adoption(best, pDom, pSide)) / Mathf.Max(Rate(pKingdom, best), 0.001f);
+                finish[best] = done;
+                last = Mathf.Max(last, done);
+                open.Remove(best);
+            }
+            return Mathf.Max(1, Mathf.CeilToInt(last - Eps));
+        }
+
         // ---- 议程与玩家操作 ----
 
         public static bool CanStart(Kingdom pKingdom, int pDom, int pSide, int pLv) =>
-            On && Eligible(pKingdom) && pLv >= 1 && pLv <= 3 && State(pKingdom, pDom, pSide, pLv) == ReformState.Open;
+            On && Eligible(pKingdom) && pLv >= 1 && pLv <= 3 && State(pKingdom, pDom, pSide, pLv) == ReformState.Open && !Opposed(pKingdom, pSide);
 
         // 立为议程；另有议程时直接替换，旧议程各城进度保留
         public static void Start(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
             if (!CanStart(pKingdom, pDom, pSide, pLv)) return;
-            if (Agenda(pKingdom) >= 0) End(pKingdom, false);
+            End(pKingdom);
             pKingdom.data.set(KeyAgenda, Code(pDom, pSide, pLv));
             pKingdom.data.set(KeyAgendaYear, Date.getCurrentYear());
             pKingdom.data.set(KeyShort, 0);
             Log(WorldLogs.ReformBegan, pKingdom, pDom, pSide, pLv);
         }
 
-        // 颁行：全国各城该级立即推满（含抵制的城），按正常推完削减积弊
+        // 颁行：全国各城该级立即推满，按正常推完削减积弊
         public static void Enact(Kingdom pKingdom)
         {
             int agenda = Agenda(pKingdom);
@@ -526,42 +500,39 @@ namespace DiplomacyOverhaul
             foreach (City c in pKingdom.getCities()) total += Population(c);
             foreach (City c in pKingdom.getCities())
             {
-                if (Adoption(c, dom, side) >= lv - Eps) continue;
+                float before = Adoption(c, dom, side);
+                if (before >= lv - Eps) continue;
                 SetAdoption(c, dom, side, lv);
-                if (total > 0) Completed(pKingdom, c, dom, side, lv, total);
+                Crossed(pKingdom, c, dom, side, before, lv, total);
             }
-            Succeed(pKingdom, dom, side, lv, Coverage(pKingdom, dom, side, lv));
-            End(pKingdom, false);
+            Log(WorldLogs.ReformDone, pKingdom, dom, side, lv);
+            End(pKingdom);
             Refresh(pKingdom);
         }
 
-        // 中止：结束议程、停止拨款，进度保留；20 年内统治者不再对该支立项
+        // 中止：结束议程、停止拨款，各城进度保留；20 年内统治者不再对该支立项
         public static void Halt(Kingdom pKingdom)
         {
             int agenda = Agenda(pKingdom);
             if (agenda < 0) return;
-            Decode(agenda, out int dom, out int side, out int lv);
-            // 已推行成功的议程中止时不设冷却
-            if (Coverage(pKingdom, dom, side, lv) < Threshold) pKingdom.data.set(_coolKey[dom, side], Date.getCurrentYear() + Cooldown);
-            End(pKingdom, false);
+            Decode(agenda, out int dom, out int side, out _);
+            pKingdom.data.set(_coolKey[dom, side], Date.getCurrentYear() + Cooldown);
+            End(pKingdom);
         }
 
         // 大叛乱：议程中止，不记日志、不设冷却
         public static void Interrupt(Kingdom pKingdom)
         {
-            if (On && pKingdom?.data != null) End(pKingdom, false);
+            if (On && pKingdom?.data != null) End(pKingdom);
         }
 
         public static bool CanAbolish(Kingdom pKingdom, int pDom, int pSide, int pLv) =>
             On && pLv >= 1 && Level(pKingdom, pDom, pSide) == pLv && !IsAgenda(pKingdom, pDom, pSide, pLv + 1);
 
-        // 废除：全国各城该级清零，退回上一级
+        // 废除：退回上一级
         public static void Abolish(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
-            if (!CanAbolish(pKingdom, pDom, pSide, pLv)) return;
-            foreach (City c in pKingdom.getCities())
-                if (Adoption(c, pDom, pSide) > pLv - 1) SetAdoption(c, pDom, pSide, pLv - 1);
-            Refresh(pKingdom);
+            if (CanAbolish(pKingdom, pDom, pSide, pLv)) Drop(pKingdom, pDom, pSide, pLv);
         }
 
         // 新增档失效：现行政策处于该档时退回端档
@@ -573,7 +544,7 @@ namespace DiplomacyOverhaul
             p.Set(pKingdom, pSide == L ? 0 : p.count - 1);
         }
 
-        // ---- 抵制的忠诚惩罚 ----
+        // ---- 反对城的忠诚惩罚 ----
 
         public static int ResistLoyaltyOf(City pCity)
         {

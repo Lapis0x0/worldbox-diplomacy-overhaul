@@ -26,10 +26,9 @@ namespace DiplomacyOverhaul
             {
                 case CityMark.Done: return DoneGold;
                 case CityMark.Active: return Mix(Hex("#4a4433"), Hex("#c08a26"), r.f);
-                case CityMark.Regress: return Mix(Hex("#5a3024"), Hex("#c08a26"), r.f);
-                case CityMark.Resist: return Hex("#b8452e");
+                case CityMark.Dissent: return Hex("#9a5a2a");
+                case CityMark.Resist: return Mix(Hex("#7a3b30"), Hex("#b8452e"), r.f);
                 case CityMark.Support: return Hex("#8a6a26");
-                case CityMark.Oppose: return Hex("#7a3b30");
                 default: return Hex("#3a3e33");
             }
         }

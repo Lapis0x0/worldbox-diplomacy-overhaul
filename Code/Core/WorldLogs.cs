@@ -64,6 +64,7 @@ namespace DiplomacyOverhaul
         public const string ReformBegan = "vd_log_reform_began";
         public const string ReformDone = "vd_log_reform_done";
         public const string ReformFailed = "vd_log_reform_failed";
+        public const string ReformWaned = "vd_log_reform_waned";
 
         public static void Init()
         {
@@ -71,6 +72,7 @@ namespace DiplomacyOverhaul
             Register(ReformBegan, Reforms.Icon, Toolbox.color_log_neutral, "$ruler$", "$kingdom$", "$reform$");
             Register(ReformDone, Reforms.Icon, Toolbox.color_log_good, "$kingdom$", "$reform$");
             Register(ReformFailed, Reforms.Icon, Toolbox.color_log_warning, "$kingdom$", "$reform$");
+            Register(ReformWaned, Reforms.Icon, Toolbox.color_log_warning, "$kingdom$", "$reform$");
             Register(Capitulated, "ui/Icons/iconWar", Toolbox.color_log_warning, "$vassal$", "$lord$");
             Register(Ceded, "ui/Icons/vd_power_make_vassal", Toolbox.color_log_neutral, "$vassal$", "$lord$");
             Register(PeaceWhite, "ui/Icons/iconWar", Toolbox.color_log_neutral, "$attacker$", "$defender$");
