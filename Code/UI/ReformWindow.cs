@@ -103,7 +103,7 @@ namespace DiplomacyOverhaul
         {
             var sb = new StringBuilder();
             sb.Append(_kingdom.id).Append('|').Append(Date.getCurrentYear()).Append('|').Append(Reforms.Agenda(_kingdom));
-            sb.Append('|').Append(_dom).Append(_side).Append(_lv).Append('|').Append(_kingdom.countCities());
+            sb.Append('|').Append(_dom).Append(_side).Append(_lv).Append('|').Append(_kingdom.countCities()).Append(Reforms.Eligible(_kingdom));
             for (int d = 0; d < Reforms.DomainCount; d++)
                 for (int s = 0; s < 2; s++)
                     sb.Append(',').Append(Reforms.Level(_kingdom, d, s));

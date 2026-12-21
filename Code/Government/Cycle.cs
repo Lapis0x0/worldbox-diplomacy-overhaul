@@ -313,6 +313,10 @@ namespace DiplomacyOverhaul
         static bool Stays(Kingdom pKingdom) =>
             Eligible(pKingdom) || pKingdom.isAlive() && pKingdom.isCiv() && !Vassals.IsVassal(pKingdom) && pKingdom.countCities() >= StayCities;
 
+        // 成规模的王朝国家：处于王朝周期中；关闭周期设置时按入周期条件判定
+        public static bool Established(Kingdom pKingdom) =>
+            pKingdom?.data != null && (Settings.CycleEnabled ? Get(pKingdom) != CyclePhase.None : Eligible(pKingdom));
+
         public static int Shortfall(Kingdom pLord) =>
             Vassals.HasVassals(pLord) ? Mathf.Max(0, EmpireCities - pLord.countCities()) : 0;
 

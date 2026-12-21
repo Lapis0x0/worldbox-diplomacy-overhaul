@@ -2,6 +2,7 @@
 
 While policies set a realm's immediate direction through parliamentary votes, **reforms** expand what the state is capable of doing. Driven by the ruler rather than parliament, each reform costs treasury funds and time, spreading city by city from the capital across the realm.
 
+- **Eligibility**: Only realms in the [Dynastic Cycle](cycle.md) can pursue reforms; vassals and minor realms cannot start an agenda. A realm that leaves the cycle or becomes a vassal halts its agenda and keeps its reform progress, but all reform effects are suspended until it re-enters the cycle.
 - **Four Domains, Two Independent Branches**: Reforms span **Finance, Military, Provinces, and Officials**. Each domain has a **Decentralize** branch and a **Centralize** branch of three tiers each (24 levels total). Both branches accumulate independently—enacting one never dismantles the other. A change of ruler shifts only the next agenda; enacted reforms remain.
 - **Unlocking Policy Extremes**: Enacting Tier III of a branch (covering at least half the realm's population) unlocks an extra extreme option on that end of the matching policy (8 new options total) for parliament to adopt.
 - **Stored on Cities**: Reform progress belongs to each city. Realms founded on empty land start from scratch; rebels and breakaway states keep the reforms of the cities they take; dynasty changes leave reforms intact; conquered or annexed cities carry their reforms to their new realm.

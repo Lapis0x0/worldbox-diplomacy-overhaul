@@ -21,6 +21,7 @@ namespace DiplomacyOverhaul
         const string KeyShort = "vd_rf_agenda_short";
         const string KeyResist = "vd_rf_resist";
         const string KeyCut = "vd_rf_cut";
+        const string KeyOff = "vd_rf_off";
         const float Eps = 0.0001f;
 
         public const float Threshold = 0.5f;
@@ -110,7 +111,21 @@ namespace DiplomacyOverhaul
             return v;
         }
 
-        public static bool Has(Kingdom pKingdom, int pDom, int pSide, int pLv) => On && Level(pKingdom, pDom, pSide) >= pLv;
+        public static bool Has(Kingdom pKingdom, int pDom, int pSide, int pLv) => On && Level(pKingdom, pDom, pSide) >= pLv && !Suspended(pKingdom);
+
+        // 改革门槛同王朝周期：附庸与未成规模的国家不能立项，已有的改革保留进度与等级、效果全部暂停
+        public static bool Eligible(Kingdom pKingdom) => Cycle.Established(pKingdom);
+
+        // 暂停状态由 Refresh 写入 kingdom.data，供高频与并行线程读取
+        public static bool Suspended(Kingdom pKingdom)
+        {
+            if (pKingdom?.data == null) return false;
+            pKingdom.data.get(KeyOff, out bool v, false);
+            return v;
+        }
+
+        // 城市级效果：该城已推满且所属国家未暂停
+        static bool CityOn(City pCity, int pDom, int pSide, int pLv) => CityHas(pCity, pDom, pSide, pLv) && !Suspended(pCity.kingdom);
 
         public static int Agenda(Kingdom pKingdom)
         {
@@ -258,9 +273,13 @@ namespace DiplomacyOverhaul
 
         internal static void Update(Kingdom pKingdom)
         {
-            Regress(pKingdom);
-            int agenda = Agenda(pKingdom);
-            if (agenda >= 0) Advance(pKingdom, agenda);
+            if (Eligible(pKingdom))
+            {
+                Regress(pKingdom);
+                int agenda = Agenda(pKingdom);
+                if (agenda >= 0) Advance(pKingdom, agenda);
+            }
+            else End(pKingdom, false);
             _clanStance.Remove(pKingdom.id);
             Refresh(pKingdom);
             RefreshDamage(pKingdom);
@@ -417,7 +436,10 @@ namespace DiplomacyOverhaul
         public static void Refresh(Kingdom pKingdom)
         {
             if (pKingdom?.data == null) return;
-            bool changed = false;
+            bool off = !Eligible(pKingdom);
+            bool changed = off != Suspended(pKingdom);
+            if (off) pKingdom.data.set(KeyOff, true);
+            else pKingdom.data.removeBool(KeyOff);
             for (int d = 0; d < DomainCount; d++)
                 for (int s = 0; s < 2; s++)
                 {
@@ -443,7 +465,7 @@ namespace DiplomacyOverhaul
                         pKingdom.data.set(_levelKey[d, s], level);
                         changed = true;
                     }
-                    if (level < 3) RevertTier(pKingdom, d, s);
+                    if (level < 3 || off) RevertTier(pKingdom, d, s);
                 }
             if (changed) EffectsChanged(pKingdom);
         }
@@ -464,7 +486,7 @@ namespace DiplomacyOverhaul
         // ---- 议程与玩家操作 ----
 
         public static bool CanStart(Kingdom pKingdom, int pDom, int pSide, int pLv) =>
-            On && pLv >= 1 && pLv <= 3 && State(pKingdom, pDom, pSide, pLv) == ReformState.Open;
+            On && Eligible(pKingdom) && pLv >= 1 && pLv <= 3 && State(pKingdom, pDom, pSide, pLv) == ReformState.Open;
 
         // 立为议程；另有议程时直接替换，旧议程各城进度保留
         public static void Start(Kingdom pKingdom, int pDom, int pSide, int pLv)
@@ -481,7 +503,7 @@ namespace DiplomacyOverhaul
         public static void Enact(Kingdom pKingdom)
         {
             int agenda = Agenda(pKingdom);
-            if (agenda < 0) return;
+            if (agenda < 0 || !Eligible(pKingdom)) return;
             Decode(agenda, out int dom, out int side, out int lv);
             int total = 0;
             foreach (City c in pKingdom.getCities()) total += Population(c);

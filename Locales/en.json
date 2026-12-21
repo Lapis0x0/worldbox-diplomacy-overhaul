@@ -1145,6 +1145,7 @@
   "vd_rf_verdict_fail": "Expected to fail",
   "vd_rf_verdict_years": "Succeeds in about $years$ years",
   "vd_rf_verdict_lapse": "Lapses in about $years$ years",
+  "vd_rf_verdict_paused": "Paused: no dynastic cycle",
   "vd_rf_btn_start": "Begin",
   "vd_rf_btn_enact": "Decree",
   "vd_rf_btn_halt": "Halt",

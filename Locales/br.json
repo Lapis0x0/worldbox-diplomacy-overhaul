@@ -1145,6 +1145,7 @@
   "vd_rf_verdict_fail": "Deve fracassar",
   "vd_rf_verdict_years": "Sucesso em cerca de $years$ anos",
   "vd_rf_verdict_lapse": "Caduca em cerca de $years$ anos",
+  "vd_rf_verdict_paused": "Pausada: sem ciclo dinástico",
   "vd_rf_btn_start": "Iniciar",
   "vd_rf_btn_enact": "Decretar",
   "vd_rf_btn_halt": "Suspender",

@@ -1145,6 +1145,7 @@
   "vd_rf_verdict_fail": "预计失败",
   "vd_rf_verdict_years": "预计 $years$ 年后成功",
   "vd_rf_verdict_lapse": "约 $years$ 年后失效",
+  "vd_rf_verdict_paused": "未入王朝周期，改革暂停",
   "vd_rf_btn_start": "推行",
   "vd_rf_btn_enact": "颁行",
   "vd_rf_btn_halt": "中止",

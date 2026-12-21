@@ -123,6 +123,7 @@ namespace DiplomacyOverhaul
 
         static (string, Color) Verdict(ReformState pState)
         {
+            if (!Reforms.Eligible(_kingdom)) return (LM.Get("vd_rf_verdict_paused"), Bad);
             if (pState == ReformState.Locked) return ("", Muted);
             float cov = Reforms.Coverage(_kingdom, _dom, _side, _lv), proj = Projected();
             int total = 0;
@@ -170,7 +171,8 @@ namespace DiplomacyOverhaul
                 list.Add(("vd_rf_btn_start", "ui/special/special_buttonRed", () => Reforms.Start(_kingdom, _dom, _side, _lv)));
             else if (pState == ReformState.Active)
             {
-                list.Add(("vd_rf_btn_enact", "ui/special/special_buttonRed", () => Reforms.Enact(_kingdom)));
+                if (Reforms.Eligible(_kingdom))
+                    list.Add(("vd_rf_btn_enact", "ui/special/special_buttonRed", () => Reforms.Enact(_kingdom)));
                 list.Add(("vd_rf_btn_halt", "ui/special/special_buttonGray", () => Reforms.Halt(_kingdom)));
             }
             else if (pState == ReformState.Done && Reforms.CanAbolish(_kingdom, _dom, _side, _lv))

@@ -70,7 +70,7 @@ namespace DiplomacyOverhaul
             // 「领主卫队」按城生效：签名含具体是哪些城，同年一得一失也能察觉
             int cities = 17;
             foreach (City c in pKingdom.getCities())
-                if (CityHas(c, Army, L, 2)) cities = cities * 31 + (int)c.data.id;
+                if (CityOn(c, Army, L, 2)) cities = cities * 31 + (int)c.data.id;
             return (Level(pKingdom, Army, R) * 10 + Level(pKingdom, Army, L) + 100 * Policies.Get(Policies.Army).Raw(pKingdom)) ^ cities * 7919;
         }
 
@@ -84,9 +84,9 @@ namespace DiplomacyOverhaul
 
         // ---- 财政 ----
 
-        public static float CityIncomeFactor(City pCity) => On && CityHas(pCity, Finance, R, 1) ? 1.1f : 1f;
+        public static float CityIncomeFactor(City pCity) => On && CityOn(pCity, Finance, R, 1) ? 1.1f : 1f;
 
-        public static float TributeShift(City pCity) => On && CityHas(pCity, Finance, L, 1) ? -0.05f : 0f;
+        public static float TributeShift(City pCity) => On && CityOn(pCity, Finance, L, 1) ? -0.05f : 0f;
 
         public static float LossFactor(Kingdom pKingdom) => Has(pKingdom, Finance, R, 2) ? 0.5f : 1f;
 
@@ -102,6 +102,7 @@ namespace DiplomacyOverhaul
         {
             if (!On || pKingdom?.data == null) return 1f;
             float pct = 0f;
+            if (Suspended(pKingdom)) return 1f;
             int central = Level(pKingdom, Army, R), local = Level(pKingdom, Army, L);
             if (pGuard)
             {
@@ -117,11 +118,11 @@ namespace DiplomacyOverhaul
         }
 
         // 城市级：地方军伤害（领主卫队）
-        public static float LocalDamageFactor(City pCity) => On && pCity != null && CityHas(pCity, Army, L, 2) ? 1.1f : 1f;
+        public static float LocalDamageFactor(City pCity) => On && pCity != null && CityOn(pCity, Army, L, 2) ? 1.1f : 1f;
 
-        public static float GuardQuotaFactor(City pCity) => On && CityHas(pCity, Army, R, 3) ? 1.1f : 1f;
+        public static float GuardQuotaFactor(City pCity) => On && CityOn(pCity, Army, R, 3) ? 1.1f : 1f;
 
-        public static float LocalQuotaFactor(City pCity) => On && CityHas(pCity, Army, L, 1) ? 1.15f : 1f;
+        public static float LocalQuotaFactor(City pCity) => On && CityOn(pCity, Army, L, 1) ? 1.15f : 1f;
 
         // 兵制新增档：封建征召时首都禁军 50%，普遍动员时非首都城禁军 100%
         public static float GuardRate(City pCity, float pRate)
@@ -165,9 +166,9 @@ namespace DiplomacyOverhaul
 
         public static float IndependenceFactor(Kingdom pLord) => pLord != null && Has(pLord, Local, L, 3) ? 0.5f : 1f;
 
-        public static float ForeignPenaltyFactor(City pCity) => On && CityHas(pCity, Local, L, 1) ? 0.5f : 1f;
+        public static float ForeignPenaltyFactor(City pCity) => On && CityOn(pCity, Local, L, 1) ? 0.5f : 1f;
 
-        public static bool BlocksAssimilation(City pCity) => On && CityHas(pCity, Local, L, 1);
+        public static bool BlocksAssimilation(City pCity) => On && CityOn(pCity, Local, L, 1);
 
         // 新增档：永世分封禁止收归直辖、分封概率翻倍；疆土一体禁止分封、收归直辖意愿翻倍
         static int TerritoryTier(Kingdom pKingdom) => On ? Policies.Get(Policies.Territory).Tier(pKingdom) : 0;
@@ -193,13 +194,13 @@ namespace DiplomacyOverhaul
         {
             float f = 1f;
             if (Has(pKingdom, Office, L, 3)) f *= 0.85f;
-            if (CityHas(pCity, Office, R, 2)) f *= 1.2f;
+            if (CityOn(pCity, Office, R, 2)) f *= 1.2f;
             return f;
         }
 
         public static int EfficiencyShift(Kingdom pKingdom)
         {
-            if (!On || pKingdom?.data == null) return 0;
+            if (!On || pKingdom?.data == null || Suspended(pKingdom)) return 0;
             int v = 0;
             for (int d = 0; d < DomainCount; d++)
             {
@@ -245,13 +246,13 @@ namespace DiplomacyOverhaul
             if (k == null || !k.isCiv()) return 0;
             bool capital = pCity.isCapitalCity();
             int v = 0;
-            if (CityHas(pCity, Finance, R, 1)) v -= 15;
-            if (CityHas(pCity, Finance, L, 1)) v += 15;
-            if (CityHas(pCity, Finance, L, 3)) v += 25;
-            if (CityHas(pCity, Army, R, 3)) v -= 15;
-            if (CityHas(pCity, Local, R, 2)) v += 15;
-            if (CityHas(pCity, Office, R, 2)) v -= 15;
-            if (CityHas(pCity, Office, L, 2) && Offices.Inherited(pCity)) v += 15;
+            if (CityOn(pCity, Finance, R, 1)) v -= 15;
+            if (CityOn(pCity, Finance, L, 1)) v += 15;
+            if (CityOn(pCity, Finance, L, 3)) v += 25;
+            if (CityOn(pCity, Army, R, 3)) v -= 15;
+            if (CityOn(pCity, Local, R, 2)) v += 15;
+            if (CityOn(pCity, Office, R, 2)) v -= 15;
+            if (CityOn(pCity, Office, L, 2) && Offices.Inherited(pCity)) v += 15;
             if (capital) return v;
             if (Has(k, Finance, R, 3)) v -= 25;
             if (Policies.Get(Policies.Tax).Tier(k) < 0) v += 25;

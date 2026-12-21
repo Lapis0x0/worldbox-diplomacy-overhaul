@@ -95,7 +95,7 @@ namespace DiplomacyOverhaul.Perf
             for (int d = 0; d < Reforms.DomainCount; d++) sb.Append(Reforms.Level(k, d, 0)).Append('/').Append(Reforms.Level(k, d, 1)).Append(' ');
             sb.Append($"eff={Efficiency.Value(k):F0} decay={Cycle.DecayOf(k):F1} treasury={Treasury.Get(k)} tax={Ledger.ThisYear(k, Ledger.Flow.Tax)}/{Ledger.LastYear(k, Ledger.Flow.Tax)} reformPaid={Ledger.LastYear(k, Ledger.Flow.Reform)}");
             k.data.get("vd_rf_agenda_short", out int sh, 0);
-            sb.Append(" short=").Append(sh);
+            sb.Append(" short=").Append(sh).Append(" phase=").Append(Cycle.Get(k)).Append(" eligible=").Append(Reforms.Eligible(k)).Append(" off=").Append(Reforms.Suspended(k));
             Dev.Log(sb.ToString());
         }
 

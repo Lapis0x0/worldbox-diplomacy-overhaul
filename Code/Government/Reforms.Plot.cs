@@ -44,7 +44,7 @@ namespace DiplomacyOverhaul
         {
             if (!On || pActor == null || !pActor.isKing()) return false;
             Kingdom k = pActor.kingdom;
-            return k != null && k.isCiv() && Agenda(k) < 0 && Pick(k, false, out _) >= 0;
+            return k != null && k.isCiv() && Eligible(k) && Agenda(k) < 0 && Pick(k, false, out _) >= 0;
         }
 
         static bool ExecutePlot(Actor pActor)
