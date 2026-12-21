@@ -77,7 +77,7 @@ namespace DiplomacyOverhaul.Perf
                     Dev.Log($"@reform pick {k.data.name} code={code} score={score:F2} decay={Cycle.DecayOf(k):F1}");
                     Actor king = k.king;
                     if (king != null) Dev.Log($"  possible={Reforms.plot_reform.checkIsPossible(king)} money={king.hasEnoughMoney(Reforms.plot_reform.money_cost)} running={Motives.IsPlotRunning(Reforms.plot_reform, k)} kingPlot={king.plot?.getAsset()?.id}");
-                    Dev.Log($"  king={(king != null ? king.getName() + " lv" + king.level : "none")} cool=" + string.Join(",", new[] { 0, 1, 2, 3 }.Select(d => Reforms.CoolUntil(k, d, 0) + "/" + Reforms.CoolUntil(k, d, 1))) + $" year={Date.getCurrentYear()}");
+                    Dev.Log($"  king={(king != null ? king.getName() + " lv" + king.level + $" stew={king.stewardship} war={king.warfare} dip={king.diplomacy} int={king.intelligence}" : "none")} cool=" + string.Join(",", new[] { 0, 1, 2, 3 }.Select(d => Reforms.CoolUntil(k, d, 0) + "/" + Reforms.CoolUntil(k, d, 1))) + $" year={Date.getCurrentYear()}");
                     break;
                 }
                 case "all":

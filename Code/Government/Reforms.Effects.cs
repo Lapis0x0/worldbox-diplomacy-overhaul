@@ -45,7 +45,11 @@ namespace DiplomacyOverhaul
         }
 
         // 换档时清空按王国 id 缓存的立场：不同存档的王国 id 可能重复
-        public static void ResetSession() => _clanStance.Clear();
+        public static void ResetSession()
+        {
+            _clanStance.Clear();
+            _abilityYear = int.MinValue;
+        }
 
         // 已推行等级变化：清除议会忠诚缓存，国家级伤害变化时令单位重算属性
         static void EffectsChanged(Kingdom pKingdom)

@@ -9,7 +9,7 @@ While policies set a realm's immediate direction through parliamentary votes, **
 
 ## How Reforms Spread
 
-- **Setting an Agenda**: A reigning ruler starts an agenda via the *Push Reform* plot (one agenda at a time), weighing their own stance, domestic resistance, and the urgency of dynastic decay. Aging realms with heavy decay push reforms more eagerly.
+- **Setting an Agenda**: A reigning ruler starts an agenda via the *Push Reform* plot (one agenda at a time), weighing their own stance, domestic resistance, and the urgency of dynastic decay to choose between decentralizing and centralizing, and favoring the domain where they stand out most among contemporary rulers (stewardship for Finance, warfare for Military, diplomacy for Provinces, intelligence for Officials). Aging realms with heavy decay push reforms more eagerly.
 - **City-by-City Rollout**: Progress starts in the capital and spreads to neighboring cities once a neighbor passes 50% (reaching overseas cities by distance from the capital once land fronts stall). Capable rulers, higher administrative efficiency, loyal cities, and supportive clans all speed rollout.
 - **Funding**: While an agenda is active, 20% of the year's tax receipts—but no less than 60 / 90 / 120 gold per year for Tier I / II / III—is drawn from the treasury after troop pay and logged under **Reforms** in the ledger.
 - **Enactment and Renewal**:

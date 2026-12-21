@@ -64,7 +64,10 @@ namespace DiplomacyOverhaul
             return Mathf.Min(score, 2f) * Motives.Personality(pActor, Motives.Stat(pActor, Motives.Administration), false);
         }
 
-        // 评分最高的一支：统治者家族的立场 ×（1 − 反对人口占比）+ 积弊迫切度
+        const float AptitudeWeight = 0.3f;
+        const int AptitudeSample = 3;
+
+        // 评分最高的一支：统治者家族的立场 ×（1 − 反对人口占比）+ 积弊迫切度 + 统治者对该领域的擅长
         public static int Pick(Kingdom pKingdom, bool pIgnoreCooldown, out float pScore)
         {
             pScore = 0f;
@@ -91,18 +94,68 @@ namespace DiplomacyOverhaul
                         if (Resists(StanceToward(StanceOf(stances, c), s))) oppose += Population(c);
                     float share = total > 0 ? oppose / total : 0f;
                     float score = (0.5f + 0.5f * StanceToward(ruling, s)) * (1f - share) + 0.5f * Mathf.Clamp01(Cycle.DecayOf(pKingdom) / UrgencyDecay);
-                    // 同一统治者在位期间固定的偏好扰动，使各国议程不集中于同一领域
-                    if (score > 0f) score += Noise(pKingdom, d, s);
+                    if (score > 0f) score += Aptitude(pKingdom.king, d);
                     if (score > pScore) { pScore = score; best = Code(d, s, lv); }
                 }
             return best;
         }
 
-        static float Noise(Kingdom pKingdom, int pDom, int pSide)
+        // 统治者擅长的领域：财政看管理、军制看军事、地方看外交、吏治看智力。
+        // 原版统治者的管理普遍偏高、军事偏低，按绝对值比较会让大多数国家推财政；
+        // 改为与当世统治者比较（标准分），最突出的一项得满分，最弱的一项为 0
+        static float Aptitude(Actor pRuler, int pDom)
         {
-            long seed = (pKingdom.king != null ? pKingdom.king.data.id : pKingdom.id) * 31 + pDom * 7 + pSide;
-            uint h = (uint)(seed ^ (seed >> 16)) * 2654435761u;
-            return (h % 1000) / 1000f * 0.3f;
+            if (pRuler == null || !pRuler.isAlive()) return 0f;
+            RulerNorms();
+            float min = float.MaxValue, max = float.MinValue, v = 0f;
+            for (int d = 0; d < DomainCount; d++)
+            {
+                float z = (Ability(pRuler, d) - _abilityMean[d]) / _abilitySd[d];
+                if (z < min) min = z;
+                if (z > max) max = z;
+                if (d == pDom) v = z;
+            }
+            return max - min < 0.0001f ? AptitudeWeight : AptitudeWeight * (v - min) / (max - min);
+        }
+
+        static int Ability(Actor pRuler, int pDom) =>
+            pDom == Finance ? pRuler.stewardship : pDom == Army ? pRuler.warfare : pDom == Local ? pRuler.diplomacy : pRuler.intelligence;
+
+        static readonly float[] _abilityMean = new float[DomainCount], _abilitySd = new float[DomainCount];
+        static int _abilityYear = int.MinValue;
+
+        // 当世统治者各项能力的均值与标准差，每年重算一次；统治者不足 3 人时不做标准化
+        static void RulerNorms()
+        {
+            int year = Date.getCurrentYear();
+            if (_abilityYear == year) return;
+            _abilityYear = year;
+            var sum = new float[DomainCount];
+            var sq = new float[DomainCount];
+            int n = 0;
+            foreach (Kingdom k in World.world.kingdoms)
+            {
+                Actor king = k.king;
+                if (!k.isAlive() || !k.isCiv() || king == null || !king.isAlive()) continue;
+                n++;
+                for (int d = 0; d < DomainCount; d++)
+                {
+                    float a = Ability(king, d);
+                    sum[d] += a;
+                    sq[d] += a * a;
+                }
+            }
+            for (int d = 0; d < DomainCount; d++)
+            {
+                if (n < AptitudeSample)
+                {
+                    _abilityMean[d] = 0f;
+                    _abilitySd[d] = 1f;
+                    continue;
+                }
+                _abilityMean[d] = sum[d] / n;
+                _abilitySd[d] = Mathf.Max(1f, Mathf.Sqrt(Mathf.Max(0f, sq[d] / n - _abilityMean[d] * _abilityMean[d])));
+            }
         }
 
         static PlotCheckerDelegate Guarded(string pWhere, System.Func<Actor, bool> pCheck) => pActor =>
