@@ -105,6 +105,14 @@ namespace DiplomacyOverhaul.Perf
                     Dev.Log($"@sit vassal {k.data.name} lord={Vassals.GetOverlord(k)?.data.name} integration={Integration.Get(k):F0} opinion={World.world.diplomacy.getOpinion(lord, k).total} err={err}");
                     break;
                 }
+                case "release":
+                {
+                    Kingdom lord = Dev.FindKingdom(a[2]);
+                    var vassals = Vassals.GetVassals(lord);
+                    foreach (Kingdom v in vassals) Vassals.Release(v);
+                    Dev.Log($"@sit release {lord.data.name} count={vassals.Count}");
+                    break;
+                }
                 case "regency":
                 {
                     Kingdom k = Dev.FindKingdom(a[2]);

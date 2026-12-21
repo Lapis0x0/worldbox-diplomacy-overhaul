@@ -4,7 +4,7 @@ The Dynastic Cycle tracks the rise and fall of great realms across four phases: 
 
 ## Eligibility
 
-Any independent kingdom holding 6 or more cities directly—or ruling at least one vassal—enters the cycle. Vassals themselves do not have a cycle. The current phase appears as a kingdom trait and in the kingdom window subtitle (e.g., *Empire · Prime*).
+Any independent kingdom holding 6 or more cities directly—or ruling at least one vassal—enters the cycle. Vassals themselves do not have a cycle. Once in the cycle, a kingdom leaves it only when it falls below 3 directly held cities with no vassals, or becomes a vassal. The current phase appears as a kingdom trait and in the kingdom window subtitle (e.g., *Empire · Prime*).
 
 ## Mandate of Heaven
 
@@ -54,7 +54,7 @@ Renewal ──Mandate ≥ 70──▶ Prime ──Mandate < 50──▶ Decline 
 - **Renewal**: Begins at 60 Mandate when a realm qualifies. Reaches *Prime* at 70, or drops directly to *Decline* below 40.
 - **Prime**: Falls into *Decline* if Mandate drops below 50.
 - **Decline**: Triggers **Restoration** back to *Prime* if Mandate recovers to 70; triggers a **Great Rebellion** if Mandate falls below 20 or the capital is lost.
-- **Collapse**: The aftermath of a Great Rebellion. Once all rebellion and independence wars end, a realm still large enough returns to *Decline* at 45 Mandate; if reduced below the threshold, its cycle ends. Collapse carries a high risk of a [Mutiny Crisis](situations.md#mutiny-crisis).
+- **Collapse**: The aftermath of a Great Rebellion. Once all rebellion and independence wars end, a realm still holding 3 or more cities directly, or any vassal, returns to *Decline* at 45 Mandate; otherwise its cycle ends. Collapse carries a high risk of a [Mutiny Crisis](situations.md#mutiny-crisis).
 
 **Change of Dynasty**: Occurs when a different clan takes the throne—through a general seizing power, an outside minister usurping the crown, or a new clan taking a Vacant Throne. Regardless of phase, a change of dynasty resets the realm to *Renewal* with all decay and scars cleared. A royal-kin usurpation or a republican coronation keeps the same clan in power and does not count as a change of dynasty.
 

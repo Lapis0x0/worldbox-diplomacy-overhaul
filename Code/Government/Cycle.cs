@@ -23,6 +23,7 @@ namespace DiplomacyOverhaul
         const string KeyDamage = "vd_mandate_damage";
 
         public static int EmpireCities => Tune.EmpireCities.Int;
+        const int StayCities = 3;
 
         const float Base = 84f;
         const float Pull = 0.1f;
@@ -308,6 +309,10 @@ namespace DiplomacyOverhaul
         static bool Eligible(Kingdom pKingdom) =>
             IsEmpire(pKingdom) || pKingdom.isAlive() && pKingdom.isCiv() && !Vassals.IsVassal(pKingdom) && Vassals.HasVassals(pKingdom);
 
+        // 进出门槛分开：丢一两座城不退出周期，避免衰落期失城后以新生身份重入
+        static bool Stays(Kingdom pKingdom) =>
+            Eligible(pKingdom) || pKingdom.isAlive() && pKingdom.isCiv() && !Vassals.IsVassal(pKingdom) && pKingdom.countCities() >= StayCities;
+
         public static int Shortfall(Kingdom pLord) =>
             Vassals.HasVassals(pLord) ? Mathf.Max(0, EmpireCities - pLord.countCities()) : 0;
 
@@ -341,7 +346,7 @@ namespace DiplomacyOverhaul
             if (phase == CyclePhase.Collapse)
             {
                 if (InCrisis(pKingdom)) return;
-                if (Eligible(pKingdom))
+                if (Stays(pKingdom))
                 {
                     SetScar(pKingdom, Scar(pKingdom) + ScarPerRebellion);
                     SetDecay(pKingdom, 0f);
@@ -351,7 +356,7 @@ namespace DiplomacyOverhaul
                 else Set(pKingdom, CyclePhase.None);
                 return;
             }
-            if (!Eligible(pKingdom))
+            if (phase == CyclePhase.None ? !Eligible(pKingdom) : !Stays(pKingdom))
             {
                 if (phase != CyclePhase.None) Set(pKingdom, CyclePhase.None);
                 return;
