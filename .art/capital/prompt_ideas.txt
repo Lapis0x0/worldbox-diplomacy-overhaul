@@ -1,0 +1,17 @@
+The first image shows six pixel-art buttons already used in a WorldBox mod (28x28 sprites scaled up 16x): a coronet on top of houses, a small coronet pulled into a big crown, a helmet with a red arrow, a cut marionette cross, a coronet on a cushion, a coronet breaking a chain. The second image shows original WorldBox icons for style.
+
+I need one more button for the same row, and I want YOU to invent the idea. What it does: MOVE THE CAPITAL. The player clicks a city and it becomes the capital of its kingdom: the ruler, the crown and the seat of power leave the old city and settle in the new one.
+
+Constraints:
+- It must read as "the seat of power is moving to another place", not as "a favourite", "a new vassal" or "conquest".
+- It sits next to the first two buttons above, so it must look clearly different from a coronet sitting on houses and from two crowns joined by an arc.
+- Do not draw a star, a map pin, a compass, or a plain crown alone.
+- Serious but with the hand-made charm of the original icons. Not cute, not comical, no faces.
+- Not a single-colour golden blob: use at least two clearly different hues, such as red cloth, brown wood, grey stone or blue roofs, next to the gold.
+- Readable at 28x28 pixels: one clear main object, at most one small secondary detail.
+
+Draw a 3x2 sheet of 6 DIFFERENT concepts, not variations of the same one. Possible directions, use them or find better ones: a throne loaded on a wooden cart; a palace pulled out of the ground with its roots; a royal banner being planted beside houses; a palace on wheels; a crown carried on poles like a litter.
+
+Match the ORIGINAL WorldBox look closely, not a generic mobile-game look: objects seen slightly from the side in 3/4 view, warm orange and brown shading with a dark brown outline on the shadow side, chunky square pixels on a strict 28x28 grid, limited palette, no anti-aliasing, no gradients, no text.
+
+Each icon about 22 to 24 pixel blocks wide, centered in its own equal cell and taking about 60% of the cell width, nothing touching the cell borders. Background flat uniform medium grey (#808080), no shadows on the background, no borders, no labels.

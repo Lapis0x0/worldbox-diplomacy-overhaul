@@ -34,6 +34,20 @@ namespace DiplomacyOverhaul
             return null;
         }
 
+        // 原版仅在首都丢失时另选，指定的首都不会被改回；君主随迁，新都城主留任
+        public static string MoveCapital(City pCity)
+        {
+            if (pCity == null || pCity.isRekt() || pCity.kingdom == null || pCity.kingdom.isRekt() || pCity.kingdom.isNeutral()) return "vd_tip_invalid";
+            Kingdom k = pCity.kingdom;
+            if (pCity.isCapitalCity()) return "vd_tip_already_capital";
+            k.setCapital(pCity);
+            if (k.hasKing() && k.king.isAlive() && k.king.city != pCity) k.king.joinCity(pCity);
+            Parliament.Forget(k);
+            foreach (City c in k.getCities()) c.getLoyalty(true);
+            WorldLogs.Add(WorldLogs.CapitalMoved, pCity.last_city_center, k.king, new[] { k.data.name, pCity.data.name }, new[] { k, k });
+            return null;
+        }
+
         static void AfterChange(Kingdom pFrom, Kingdom pTo)
         {
             if (Settings.GovernmentAutoEnabled)

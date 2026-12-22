@@ -10,6 +10,7 @@ namespace DiplomacyOverhaul
         public const string GreatRebellion = "vd_great_rebellion";
         public const string Mandate = "vd_mandate";
         public const string ReleaseCity = "vd_release_city";
+        public const string MoveCapital = "vd_move_capital";
         public const string CommandArmy = "vd_command_army";
         public const string ReleaseArmy = "vd_release_army";
 
@@ -75,6 +76,7 @@ namespace DiplomacyOverhaul
             });
 
             InitReleaseCity();
+            InitMoveCapital();
             InitOrders();
             Annexation.Init();
             DivineWill.Init();
@@ -273,6 +275,38 @@ namespace DiplomacyOverhaul
                 },
                 click_special_action = (pTile, _) => ClickReleaseCity(pTile)
             });
+        }
+
+        static void InitMoveCapital()
+        {
+            Core.Upsert(AssetManager.powers, new GodPower
+            {
+                id = MoveCapital,
+                name = MoveCapital,
+                force_map_mode = MetaType.City,
+                can_drag_map = true,
+                select_button_action = _ =>
+                {
+                    WorldTip.showNow("vd_tip_pick_capital", true, "top");
+                    return false;
+                },
+                click_special_action = (pTile, _) => ClickMoveCapital(pTile)
+            });
+        }
+
+        static bool ClickMoveCapital(WorldTile pTile)
+        {
+            Kingdom k = KingdomAt(pTile);
+            if (k == null) return false;
+            City city = pTile.zone.city;
+            string error = CityActions.MoveCapital(city);
+            if (error != null)
+            {
+                Tip(LM.Get(error).Replace("$city$", city.data.name));
+                return false;
+            }
+            Tip(LM.Get("vd_tip_capital_moved").Replace("$kingdom$", k.data.name).Replace("$city$", city.data.name));
+            return true;
         }
 
         static bool ClickReleaseCity(WorldTile pTile)

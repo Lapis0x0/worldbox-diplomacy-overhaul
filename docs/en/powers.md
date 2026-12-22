@@ -31,6 +31,7 @@ For quick box-select commands without switching powers, see [Guard, Local Armies
 | Power | Usage | Effect |
 |---|---|---|
 | Annex | Click the annexer, then one target after another | City: takes the clicked city; a kingdom that loses its capital picks a new one. Kingdom: absorbs all cities and vassals of the target (if the annexer is itself a vassal, the target's vassals go free) |
+| Move Capital | Click a non-capital city | Makes it the capital of its kingdom, and the ruler moves there. Every city's distance to the capital changes, which affects loyalty and how centralist its clan is |
 
 ## Mod Plots and Motives
 

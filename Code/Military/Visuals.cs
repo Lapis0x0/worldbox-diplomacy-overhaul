@@ -118,7 +118,8 @@ namespace DiplomacyOverhaul
             Selected(Powers.MakeVassal) || Selected(Powers.InciteIndependence) || Selected(Powers.GreatRebellion) || Selected(Powers.Mandate) || Selected(Powers.ReleaseCity)
             || Selected(Powers.CommandArmy) || Selected(Powers.ReleaseArmy)
             || Selected(Annexation.PowerId)
-            || Selected(DivineWill.PowerId);
+            || Selected(DivineWill.PowerId)
+            || Selected(Powers.MoveCapital);
 
         static Kingdom Alive(Kingdom k) => k != null && !k.isRekt() && !k.isNeutral() ? k : null;
         static City Alive(City c) => c != null && !c.isRekt() ? c : null;
@@ -156,6 +157,11 @@ namespace DiplomacyOverhaul
             else if (Selected(Powers.MakeVassal) && Alive(Powers._lord) != null)
             {
                 foreach (City city in Powers._lord.getCities()) Arrow(pAsset, city, mouse);
+            }
+            else if (Selected(Powers.MoveCapital))
+            {
+                City to = HoveredCity(), from = Alive(to?.kingdom.capital);
+                if (from != null && from != to) Arrow(pAsset, from, mouse);
             }
             else if (Selected(Annexation.PowerId) && Alive(Annexation._annexer) != null)
             {
@@ -247,6 +253,13 @@ namespace DiplomacyOverhaul
             {
                 if (hovered == null || DivineWill.Covered(hovered) is not List<City> covered) return;
                 foreach (City city in covered) Zones(pAsset, city.zones, ColorSource);
+            }
+            else if (Selected(Powers.MoveCapital))
+            {
+                if (hovered == null) return;
+                City capital = Alive(hovered.kingdom.capital);
+                if (capital != null) Zones(pAsset, capital.zones, ColorSource);
+                if (capital != hovered) Zones(pAsset, hovered.zones, ColorTarget);
             }
             else if (Selected(Powers.ReleaseCity))
             {

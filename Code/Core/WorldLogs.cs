@@ -47,6 +47,7 @@ namespace DiplomacyOverhaul
         public const string Enthroned = "vd_log_enthroned";
         public const string PolicyEnacted = "vd_log_policy";
         public const string Charter = "vd_log_charter";
+        public const string CapitalMoved = "vd_log_capital_moved";
         public const string Works = "vd_log_works";
         public const string StrifeBegan = "vd_log_strife_began";
         public const string StrifeSettled = "vd_log_strife_settled";
@@ -114,6 +115,7 @@ namespace DiplomacyOverhaul
             Register(Enthroned, "ui/Icons/iconKings", Toolbox.color_log_good, "$ruler$", "$kingdom$");
             Register(PolicyEnacted, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$kingdom$", "$policy$");
             Register(Charter, ParliamentWindow.IconPath, Toolbox.color_log_good, "$kingdom$", "$policy$");
+            Register(CapitalMoved, "ui/Icons/vd_power_move_capital", Toolbox.color_log_neutral, "$kingdom$", "$city$");
             Register(Works, "ui/Icons/iconMoney", Toolbox.color_log_neutral, "$kingdom$", "$city$", "$building$");
             Register(StrifeBegan, Situations.IconPath, Toolbox.color_log_warning, "$bloc$", "$partner$", "$kingdom$");
             Register(StrifeSettled, Situations.IconPath, Toolbox.color_log_neutral, "$kingdom$", "$bloc$", "$partner$");

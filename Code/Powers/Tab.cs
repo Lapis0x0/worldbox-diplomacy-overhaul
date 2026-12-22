@@ -69,6 +69,7 @@ namespace DiplomacyOverhaul
             }
             AddSeparator(tab);
             AddPower(tab, Annexation.PowerId, "ui/Icons/vd_power_annex");
+            AddPower(tab, Powers.MoveCapital, "ui/Icons/vd_power_move_capital");
             ModePower.BuildDots();
 
             // 选中框由全部神力共用，停留在本页签时会被重建的按钮盖住
