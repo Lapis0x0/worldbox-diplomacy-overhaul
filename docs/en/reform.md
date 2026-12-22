@@ -65,11 +65,13 @@ All effects apply across the realm once a tier is enacted. Outside Military, Cen
 | Branch | Tier | Name | Summary of Effects |
 |---|---|---|---|
 | Centralize | I | Surveyed Borders | Governance limit +2, vassal favor −5 |
-| Centralize | II | Standing Offices | Loyalty +15 |
-| Centralize | III | Royal Inspectors | Vassal integration +1/year, vassal favor −10; unlocks **Indivisible Realm** (no grants, reclaim desire doubled) |
+| Centralize | II | Standing Offices | Governance limit a further +3 |
+| Centralize | III | Royal Inspectors | Governance limit a further +3, vassal integration +1/year, vassal favor −10; unlocks **Indivisible Realm** (no grants, reclaim desire doubled) |
 | Decentralize | I | Local Charters | Foreign loyalty penalties halved, no assimilation |
 | Decentralize | II | Oaths of Fealty | Vassal favor +15 |
 | Decentralize | III | Concord of Realms | Vassal independence desire halved; unlocks **Perpetual Fiefs** (grant chance doubled, no reclaiming) |
+
+All three centralizing levels raise the governance limit by 8 in total, but each city beyond the original limit costs 2 administrative efficiency (up to −16), so taxes and construction grow less efficient as the realm expands. If a reform lapses, its share of the limit is lost, and city loyalty drops sharply in a realm left over the limit.
 
 ### Officials (Office Policy)
 

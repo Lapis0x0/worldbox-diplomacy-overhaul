@@ -39,7 +39,7 @@ namespace DiplomacyOverhaul
         public static float Value(Kingdom pKingdom)
         {
             if (pKingdom == null || pKingdom.data == null) return Neutral;
-            return Mathf.Clamp(Neutral + Office(pKingdom) + Territory(pKingdom) + Situations.EfficiencyShift(pKingdom) + Reforms.EfficiencyShift(pKingdom), 0f, 100f);
+            return Mathf.Clamp(Neutral + Office(pKingdom) + Territory(pKingdom) + Situations.EfficiencyShift(pKingdom) + Reforms.EfficiencyShift(pKingdom) + Reforms.Overreach(pKingdom), 0f, 100f);
         }
 
         public static int Tier(float pValue) => Mathf.Clamp(Mathf.FloorToInt(pValue / 20f), 0, 4);
@@ -82,6 +82,8 @@ namespace DiplomacyOverhaul
             }
             int reform = Reforms.EfficiencyShift(k);
             if (reform != 0) pTooltip.addLineText("vd_eff_reform", (reform > 0 ? "+" : "") + reform, reform > 0 ? Up : Down);
+            int overreach = Reforms.Overreach(k);
+            if (overreach != 0) pTooltip.addLineText("vd_eff_overreach", overreach.ToString(), Down);
             pTooltip.addLineText("vd_eff_total", Mathf.RoundToInt(v).ToString(), TierColor(v));
 
             int cities = CityBonus(k);

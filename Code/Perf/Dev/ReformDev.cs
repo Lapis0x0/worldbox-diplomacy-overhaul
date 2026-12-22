@@ -66,7 +66,7 @@ namespace DiplomacyOverhaul.Perf
                 }
                 case "fx":
                 {
-                    Dev.Log($"@reform fx {k.data.name} eff={Efficiency.Value(k):F0} shift={Reforms.EfficiencyShift(k)} maxCities={k.getMaxCities()} loss={Reforms.LossFactor(k)} treasury={Reforms.TreasuryFactor(k)} works={Reforms.WorksCostFactor(k)} arms={Reforms.ArmsCostFactor(k)} guardDmg={Reforms.DamageFactor(k, true):F2} localDmg={Reforms.DamageFactor(k, false):F2} dissent={Reforms.DissentFactor(k)} rulerPen={Reforms.RulerPenaltyFactor(k)} tribute={k.getTaxRateTribute():F2} grant={Policies.FeudalChance(k):F2} reclaim={Policies.ReclaimFactor(k):F2}");
+                    Dev.Log($"@reform fx {k.data.name} eff={Efficiency.Value(k):F0} shift={Reforms.EfficiencyShift(k)} overreach={Reforms.Overreach(k)} maxCities={k.getMaxCities()} loss={Reforms.LossFactor(k)} treasury={Reforms.TreasuryFactor(k)} works={Reforms.WorksCostFactor(k)} arms={Reforms.ArmsCostFactor(k)} guardDmg={Reforms.DamageFactor(k, true):F2} localDmg={Reforms.DamageFactor(k, false):F2} dissent={Reforms.DissentFactor(k)} rulerPen={Reforms.RulerPenaltyFactor(k)} tribute={k.getTaxRateTribute():F2} grant={Policies.FeudalChance(k):F2} reclaim={Policies.ReclaimFactor(k):F2}");
                     foreach (City c in k.getCities())
                         Dev.Log($"  {c.name} cap={c.isCapitalCity()} max={c.getMaxWarriors()} quota={Guard.Quota(c)} armyF={Reforms.ArmyMaxFactor(c):F2} income={Reforms.CityIncomeFactor(c)} tribShift={Reforms.TributeShift(c)} loyalty={Reforms.CityLoyalty(c)} foreign={Reforms.ForeignPenaltyFactor(c)} speed={Reforms.SpeedFactor(k, c):F2} parlDissent={Parliament.CityLoyalty(c)}");
                     break;

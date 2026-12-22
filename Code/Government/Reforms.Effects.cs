@@ -148,9 +148,26 @@ namespace DiplomacyOverhaul
 
         public static int MaxCitiesBonus(Kingdom pKingdom)
         {
-            int v = Has(pKingdom, Local, R, 1) ? 2 : 0;
-            if (On && Policies.Get(Policies.Office).Tier(pKingdom) > 0) v += 2;
-            return v;
+            return LocalLimit(pKingdom) + MeritLimit(pKingdom);
+        }
+
+        static readonly int[] LocalLimits = { 0, 2, 5, 8 };
+        const int OverreachCost = 2;
+
+        static int LocalLimit(Kingdom pKingdom) => Has(pKingdom, Local, R, 1) ? LocalLimits[Level(pKingdom, Local, R)] : 0;
+
+        static int MeritLimit(Kingdom pKingdom) => On && Policies.Get(Policies.Office).Tier(pKingdom) > 0 ? 2 : 0;
+
+        // 地方集权所增上限内实际管辖的城，每座扣减行政效率。
+        // 原有上限按原版公式计算，不经 getMaxCities：其行政效率加成取自本结果，会形成循环
+        public static int Overreach(Kingdom pKingdom)
+        {
+            int extra = LocalLimit(pKingdom);
+            if (extra == 0) return 0;
+            int own = pKingdom.getActorAsset().civ_base_cities;
+            if (pKingdom.hasKing()) own += (int)pKingdom.king.stats["cities"];
+            own = Mathf.Max(1, own) + MeritLimit(pKingdom);
+            return -OverreachCost * Mathf.Clamp(pKingdom.countCities() - own, 0, extra);
         }
 
         static int VassalOpinion(Kingdom pLord)
@@ -251,7 +268,6 @@ namespace DiplomacyOverhaul
             if (CityOn(pCity, Finance, L, 1)) v += 15;
             if (CityOn(pCity, Finance, L, 3)) v += 25;
             if (CityOn(pCity, Army, R, 3)) v -= 15;
-            if (CityOn(pCity, Local, R, 2)) v += 15;
             if (CityOn(pCity, Office, R, 2)) v -= 15;
             if (CityOn(pCity, Office, L, 2) && Offices.Inherited(pCity)) v += 15;
             if (capital) return v;

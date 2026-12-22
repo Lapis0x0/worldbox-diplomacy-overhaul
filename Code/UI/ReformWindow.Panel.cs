@@ -79,12 +79,11 @@ namespace DiplomacyOverhaul
             Icon(frame, Reforms.DomainIcons[_dom], 3f, 3f, 16f);
             Text(_body, LM.Get(level.Name), LeftX + 28f, PanelY + 4f, 200f, 14f, 10, Gold, TextAnchor.MiddleLeft);
             Text(_body, Fit(LM.Get(level.Desc), 6, LeftW - 150f), LeftX + 28f, PanelY + 18f, LeftW - 150f, 10f, 6, Muted, TextAnchor.MiddleLeft);
-            string effect = EffectLine(_dom, _side, _lv);
-            Text(_body, Fit(effect, 7, LeftW - 120f), LeftX, PanelY + 30f, LeftW - 120f, 12f, 7, Ink, TextAnchor.MiddleLeft);
             (string verdict, Color vc) = Verdict(st);
             float right = LeftX + LeftW;
             if (verdict.Length > 0) Text(_body, verdict, right - 160f, PanelY + 4f, 160f, 14f, 8, vc, TextAnchor.MiddleRight);
-            Buttons(st, right, PanelY + 22f);
+            float effectW = Buttons(st, right, PanelY + 22f) - LeftX - 6f;
+            Text(_body, Fit(EffectLine(_dom, _side, _lv), 7, effectW), LeftX, PanelY + 30f, effectW, 12f, 7, Ink, TextAnchor.MiddleLeft);
 
             // 人口方格
             RectTransform gridBox = Rect(_body, LeftX, GridY, LeftW, GridH, GridBack);
@@ -118,7 +117,8 @@ namespace DiplomacyOverhaul
 
         const float ButtonW = 46f, ButtonH = 15f;
 
-        static void Buttons(ReformState pState, float pRight, float pY)
+        // 返回按钮组左缘，无按钮时为右边界
+        static float Buttons(ReformState pState, float pRight, float pY)
         {
             var list = new List<(string key, string sprite, System.Action act)>();
             // 反对过半的结论旁给出议会入口，便于查看反对者
@@ -134,7 +134,8 @@ namespace DiplomacyOverhaul
             }
             else if (pState == ReformState.Done && Reforms.CanAbolish(_kingdom, _dom, _side, _lv))
                 list.Add(("vd_rf_btn_abolish", "ui/special/special_buttonGray", () => Reforms.Abolish(_kingdom, _dom, _side, _lv)));
-            float x = pRight - list.Count * ButtonW - (list.Count - 1) * 4f;
+            if (list.Count == 0) return pRight;
+            float left = pRight - list.Count * ButtonW - (list.Count - 1) * 4f, x = left;
             foreach (var (key, sprite, act) in list)
             {
                 RectTransform b = Button(_body, x, pY, ButtonW, ButtonH, sprite, () =>
@@ -147,6 +148,7 @@ namespace DiplomacyOverhaul
                 Text(b, LM.Get(key), 0f, 0f, ButtonW, ButtonH, 7, Color.white, TextAnchor.MiddleCenter);
                 x += ButtonW + 4f;
             }
+            return left;
         }
 
         // ---- 人口方格 ----

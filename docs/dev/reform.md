@@ -236,14 +236,16 @@
 
 | 支 | 级 | 中文名 | 英文名 | 效果（不含效率梯度） |
 |---|---|---|---|---|
-| 集权 | 1 | 勘定疆界 | Surveyed Borders | 治理上限 +2；附庸好感 −5 |
-| 集权 | 2 | 常设官署 | Standing Offices | 忠诚 +15 |
-| 集权 | 3 | 特使巡察 | Royal Inspectors | 附庸整合度每年 +1；附庸好感 −10 |
+| 集权 | 1 | 勘定疆界 | Surveyed Borders | 治理上限 +2；附庸好感 −5；超辖损耗（见下） |
+| 集权 | 2 | 常设官署 | Standing Offices | 治理上限 +3（累计 +5）；超辖损耗 |
+| 集权 | 3 | 特使巡察 | Royal Inspectors | 治理上限 +3（累计 +8）；附庸整合度每年 +1；附庸好感 −10；超辖损耗 |
 | 集权 | 新增档 | 疆土一体 | Indivisible Realm | 禁止分封（含叛乱改分封与分封密谋）；收归直辖意愿 ×2 |
 | 分权 | 1 | 自治宪章 | Local Charters | 异族忠诚惩罚减半（文化/语言/宗教）；停止居民同化 |
 | 分权 | 2 | 效忠誓约 | Oaths of Fealty | 附庸好感 +15 |
 | 分权 | 3 | 诸邦共治 | Concord of Realms | 附庸独立意愿减半 |
 | 分权 | 新增档 | 永世分封 | Perpetual Fiefs | 分封概率与分封密谋意愿 ×2；禁止收归直辖 |
+
+**超辖损耗**（`Reforms.Overreach`）：直辖城市超出原有上限的部分，每座行政效率 −2，计入城数不超过本支所增上限，最多 −16，随城数实时变化。原有上限 = 原版上限（种族基础城数 + 统治者能力，至少 1）+ 「文官治国」的 2，不含行政效率加成，避免两者循环取值。本支降级时上限随之减少，超出部分按原版规则使每座非首都城市忠诚 −25。
 
 ### 吏治（对应政策：选官制度）
 
@@ -298,7 +300,7 @@
 | 营建与军械花费 | `Works.cs`、`Armory.cs` | 国库营建乘 `WorksCostFactor`，国库军械（`city == null`）乘 `ArmsCostFactor` |
 | 兵额与禁军比例 | `Buildings.cs`、`Guard.cs` | `City.getMaxWarriors` 补丁乘 `ArmyMaxFactor`（按禁军/地方军占比加权）；`Guard.CityRate` 接入 `GuardRate`；`Guard.Quota` 按修正后占比拆分禁军与地方军 |
 | 单位伤害 | `Policies.cs`（`Actor.updateStats` 补丁） | 非船只战士叠乘 `UnitDamageFactor`（并行线程只读 `kingdom.data` 的等级与暂停标记） |
-| 行政效率与治理上限 | `Efficiency.cs` | `Efficiency.Value` 与悬停提示接入 `EfficiencyShift`；`Patch_MaxCities` 加上 `MaxCitiesBonus` |
+| 行政效率与治理上限 | `Efficiency.cs` | `Efficiency.Value` 与悬停提示接入 `EfficiencyShift` 与 `Overreach`；`Patch_MaxCities` 加上 `MaxCitiesBonus` |
 | 附庸系统 | `Integration.cs`、`Independence.cs` | 整合度年变化加 `IntegrationDrift`；独立动机乘 `IndependenceFactor` |
 | 分封与直辖 | `Policies.cs`、`Appanage.cs`、`DirectRule.cs` | 接入 `ForbidsGrant`、`ForbidsDirectRule`、`GrantFactor`、`ReclaimFactor` |
 | 异族与同化 | `Assimilation.cs` | `Foreign` 乘 `ForeignPenaltyFactor`；`Convert` 跳过 `BlocksAssimilation` 的城 |

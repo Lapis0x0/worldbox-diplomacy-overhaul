@@ -96,9 +96,9 @@ namespace DiplomacyOverhaul
                 Lv(Army, L, 2, new[] { "+^vd_rf_tag_garrison" }, N("vd_rf_e_local_damage", 10, "%")),
                 Lv(Army, L, 3, new[] { "+^vd_rf_tag_garrison", "-vvd_rf_tag_guard" }, N("vd_rf_e_local_damage", 10, "%"), N("vd_rf_e_guard_damage", -5, "%")));
             Branch(Local, R, Policies.Territory, 4,
-                Lv(Local, R, 1, new[] { "+^vd_rf_tag_governance", "-vvd_rf_tag_favor" }, N("vd_rf_e_governance", 2), N("vd_rf_e_vassal_favor", -5)),
-                Lv(Local, R, 2, new[] { "+^vd_rf_tag_loyalty" }, N("vd_rf_e_loyalty", 15)),
-                Lv(Local, R, 3, new[] { "+^vd_rf_tag_integration", "-vvd_rf_tag_favor" }, N("vd_rf_e_integration", 1), N("vd_rf_e_vassal_favor", -10)));
+                Lv(Local, R, 1, new[] { "+^vd_rf_tag_governance", "-vvd_rf_tag_favor" }, N("vd_rf_e_governance", 2), N("vd_rf_e_overreach", -2), N("vd_rf_e_vassal_favor", -5)),
+                Lv(Local, R, 2, new[] { "+^vd_rf_tag_governance" }, N("vd_rf_e_governance", 3), N("vd_rf_e_overreach", -2)),
+                Lv(Local, R, 3, new[] { "+^vd_rf_tag_governance", "-vvd_rf_tag_favor" }, N("vd_rf_e_governance", 3), N("vd_rf_e_overreach", -2), N("vd_rf_e_integration", 1), N("vd_rf_e_vassal_favor", -10)));
             Branch(Local, L, Policies.Territory, 3,
                 Lv(Local, L, 1, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_assimilation" }, N("vd_rf_e_foreign_penalty"), N("vd_rf_e_no_assimilation")),
                 Lv(Local, L, 2, new[] { "+^vd_rf_tag_favor" }, N("vd_rf_e_vassal_favor", 15)),
