@@ -230,19 +230,27 @@ namespace DiplomacyOverhaul.Borders
                 float fade = Step(FadeInFrom, FadeInTo, px) * (1f - Step(FadeOutFrom, FadeOutTo, share)) * opacity;
                 if (label.Own != null) fade *= 1f - Swap(label.Own);
                 if (label.Up != null && tiers) fade *= Swap(label.Up);
-                if (fade <= 0.01f) continue;
+                if (fade <= 0.01f || label.Color.a == 0) continue;
                 _visible++;
                 Color32 color = label.Color;
                 color.a = (byte)(color.a * fade);
                 bool dark = color.r * 0.2126f + color.g * 0.7152f + color.b * 0.0722f < 128f;
                 Color32 halo = dark ? HaloLight : HaloDark;
-                halo.a = (byte)(halo.a * fade);
+                halo.a = HaloAlpha(halo.a, fade);
                 for (int i = label.VStart; i < label.VMain; i++) _colors[i] = halo;
                 for (int i = label.VMain; i < label.VEnd; i++) _colors[i] = color;
             }
             _mesh.SetColors(_colors);
             bool show = _visible > 0;
             if (_renderer.enabled != show) _renderer.enabled = show;
+        }
+
+        // 晕边在字身下方叠满 8 层，若与本字同比例淡化，半透明的字身会透出一片晕色；使叠加后的总覆盖率按浓淡的平方衰减
+        static byte HaloAlpha(byte pAlpha, float pFade)
+        {
+            if (pFade >= 1f) return pAlpha;
+            float full = 1f - Mathf.Pow(1f - pAlpha / 255f, Halo.Length);
+            return (byte)(255f * (1f - Mathf.Pow(1f - full * pFade * pFade, 1f / Halo.Length)));
         }
 
         static CharacterInfo[] _infos = new CharacterInfo[32];

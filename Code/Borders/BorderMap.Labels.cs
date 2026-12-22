@@ -19,6 +19,8 @@ namespace DiplomacyOverhaul.Borders
         {
             public object Key;
             public int Tick, Id, Count, LastCount = -1;
+            // 所辖任一单元的显示归属，供名字压在无主地上时取色
+            public int Meta;
             public float LaidAt;
             public ulong Hash, LastHash;
             public string Name;
@@ -36,7 +38,7 @@ namespace DiplomacyOverhaul.Borders
         static readonly List<object> _labelGone = new List<object>();
         static readonly List<List<int>> _parts = new List<List<int>>();
         static readonly Stack<int> _labelBfs = new Stack<int>();
-        static int[] _cellMark = Array.Empty<int>(), _cellOwner = Array.Empty<int>(), _cellInnerId = Array.Empty<int>();
+        static int[] _cellMark = Array.Empty<int>(), _cellOwner = Array.Empty<int>(), _cellInnerId = Array.Empty<int>(), _cellMeta = Array.Empty<int>();
         static object[] _cellInner = Array.Empty<object>();
         static readonly Vector2Int[] LabelProbes = { new Vector2Int(2, 2), new Vector2Int(1, 1), new Vector2Int(3, 1), new Vector2Int(1, 3), new Vector2Int(3, 3) };
         static int _gw, _gh, _labelTick, _markStamp;
@@ -153,6 +155,7 @@ namespace DiplomacyOverhaul.Borders
             {
                 _cellOwner = new int[cells];
                 _cellInnerId = new int[cells];
+                _cellMeta = new int[cells];
                 _cellInner = new object[cells];
             }
             else
@@ -196,6 +199,7 @@ namespace DiplomacyOverhaul.Borders
                     ent = Touch(_outerNames, outer, ref ids);
                 }
                 int cell = cx + cy * _gw;
+                _cellMeta[cell] = m;
                 Add(ent, cell, _cellOwner);
                 _cellInner[cell] = inner;
                 if (!ReferenceEquals(inner, outer)) ent.HasInner = true;
@@ -251,13 +255,20 @@ namespace DiplomacyOverhaul.Borders
                         _labels.Add(label);
                     }
             }
-            foreach (LabelOverlay.Label label in _labels)
-            {
-                Color32 color = LabelColor(label);
-                if (Same(color, label.Color)) continue;
-                label.Color = color;
-                _labelsChanged = true;
-            }
+            Retint(_outerNames);
+            Retint(_innerNames);
+        }
+
+        static void Retint(Dictionary<object, LabelEnt> pEnts)
+        {
+            foreach (LabelEnt e in pEnts.Values)
+                foreach (LabelOverlay.Label label in e.Labels)
+                {
+                    Color32 color = LabelColor(label, e.Meta);
+                    if (Same(color, label.Color)) continue;
+                    label.Color = color;
+                    _labelsChanged = true;
+                }
         }
 
         static LabelEnt Touch(Dictionary<object, LabelEnt> pEnts, object pKey, ref int pIds)
@@ -276,6 +287,7 @@ namespace DiplomacyOverhaul.Borders
         static void Add(LabelEnt e, int pCell, int[] pOwners)
         {
             pOwners[pCell] = e.Id;
+            if (e.Count == 0) e.Meta = _cellMeta[pCell];
             e.Cells.Add(pCell);
             e.Count++;
             e.Hash = (e.Hash ^ (ulong)pCell) * 1099511628211UL;
@@ -347,10 +359,12 @@ namespace DiplomacyOverhaul.Borders
 
         const float LabelLightBelow = 105f;
 
-        static Color32 LabelColor(LabelOverlay.Label pLabel)
+        // 名字可跨越围合的湖泊与荒地，弧线中点与首字下方可能均无主，此时取该方任一单元的颜色
+        static Color32 LabelColor(LabelOverlay.Label pLabel, int pMeta)
         {
             int m = MetaAt(pLabel.Tile);
             if (m == 0) m = MetaAt(pLabel.Tile2);
+            if (m == 0) m = pMeta;
             if (m <= 0 || m >= _key.Length || _key[m] < 0) return Clear;
             int key = _key[m];
             var tone = new Color32((byte)(key >> 16), (byte)(key >> 8), (byte)key, 255);
@@ -401,7 +415,9 @@ namespace DiplomacyOverhaul.Borders
                 List<int> part = _parts[i];
                 if (i > 0 && (part.Count < LabelMinPart || part.Count < largest * LabelPart)) break;
                 LabelOverlay.Label label = LayoutPart(part, text, advance, minY, maxY);
-                if (label != null) e.Labels.Add(label);
+                if (label == null) continue;
+                label.Color = LabelColor(label, e.Meta);
+                e.Labels.Add(label);
             }
         }
 
@@ -460,13 +476,11 @@ namespace DiplomacyOverhaul.Borders
             float cu = (best.U0 + best.U1) / 2f;
             Vector2 c = Point(best, cu);
             int tx = Mathf.Clamp((int)(c.x * LabelCell), 0, _w - 1), ty = Mathf.Clamp((int)(c.y * LabelCell), 0, _h - 1);
-            var label = new LabelOverlay.Label
+            return new LabelOverlay.Label
             {
                 Glyphs = glyphs, Em = h * LabelCell, Mid = (pMinY + pMaxY) / 2f,
                 Tile = tx + ty * _w, Tile2 = Mathf.Clamp((int)glyphs[0].At.x, 0, _w - 1) + Mathf.Clamp((int)glyphs[0].At.y, 0, _h - 1) * _w
             };
-            label.Color = LabelColor(label);
-            return label;
         }
 
         static void BuildDistance(List<int> pPart)
@@ -777,6 +791,18 @@ namespace DiplomacyOverhaul.Borders
                     if (part.Outer == e)
                         foreach (string line in Describe(part, "  └ ", scale)) yield return line;
             }
+        }
+
+        // 该国各处国名取色所用的格子，供开发命令使用
+        internal static IEnumerable<int> LabelTiles(Kingdom pKingdom)
+        {
+            foreach (Dictionary<object, LabelEnt> ents in new[] { _outerNames, _innerNames })
+                if (ents.TryGetValue(pKingdom, out LabelEnt e))
+                    foreach (LabelOverlay.Label label in e.Labels)
+                    {
+                        yield return label.Tile;
+                        yield return label.Tile2;
+                    }
         }
 
         static IEnumerable<string> Describe(LabelEnt e, string pPrefix, float pScale)

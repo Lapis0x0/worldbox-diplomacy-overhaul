@@ -557,6 +557,21 @@ namespace DiplomacyOverhaul.Perf
                     }
                     else if (a[1] == "probe")
                         foreach (string line in Borders.BorderMap.Probe(int.Parse(a[2]), int.Parse(a[3]), int.Parse(a[4]))) Log(line);
+                    else if (a[1] == "bare")
+                    {
+                        Kingdom bk = FindKingdom(a[2]);
+                        int reach = int.Parse(a[3]), cleared = 0;
+                        foreach (int t in new HashSet<int>(Borders.BorderMap.LabelTiles(bk)))
+                            foreach (City c in bk.getCities().ToList())
+                                foreach (TileZone z in c.zones.ToList())
+                                {
+                                    WorldTile zt = z.centerTile;
+                                    if (Mathf.Abs(zt.x - t % MapBox.width) > reach || Mathf.Abs(zt.y - t / MapBox.width) > reach) continue;
+                                    c.removeZone(z);
+                                    cleared++;
+                                }
+                        Log($"  {bk.name} cleared={cleared}");
+                    }
                     else if (a[1] == "annex") Log(SiegeDev.Annex(a[2], a.Length > 3 ? a[3] : null));
                     else if (a[1] == "wars") Log(SiegeDev.Wars(int.Parse(a[2])));
                     else if (a[1] == "verify") Log(Borders.BorderMap.VerifyEdges());
