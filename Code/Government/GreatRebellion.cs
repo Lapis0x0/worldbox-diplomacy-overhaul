@@ -110,8 +110,9 @@ namespace DiplomacyOverhaul
             return taken;
         }
 
-        internal static int RiseParty(Kingdom pKingdom, Bloc pParty)
+        internal static int RiseParty(Kingdom pKingdom, Bloc pParty, out Kingdom rebel)
         {
+            rebel = null;
             var members = new List<ParliamentClan>(pParty.members);
             if (pParty.leader != null)
             {
@@ -125,7 +126,6 @@ namespace DiplomacyOverhaul
                 own.Sort((a, b) => b.getPopulationPeople().CompareTo(a.getPopulationPeople()));
                 cities.AddRange(own);
             }
-            Kingdom rebel = null;
             City seat = null;
             foreach (City city in cities)
             {

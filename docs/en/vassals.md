@@ -12,6 +12,7 @@ A vassal is a semi-independent realm sworn to an overlord. Vassals retain their 
 
 - When an overlord is attacked, every vassal joins the defense.
 - When an overlord declares war, each vassal joins based on Integration (minimum 30% chance); provinces always join.
+- When [Factional Strife](situations.md#factional-strife) plunges an overlord into civil war, each vassal and province picks a side: march for the overlord, wait and see, or abandon it for the rebels. Good opinion and high Integration favor the overlord; shared clan, shared culture or a common border favor the rebels. Those who wait reconsider every year and tend to follow whoever is winning. Vassals that side with the rebels end up independent.
 - When a vassal is attacked, its overlord intervenes.
 - When a city rebels inside a vassal, the vassal fights the rebellion; the overlord joins based on Integration, and always intervenes for provinces.
 - When the overlord leaves a war, its vassals leave with it; aside from local rebellions, vassals never fight outside their overlord's wars.

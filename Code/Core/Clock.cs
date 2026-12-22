@@ -71,6 +71,7 @@ namespace DiplomacyOverhaul
                     Run(Sys.Government, "Government", Government.UpdateAll);
                     Run(Sys.Cycle, "Cycle", Cycle.UpdateAll);
                     Run(Sys.Vassal, "Integration", Integration.UpdateAll);
+                    Run(Sys.Vassal, "CivilWars", CivilWars.UpdateAll);
                     Run(Sys.Vassal, "Territory", Territory.UpdateAll);
                     Run(Sys.Vassal, "Assimilation", Assimilation.UpdateAll);
                     Run(Sys.Economy, "Tribute", Treasury.CollectAll);

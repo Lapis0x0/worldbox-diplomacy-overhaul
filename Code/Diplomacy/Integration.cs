@@ -254,11 +254,16 @@ namespace DiplomacyOverhaul
         // 按 (warId, vassalId) 确定性哈希，保证同一场战争中参战判定幂等，不会在同步时反复进出
         public static bool JoinsOffensive(War pWar, Kingdom pVassal)
         {
+            if (CivilWars.Decides(pWar, pVassal, out bool joins)) return joins;
             if (IsProvince(pVassal)) return true;
-            int chance = Mathf.Max(MinJoinChance, Mathf.RoundToInt(Get(pVassal)));
+            return Hash(pWar, pVassal) < Mathf.Max(MinJoinChance, Mathf.RoundToInt(Get(pVassal)));
+        }
+
+        internal static int Hash(War pWar, Kingdom pVassal)
+        {
             ulong h = (ulong)pWar.getID() * 0x9E3779B97F4A7C15UL ^ (ulong)pVassal.getID() * 0xC2B2AE3D27D4EB4FUL;
             h ^= h >> 31;
-            return (int)(h % 100UL) < chance;
+            return (int)(h % 100UL);
         }
 
         public static void OnSpoilsTaken(Kingdom pVassal, Kingdom pLord) => Add(pVassal, pLord, -SpoilsTaken);

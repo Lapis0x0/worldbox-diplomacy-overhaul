@@ -96,6 +96,28 @@ namespace DiplomacyOverhaul.Perf
                     Show(k);
                     break;
                 }
+                case "sides":
+                {
+                    Kingdom k = Dev.FindKingdom(a[2]);
+                    for (int i = 0; a.Length > 3 && i < int.Parse(a[3]); i++) CivilWars.UpdateAll();
+                    War war = CivilWars.Of(k, out Kingdom rebel);
+                    if (war == null)
+                    {
+                        Dev.Log($"@sit sides {k.data.name} no civil war");
+                        break;
+                    }
+                    float tide = CivilWars.Tide(war);
+                    var vassals = Vassals.GetVassals(k);
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    foreach (Kingdom v in vassals) CivilWars.Weigh(war, v, k, rebel, CivilWars.Tide(war));
+                    Dev.Log($"@sit sides {k.data.name} vs {rebel.data.name} tide={tide:F2} attackers={string.Join("、", war.getAttackers().Select(x => x.data.name))} defenders={string.Join("、", war.getDefenders().Select(x => x.data.name))} weigh={watch.Elapsed.TotalMilliseconds:F3}ms/{vassals.Count}");
+                    foreach (Kingdom v in vassals)
+                    {
+                        CivilWars.Lean l = CivilWars.Weigh(war, v, k, rebel, tide);
+                        Dev.Log($"  {v.data.name} {CivilWars.SideOf(v, war)} total={l.Total:F2} province={Integration.IsProvince(v)} opinion={l.opinion:F2} integration={l.integration:F2} policy={l.policy:F2} tide={l.tide:F2} ties={l.ties:F2} temper={l.temper:F2}");
+                    }
+                    break;
+                }
                 case "revolt":
                 {
                     Kingdom k = Dev.FindKingdom(a[2]);

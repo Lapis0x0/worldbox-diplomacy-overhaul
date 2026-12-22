@@ -54,6 +54,10 @@ namespace DiplomacyOverhaul
         public const string VassalsBroke = "vd_log_vassals_broke";
         public const string VassalFreed = "vd_log_vassal_freed";
         public const string VassalCrushed = "vd_log_vassal_crushed";
+        public const string CivilLoyal = "vd_log_civil_loyal";
+        public const string CivilLoyalMany = "vd_log_civil_loyal_many";
+        public const string CivilRebel = "vd_log_civil_rebel";
+        public const string CivilRebelMany = "vd_log_civil_rebel_many";
         public const string Works = "vd_log_works";
         public const string StrifeBegan = "vd_log_strife_began";
         public const string StrifeSettled = "vd_log_strife_settled";
@@ -127,6 +131,10 @@ namespace DiplomacyOverhaul
             Register(VassalsBroke, "ui/Icons/vd_power_incite_independence", Toolbox.color_log_warning, "$lord$", "$count$");
             Register(VassalFreed, "ui/Icons/vd_power_incite_independence", Toolbox.color_log_good, "$vassal$", "$lord$");
             Register(VassalCrushed, "ui/Icons/vd_power_make_vassal", Toolbox.color_log_neutral, "$vassal$", "$lord$");
+            Register(CivilLoyal, "ui/Icons/vd_power_make_vassal", Toolbox.color_log_neutral, "$vassal$", "$lord$");
+            Register(CivilLoyalMany, "ui/Icons/vd_power_make_vassal", Toolbox.color_log_neutral, "$lord$", "$count$");
+            Register(CivilRebel, "ui/Icons/vd_power_incite_independence", Toolbox.color_log_warning, "$vassal$", "$lord$", "$rebel$");
+            Register(CivilRebelMany, "ui/Icons/vd_power_incite_independence", Toolbox.color_log_warning, "$lord$", "$count$", "$rebel$");
             Register(CapitalMoved, "ui/Icons/vd_power_move_capital", Toolbox.color_log_neutral, "$kingdom$", "$city$");
             Register(Works, "ui/Icons/iconMoney", Toolbox.color_log_neutral, "$kingdom$", "$city$", "$building$");
             Register(StrifeBegan, Situations.IconPath, Toolbox.color_log_warning, "$bloc$", "$partner$", "$kingdom$");

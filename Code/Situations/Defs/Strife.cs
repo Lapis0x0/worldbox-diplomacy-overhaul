@@ -20,6 +20,7 @@ namespace DiplomacyOverhaul
 
         // 解散议会后反对党起兵：动机 = 系数 × 实力比² × 积怨 × 领袖性格 × 王室处境，概率为 m / (m + 1)；隐忍期间每年按 YearlyShare 折算
         const float RevoltMotive = 3f, RevoltRatioMax = 2f, YearlyShare = 0.1f;
+        const float VassalBacking = 0.5f;
         const float WarDistress = 0.5f, DeclineDistress = 0.5f, CollapseDistress = 1f;
         const string KeyOpposition = "vd_parl_opposition";
 
@@ -310,8 +311,13 @@ namespace DiplomacyOverhaul
 
         static bool Rise(Kingdom pKingdom, Bloc pRebels, string pName)
         {
-            if (pRebels.leader == null || GreatRebellion.RiseParty(pKingdom, pRebels) == 0) return false;
+            if (pRebels.leader == null) return false;
+            Kingdom rebel;
+            CivilWars.Begin(pKingdom);
+            try { if (GreatRebellion.RiseParty(pKingdom, pRebels, out rebel) == 0) return false; }
+            finally { CivilWars.Cancel(); }
             WorldLogs.Add(WorldLogs.CivilWar, Regime.Location(pKingdom), pRebels.leader.voice, new[] { pName, pKingdom.data.name }, new[] { pKingdom, pKingdom });
+            CivilWars.Open(pKingdom, rebel);
             return true;
         }
 
@@ -339,7 +345,9 @@ namespace DiplomacyOverhaul
                     if (c.kingdom == pKingdom && !c.isCapitalCity() && c.units.Count > 0) own += c.countWarriors() * 2 + 5;
             if (own == 0) return r;
             r.bloc = bloc;
-            r.ratio = Mathf.Min(RevoltRatioMax, (float)own / Mathf.Max(1, Vassals.Power(pKingdom) - own));
+            float crownPower = Vassals.Power(pKingdom) - own;
+            foreach (Kingdom v in Vassals.GetVassals(pKingdom)) crownPower += Vassals.Power(v) * Integration.Get(v) / 100f * VassalBacking;
+            r.ratio = Mathf.Min(RevoltRatioMax, own / Mathf.Max(1f, crownPower));
             r.grievance = Mathf.Clamp01(-Favor(bloc, crown) / 100f);
             Actor leader = bloc.leader.voice;
             r.personality = leader != null && leader.isAlive() ? Motives.Personality(leader, Motives.Stat(leader, Motives.Aggression), true) : 0.5f;
