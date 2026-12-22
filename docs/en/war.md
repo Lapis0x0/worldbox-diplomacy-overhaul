@@ -57,7 +57,7 @@ Vassal independence wars also conclude via peace talks. Only a **Submission** tr
 
 Improved siege logic applies to all armies. In vanilla, a single surviving defender stalls capture progress at 5%. With Diplomacy Overhaul:
 
-- **Active Clearing**: Attacking captains hunt down nearby defenders, city lords, and rulers before moving to the city center.
+- **Active Clearing**: Attacking captains go after the nearest defender, city lord, ruler, or watchtower before moving to the city center. Vanilla counts each watchtower as 10 defenders, so towers keep blocking capture after the garrison falls and must be destroyed.
 - **Overwhelming Assault**: When attackers inside a city outnumber defenders by at least 5 to 1, defenders can no longer halt capture progress and the city falls swiftly.
 
 ## Settings

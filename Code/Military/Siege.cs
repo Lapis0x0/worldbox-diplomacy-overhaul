@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace DiplomacyOverhaul
     {
         static int OverwhelmRatio => Tune.Overwhelm.Int;
 
+        // 与原版占领计数口径一致：可占城单位与完工箭塔均计入守方
         public static WorldTile NearestDefender(Actor pActor, City pCity)
         {
             Kingdom defender = pCity.kingdom;
@@ -16,6 +18,7 @@ namespace DiplomacyOverhaul
             WorldTile best = null;
             float bestDist = float.MaxValue;
             Nearest(defender, pCity, pActor.current_tile, ref best, ref bestDist);
+            NearestTower(pCity, pActor.current_tile, ref best, ref bestDist);
             return best;
         }
 
@@ -40,6 +43,24 @@ namespace DiplomacyOverhaul
                 if (!unit.isAlive() || unit.isInsideSomething() || !unit.profession_asset.can_capture) continue;
                 WorldTile tile = unit.current_tile;
                 if (tile.zone_city != pCity || !tile.isSameIsland(pFrom)) continue;
+                float d = Toolbox.SquaredDist(pFrom.x, pFrom.y, tile.x, tile.y);
+                if (d < pBestDist)
+                {
+                    pBestDist = d;
+                    pBest = tile;
+                }
+            }
+        }
+
+        static void NearestTower(City pCity, WorldTile pFrom, ref WorldTile pBest, ref float pBestDist)
+        {
+            List<Building> towers = pCity.getBuildingListOfType(Buildings.Tower);
+            if (towers == null) return;
+            foreach (Building tower in towers)
+            {
+                if (!tower.isUsable() || tower.isUnderConstruction()) continue;
+                WorldTile tile = tower.current_tile;
+                if (!tile.isSameIsland(pFrom)) continue;
                 float d = Toolbox.SquaredDist(pFrom.x, pFrom.y, tile.x, tile.y);
                 if (d < pBestDist)
                 {
