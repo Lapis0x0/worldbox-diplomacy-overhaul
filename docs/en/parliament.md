@@ -2,7 +2,7 @@
 
 Every kingdom—monarchy or republic—maintains a parliament. Clans earn seats from the cities they govern, propose and vote on national policies according to their political stance and interests, and form blocs to act collectively in bills and elections.
 
-The second tab on the left of the kingdom window is **State Affairs**, which holds Parliament and [Reforms](reform.md); switch between them with the tabs on the window's right edge. The bottom-right State Affairs button opens the same window when a kingdom is selected on the map.
+The second tab on the left of the kingdom window is **State Affairs**, which holds Parliament and [Reforms](reform.md); switch between them with the tabs on the window's right edge. The bottom-right State Affairs button opens the same window when a kingdom is selected on the map; hover over it to see when the pending bill comes to a vote and its likely result, plus the progress and expected duration of the current reform.
 
 ## Seats and Royal Kin
 

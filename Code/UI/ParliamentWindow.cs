@@ -119,10 +119,7 @@ namespace DiplomacyOverhaul
             mover.setVisible(false, true);
 
             GameObject state = SideButton(template, moverRect, "Button", 0f, _shell.sideIcon, () => _shell.OpenLast(SelectedKingdom()));
-            TipButton tip = state.AddComponent<TipButton>();
-            tip.showOnClick = false;
-            tip.textOnClick = _shell.sideKey;
-            tip.textOnClickDescription = _shell.sideKey + "_description";
+            state.AddComponent<HoverPointer>().show = () => StateTip(state);
             GameObject situations = null;
             situations = SideButton(template, moverRect, "SituationButton", SideGap, Situations.IconPath, () => SituationWindow.Open(SelectedKingdom()));
             situations.AddComponent<HoverPointer>().show = () => SituationTip(situations);
@@ -154,27 +151,51 @@ namespace DiplomacyOverhaul
             return go;
         }
 
-        static readonly string[] StageColors = { "#efcb75", "#e8a56a", "#e2805f" };
-
         static void SituationTip(GameObject pTarget)
         {
-            if (pTarget == null) return;
             Kingdom k = SelectedKingdom();
-            var lines = new List<(string, string, string)>();
+            SideTip(pTarget, "vd_situation", k == null ? null : SituationWindow.Outlook(k));
+        }
+
+        static void StateTip(GameObject pTarget)
+        {
+            Kingdom k = SelectedKingdom();
+            var lines = new List<(string, string, Color)>();
             if (k != null)
             {
-                foreach (SituationDef d in Situations.All)
+                if (Parliament.Dissolved(k))
+                    lines.Add((LM.Get("vd_parliament"), LM.Get("vd_state_dissolved").Replace("$years$", Parliament.ReconveneIn(k).ToString()), NoText));
+                else if (Parliament.GetBill(k) is Bill bill)
                 {
-                    if (!Situations.IsActive(k, d)) continue;
-                    int stage = Situations.StageOf(d, Situations.Progress(k, d));
-                    lines.Add((Situations.Key(k, d.id), Situations.Text(k, d.id + "_stage" + stage), StageColors[stage]));
+                    bool passes = Parliament.Passes(k, bill, Parliament.Vote(k, bill, Parliament.Clans(k)));
+                    int years = Mathf.Max(0, Parliament.NextSession(k) - Date.getCurrentYear());
+                    lines.Add((LM.Get(bill.policy.id) + " → " + LM.Get(bill.policy.OptionName(k, bill.option)),
+                        LM.Get(years > 0 ? "vd_parliament_vote_in" : "vd_state_vote_now").Replace("$years$", years.ToString()) + " · "
+                        + LM.Get(passes ? "vd_state_likely_pass" : "vd_state_likely_fail"), passes ? YesText : NoText));
                 }
+                if (ReformWindow.Outlook(k) is (string, string, Color) reform) lines.Add(reform);
             }
-            TipName = "vd_situation";
-            TipEffects = new List<(string, string)>();
-            TipLines = lines;
-            TipVote = null;
-            Tooltip.show(pTarget, "tip", new TooltipData { tip_name = "vd_situation", tip_description = "vd_situation_description" });
+            SideTip(pTarget, "vd_state", lines);
+        }
+
+        // 有进展时逐项列出名称与走向，没有进展时显示按钮介绍。原版提示框的左右两列宽度固定，长文本会重叠，故写入可换行的说明区
+        static void SideTip(GameObject pTarget, string pKey, List<(string name, string text, Color color)> pLines)
+        {
+            if (pTarget == null) return;
+            string description = pKey + "_description";
+            if (pLines != null && pLines.Count > 0)
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var (name, text, color) in pLines)
+                {
+                    if (sb.Length > 0) sb.Append("\n\n");
+                    sb.Append(name).Append("\n<color=").Append(UiKit.Tag(color)).Append('>').Append(text).Append("</color>");
+                }
+                description = pKey + "_tip";
+                LM.AddToCurrentLocale(description, sb.ToString());
+            }
+            TipName = null;
+            Tooltip.show(pTarget, "tip", new TooltipData { tip_name = pKey, tip_description = description });
         }
 
         static Kingdom SelectedKingdom()

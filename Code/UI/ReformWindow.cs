@@ -70,6 +70,24 @@ namespace DiplomacyOverhaul
             if (_kingdom == pKingdom && _shell.IsOpen) Select(pDom, pSide, pLv);
         }
 
+        // 右下角国政按钮的悬停提示：推行中的改革、覆盖人口与预计年数
+        internal static (string name, string text, Color color)? Outlook(Kingdom pKingdom)
+        {
+            int agenda = Reforms.On ? Reforms.Agenda(pKingdom) : -1;
+            if (agenda < 0) return null;
+            Reforms.Decode(agenda, out int dom, out int side, out int lv);
+            string verdict;
+            Color color = Bad;
+            if (Reforms.Opposed(pKingdom, dom, side)) verdict = LM.Get("vd_rf_verdict_receding");
+            else if (Reforms.Stalled(pKingdom, dom, side)) verdict = LM.Get("vd_rf_verdict_stalled");
+            else
+            {
+                verdict = LM.Get("vd_rf_verdict_years").Replace("$years$", Reforms.ForecastYears(pKingdom, dom, side, lv).ToString());
+                color = ParliamentWindow.YesText;
+            }
+            return (LM.Get(Reforms.Level(dom, side, lv).Name), Mathf.RoundToInt(Reforms.Coverage(pKingdom, dom, side, lv) * 100f) + "% · " + verdict, color);
+        }
+
         // 页签悬停：推行中的改革与进度
         static void AgendaTip(Kingdom pKingdom, GameObject pTarget)
         {

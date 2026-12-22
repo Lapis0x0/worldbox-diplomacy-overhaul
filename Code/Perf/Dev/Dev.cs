@@ -659,8 +659,13 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 case "uiside":
                     var side = AccessTools.Field(typeof(ParliamentWindow), "_side").GetValue(null) as UiMover;
-                    var sideButton = side?.transform.Find(a.Length > 1 && a[1] == "situation" ? "SituationButton" : "Button")?.GetComponent<UnityEngine.UI.Button>();
+                    var sideButton = side?.transform.Find(a.Contains("situation") ? "SituationButton" : "Button")?.GetComponent<UnityEngine.UI.Button>();
                     if (sideButton == null) Log("  ! no side button");
+                    else if (a.Contains("hover"))
+                    {
+                        sideButton.GetComponent<HoverPointer>().show();
+                        break;
+                    }
                     else sideButton.onClick.Invoke();
                     Log("  open: " + string.Join(" ", ScrollWindow._all_windows.Where(kv => kv.Value != null && kv.Value.gameObject.activeInHierarchy).Select(kv => kv.Key)));
                     break;

@@ -121,30 +121,7 @@ namespace DiplomacyOverhaul
 
         static List<Entry> Entries()
         {
-            var list = new List<Entry>();
-            List<ParliamentClan> clans = null;
-            foreach (SituationDef d in Situations.All)
-            {
-                if (!Situations.IsActive(_kingdom, d)) continue;
-                clans ??= Parliament.Clans(_kingdom);
-                var e = new Entry { def = d, progress = Situations.Progress(_kingdom, d), years = Situations.Elapsed(_kingdom, d) };
-                for (int s = 0; s < Situations.StageCount; s++) e.picks[s] = Situations.Picked(_kingdom, d, s);
-                if (d == Decline.Def)
-                {
-                    e.decline = true;
-                    e.mandate = Cycle.Mandate(_kingdom);
-                    e.progress = Decline.Position(e.mandate);
-                    GenericRows(e, Decline.Tally(_kingdom));
-                }
-                else
-                {
-                    e.by = Situations.Initiator(_kingdom, d, clans);
-                    e.byName = e.by != null ? e.by.clan.name : "";
-                    e.favorTo = d.attitude != null ? null : d.againstCrown ? clans.Find(c => c.ruling) : e.by;
-                    if (e.by != null) GenericRows(e, Situations.Tally(_kingdom, d, clans, e.by));
-                }
-                list.Add(e);
-            }
+            List<Entry> list = Ongoing(_kingdom);
             var ended = new List<Entry>();
             foreach (SituationDef d in Situations.All)
             {
@@ -158,15 +135,44 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        static void GenericRows(Entry pEntry, SituationTally pTally)
+        static List<Entry> Ongoing(Kingdom pKingdom)
+        {
+            var list = new List<Entry>();
+            List<ParliamentClan> clans = null;
+            foreach (SituationDef d in Situations.All)
+            {
+                if (!Situations.IsActive(pKingdom, d)) continue;
+                clans ??= Parliament.Clans(pKingdom);
+                var e = new Entry { def = d, progress = Situations.Progress(pKingdom, d), years = Situations.Elapsed(pKingdom, d) };
+                for (int s = 0; s < Situations.StageCount; s++) e.picks[s] = Situations.Picked(pKingdom, d, s);
+                if (d == Decline.Def)
+                {
+                    e.decline = true;
+                    e.mandate = Cycle.Mandate(pKingdom);
+                    e.progress = Decline.Position(e.mandate);
+                    GenericRows(pKingdom, e, Decline.Tally(pKingdom));
+                }
+                else
+                {
+                    e.by = Situations.Initiator(pKingdom, d, clans);
+                    e.byName = e.by != null ? e.by.clan.name : "";
+                    e.favorTo = d.attitude != null ? null : d.againstCrown ? clans.Find(c => c.ruling) : e.by;
+                    if (e.by != null) GenericRows(pKingdom, e, Situations.Tally(pKingdom, d, clans, e.by));
+                }
+                list.Add(e);
+            }
+            return list;
+        }
+
+        static void GenericRows(Kingdom pKingdom, Entry pEntry, SituationTally pTally)
         {
             pEntry.tally = pTally;
             pEntry.powers = pTally.powers;
             float eps = pEntry.decline ? 0.05f : Eps;
             foreach (var (p, v) in pTally.pressures)
-                if (Mathf.Abs(v) > eps) pEntry.trends.Add(new Row { name = Situations.Text(_kingdom, p.id), push = v, color = TrendBar, nameColor = Ink });
+                if (Mathf.Abs(v) > eps) pEntry.trends.Add(new Row { name = Situations.Text(pKingdom, p.id), push = v, color = TrendBar, nameColor = Ink });
             foreach (var (p, v) in pTally.picks)
-                pEntry.trends.Add(new Row { name = Situations.Text(_kingdom, p.id), push = v, color = PickGold, nameColor = Ink });
+                pEntry.trends.Add(new Row { name = Situations.Text(pKingdom, p.id), push = v, color = PickGold, nameColor = Ink });
             pEntry.per = pEntry.decline ? pTally.total : pTally.total * 100f / pEntry.def.years;
             pEntry.toward = pEntry.decline ? -pEntry.per * Decline.Slope(pEntry.mandate) : pEntry.per;
         }
@@ -220,8 +226,27 @@ namespace DiplomacyOverhaul
             float per = pEntry.toward;
             if (Mathf.Abs(per) < 0.05f) return (LM.Get("vd_sit_stalemate"), Muted);
             if (pEntry.decline && per < 0f) return (LM.Get("vd_sit_rising"), Away);
-            float years = pEntry.decline ? (pEntry.mandate - Decline.Bottom) / Mathf.Abs(pEntry.per) : (per > 0f ? 100f - pEntry.progress : pEntry.progress) / Mathf.Abs(per);
-            return (LM.Get(pEntry.def.monthly ? "vd_sit_about_month" : "vd_sit_about").Replace("$n$", Mathf.Max(1, Mathf.CeilToInt(years)).ToString()), per > 0f ? Toward : Away);
+            return (LM.Get(pEntry.def.monthly ? "vd_sit_about_month" : "vd_sit_about").Replace("$n$", ToEnd(pEntry)), per > 0f ? Toward : Away);
+        }
+
+        // 按当前合力抵达端点的年数（逐月局势为月数）
+        static string ToEnd(Entry pEntry) => pEntry.decline
+            ? Years(pEntry.mandate - Decline.Bottom, pEntry.per)
+            : Years(pEntry.toward > 0f ? 100f - pEntry.progress : pEntry.progress, pEntry.toward);
+
+        // 右下角按钮的悬停提示：各进行中局势的去向与时间
+        internal static List<(string name, string text, Color color)> Outlook(Kingdom pKingdom)
+        {
+            var lines = new List<(string, string, Color)>();
+            foreach (Entry e in Ongoing(pKingdom))
+            {
+                (string text, Color color) = Short(e);
+                if (color != Muted && !(e.decline && e.toward < 0f))
+                    text = LM.Get(e.def.monthly ? "vd_sit_eta_end_month" : "vd_sit_eta_end").Replace("$n$", ToEnd(e))
+                        .Replace("$end$", Situations.Text(pKingdom, e.def.id + (e.toward > 0f ? "_right" : "_left")));
+                lines.Add((Situations.Text(pKingdom, e.def.id), text, color));
+            }
+            return lines;
         }
 
         static void Detail(Entry pEntry)
