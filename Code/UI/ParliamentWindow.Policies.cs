@@ -184,18 +184,8 @@ namespace DiplomacyOverhaul
                 Refresh();
             });
             LockIconAt(lb, pLocked ? LockIcon : UnlockIcon, 2f, (15f - LockH) / 2f);
-            HoverTip(lb, () => Tooltip.show(lb.gameObject, "tip",
-                new TooltipData { tip_name = pLocked ? "vd_policy_unlock" : "vd_policy_lock", tip_description = enact ? "vd_policy_lock_enact_info" : "vd_policy_lock_info" }));
-        }
-
-        // 使用自定义 HoverPointer 而非 EventTrigger，避免拦截拖拽与滚轮事件导致滚动列表失效；透明悬停区须开启 raycastTarget。
-        internal static void HoverTipOn(RectTransform pTarget, Action pShow) => HoverTip(pTarget, pShow);
-
-        static void HoverTip(RectTransform pTarget, Action pShow)
-        {
-            Graphic graphic = pTarget.GetComponent<Graphic>();
-            if (graphic != null) graphic.raycastTarget = true;
-            pTarget.gameObject.AddComponent<HoverPointer>().show = pShow;
+            UiTip.Hover(lb, () => UiTip.Show(lb.gameObject, pLocked ? "vd_policy_unlock" : "vd_policy_lock",
+                enact ? "vd_policy_lock_enact_info" : "vd_policy_lock_info"));
         }
 
         const float VoteRowH = 11f;
@@ -211,7 +201,7 @@ namespace DiplomacyOverhaul
             Text(pVotes, name, 16f + pIndent, pY, nameW, VoteRowH, 6, Ink, TextAnchor.MiddleLeft);
             VoteCells(pVotes, pClan.seats, yes, pY);
             RectTransform hover = UiKit.Rect(pVotes, 0f, pY, RightW - 8f, VoteRowH, new Color(0f, 0f, 0f, 0f));
-            HoverTip(hover, () => VoteTip(hover, pClans, pBill, pClan, pResult));
+            UiTip.Hover(hover, () => VoteTip(hover, pClans, pBill, pClan, pResult));
         }
 
         static void VoteCells(RectTransform pParent, int pSeats, bool pYes, float pY)
@@ -239,12 +229,7 @@ namespace DiplomacyOverhaul
                     ? ("vd_vote_why_bloc_proposer", LM.Get("vd_parliament_yes"), "#8FE07A")
                     : WhyLine("vd_vote_why_bloc", pResult.merged[i] - Parliament.Inertia));
             LM.AddToCurrentLocale(VoteTipName, pClan.clan.name + (pClan.cadet ? " " + LM.Get("vd_parliament_cadet") : ""));
-            TipName = VoteTipName;
-            TipEffects = new List<(string, string)>();
-            TipLines = lines;
-            TipBill = null;
-            TipVote = null;
-            Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = VoteTipName });
+            UiTip.Show(pTarget.gameObject, VoteTipName, pLines: lines);
         }
 
         const string VoteTipName = "vd_vote_why";

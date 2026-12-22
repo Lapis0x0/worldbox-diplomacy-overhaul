@@ -242,8 +242,7 @@ namespace DiplomacyOverhaul
             Text(pParent, shown, pX, pY, pW, pH, 5, Muted, TextAnchor.MiddleLeft);
             if (shown == pText) return;
             RectTransform hover = Rect(pParent, pX, pY, pW, pH, new Color(0f, 0f, 0f, 0f));
-            ParliamentWindow.HoverTipOn(hover, () =>
-                Tooltip.show(hover.gameObject, "tip", new TooltipData { tip_name = pName, tip_description = pName + " Description" }));
+            UiTip.Hover(hover, () => UiTip.Show(hover.gameObject, pName, pName + " Description"));
         }
 
         static void Switch(Transform pParent, float pX, float pY, Toggle pToggle)

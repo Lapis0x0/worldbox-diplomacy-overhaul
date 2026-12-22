@@ -526,8 +526,7 @@ namespace DiplomacyOverhaul
         {
             Image hit = pTarget.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
-            hit.raycastTarget = true;
-            pTarget.gameObject.AddComponent<HoverPointer>().show = () =>
+            UiTip.Hover(pTarget, () =>
             {
                 // 原版 Tooltip 按语言键查找标题与行名，缺键会报错，故临时注册至当前语言表。
                 LM.AddToCurrentLocale(TipKey, pName);
@@ -538,12 +537,8 @@ namespace DiplomacyOverhaul
                     LM.AddToCurrentLocale(TipKey + "_" + i, label);
                     lines.Add((TipKey + "_" + i, value, color));
                 }
-                ParliamentWindow.TipName = TipKey;
-                ParliamentWindow.TipEffects = new List<(string, string)>();
-                ParliamentWindow.TipLines = lines;
-                ParliamentWindow.TipVote = null;
-                Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = TipKey });
-            };
+                UiTip.Show(pTarget.gameObject, TipKey, pLines: lines);
+            });
         }
 
         static string Eta(Entry pEntry, float pPer)

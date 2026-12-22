@@ -95,13 +95,8 @@ namespace DiplomacyOverhaul
             int agenda = Reforms.Agenda(pKingdom);
             if (agenda < 0) return;
             Reforms.Decode(agenda, out int dom, out int side, out int lv);
-            string name = Reforms.Level(dom, side, lv).Name;
-            ParliamentWindow.TipName = name;
-            ParliamentWindow.TipEffects = new List<(string, string)>();
-            ParliamentWindow.TipLines = new List<(string, string, string)>
-                { ("vd_rf_coverage", Mathf.RoundToInt(Reforms.Coverage(pKingdom, dom, side, lv) * 100f) + "%", Tag(Gold)) };
-            ParliamentWindow.TipVote = null;
-            Tooltip.show(pTarget, "tip", new TooltipData { tip_name = name });
+            UiTip.Show(pTarget, Reforms.Level(dom, side, lv).Name, pLines: new List<(string, string, string)>
+                { ("vd_rf_coverage", Mathf.RoundToInt(Reforms.Coverage(pKingdom, dom, side, lv) * 100f) + "%", Tag(Gold)) });
         }
 
         // 悬停逐帧响应，不随 0.5 秒的刷新周期
@@ -366,19 +361,15 @@ namespace DiplomacyOverhaul
 
         static void CardTip(RectTransform pCard, int pDom, int pSide, int pLv, ReformState pState, float pCoverage)
         {
-            ParliamentWindow.HoverTipOn(pCard, () =>
+            UiTip.Hover(pCard, () =>
             {
                 ReformLevel level = Reforms.Level(pDom, pSide, pLv);
-                ParliamentWindow.TipName = level.Name;
-                ParliamentWindow.TipEffects = new List<(string, string)>();
                 var lines = new List<(string, string, string)>();
                 foreach ((string label, string value) in EffectRows(pDom, pSide, pLv)) lines.Add((label, value, Tag(Ink)));
                 if (pLv == 3) lines.Add(("vd_rf_unlock", LM.Get(Reforms.Branches[pDom, pSide].tierKey), Tag(Gold)));
                 if (pState != ReformState.Locked && pCoverage > 0f)
                     lines.Add(("vd_rf_coverage", Mathf.RoundToInt(pCoverage * 100f) + "%", Tag(Gold)));
-                ParliamentWindow.TipLines = lines;
-                ParliamentWindow.TipVote = null;
-                Tooltip.show(pCard.gameObject, "tip", new TooltipData { tip_name = level.Name, tip_description = level.Desc });
+                UiTip.Show(pCard.gameObject, level.Name, level.Desc, lines);
             });
         }
 

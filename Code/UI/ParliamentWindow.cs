@@ -194,8 +194,7 @@ namespace DiplomacyOverhaul
                 description = pKey + "_tip";
                 LM.AddToCurrentLocale(description, sb.ToString());
             }
-            TipName = null;
-            Tooltip.show(pTarget, "tip", new TooltipData { tip_name = pKey, tip_description = description });
+            UiTip.Show(pTarget, pKey, description);
         }
 
         static Kingdom SelectedKingdom()
@@ -441,7 +440,7 @@ namespace DiplomacyOverhaul
                 info = "vd_regime_info_" + pKingdom.id;
                 LM.AddToCurrentLocale(info, string.Join(LM.Get("vd_parliament_separator"), reasons));
             }
-            HoverTip(hover, () => Tooltip.show(hover.gameObject, "tip", new TooltipData { tip_name = key, tip_description = info }));
+            UiTip.Hover(hover, () => UiTip.Show(hover.gameObject, key, info));
         }
 
         const float LeftX = 18f, LeftW = 266f;
@@ -454,84 +453,42 @@ namespace DiplomacyOverhaul
         static RectTransform Scroll(string pName, float pX, float pY, float pW, float pH, float pContentH) =>
             UiKit.Scroll(_parent, pName, pX, pY, pW, pH, pContentH);
 
-        internal static string TipName;
-        internal static List<(string key, string value)> TipEffects;
-        internal static List<(string key, string value, string color)> TipLines;
-        internal static Bill TipBill;
-        internal static VoteResult TipVote;
+        static List<(string key, string value, string color)> EffectLines(Kingdom pKingdom, Policy pPolicy, int pOption) =>
+            Policies.Effects(pKingdom, pPolicy, pOption).ConvertAll(e => (e.key, e.value, (string)null));
 
         // 新增档：说明效果，不计算表决预测。议会页补充所需改革；改革页的轴线已表明解锁关系，补充所属政策
         internal static void TierTip(RectTransform pTarget, Kingdom pKingdom, Policy pPolicy, int pOption, bool pReformPage)
         {
-            HoverTip(pTarget, () =>
+            UiTip.Hover(pTarget, () =>
             {
-                TipName = pPolicy.OptionName(pKingdom, pOption);
-                TipEffects = Policies.Effects(pKingdom, pPolicy, pOption);
+                var lines = EffectLines(pKingdom, pPolicy, pOption);
                 int side = pOption == pPolicy.count ? Reforms.L : Reforms.R;
-                TipLines = new List<(string, string, string)>
-                {
-                    pReformPage ? ("vd_rf_tier_policy", LM.Get(pPolicy.id), UiKit.Tag(Ink))
-                        : ("vd_policy_need_reform", LM.Get(Reforms.Level(Reforms.TierDomain(pPolicy, side), side, 3).Name), UiKit.Tag(Gold))
-                };
-                TipBill = null;
-                TipVote = null;
-                Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = TipName, tip_description = DescriptionKey(pKingdom, pPolicy, pOption) });
+                lines.Add(pReformPage ? ("vd_rf_tier_policy", LM.Get(pPolicy.id), UiKit.Tag(Ink))
+                    : ("vd_policy_need_reform", LM.Get(Reforms.Level(Reforms.TierDomain(pPolicy, side), side, 3).Name), UiKit.Tag(Gold)));
+                UiTip.Show(pTarget.gameObject, pPolicy.OptionName(pKingdom, pOption), DescriptionKey(pKingdom, pPolicy, pOption), lines);
             });
         }
 
         static void OptionTip(RectTransform pTarget, Policy pPolicy, int pOption)
         {
-            HoverTip(pTarget, () =>
+            UiTip.Hover(pTarget, () =>
             {
-                TipName = pPolicy.OptionName(_kingdom, pOption);
-                TipEffects = Policies.Effects(_kingdom, pPolicy, pOption);
-                TipLines = null;
-                TipBill = pPolicy.Raw(_kingdom) != pOption ? new Bill { policy = pPolicy, option = pOption } : null;
-                TipVote = TipBill != null ? Parliament.Vote(_kingdom, TipBill, Parliament.Clans(_kingdom)) : null;
-                Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = TipName, tip_description = DescriptionKey(_kingdom, pPolicy, pOption) });
+                var lines = EffectLines(_kingdom, pPolicy, pOption);
+                if (pPolicy.Raw(_kingdom) != pOption)
+                {
+                    var bill = new Bill { policy = pPolicy, option = pOption };
+                    VoteResult vote = Parliament.Vote(_kingdom, bill, Parliament.Clans(_kingdom));
+                    if (vote.Total > 0)
+                    {
+                        bool passes = Parliament.Passes(_kingdom, bill, vote);
+                        lines.Add(("vd_tip_votes", vote.yes + " : " + vote.no, null));
+                        lines.Add(("vd_tip_vote", LM.Get(passes ? "vd_parliament_will_pass" : "vd_parliament_will_fail"),
+                            UiKit.Tag(passes ? YesText : NoText)));
+                    }
+                }
+                UiTip.Show(pTarget.gameObject, pPolicy.OptionName(_kingdom, pOption), DescriptionKey(_kingdom, pPolicy, pOption), lines);
             });
         }
-    }
-
-    [HarmonyLib.HarmonyPatch(typeof(TooltipLibrary), "showTip")]
-    static class Patch_PolicyTip
-    {
-        static void Postfix(Tooltip pTooltip, TooltipData pData)
-        {
-            if (pData == null || pData.tip_name != ParliamentWindow.TipName || ParliamentWindow.TipEffects == null) return;
-            if (!Safety.On(Sys.Interface)) return;
-            try
-            {
-                foreach (var (key, value) in ParliamentWindow.TipEffects) pTooltip.addLineText(key, value);
-                if (ParliamentWindow.TipLines != null)
-                {
-                    foreach (var (key, value, color) in ParliamentWindow.TipLines) pTooltip.addLineText(key, value, color);
-                    pTooltip.showStatValues();
-                    return;
-                }
-                VoteResult vote = ParliamentWindow.TipVote;
-                if (vote != null && vote.Total > 0)
-                {
-                    bool passes = Parliament.Passes(ParliamentWindow.Kingdom, ParliamentWindow.TipBill, vote);
-                    pTooltip.addLineText("vd_tip_votes", vote.yes + " : " + vote.no);
-                    pTooltip.addLineText("vd_tip_vote", LM.Get(passes ? "vd_parliament_will_pass" : "vd_parliament_will_fail"),
-                        "#" + ColorUtility.ToHtmlStringRGB(passes ? ParliamentWindow.YesText : ParliamentWindow.NoText));
-                }
-                else if (ParliamentWindow.TipEffects.Count == 0) return;
-                pTooltip.showStatValues();
-            }
-            catch (Exception e) { Safety.Fail(Sys.Interface, "政策选项提示框", e); }
-        }
-    }
-
-    // 仅处理指针进出而不拦截拖拽与滚轮事件，保持外层 ScrollRect 正常滚动。
-    public class HoverPointer : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
-    {
-        public Action show;
-
-        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) => show?.Invoke();
-
-        public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) => Tooltip.hideTooltip();
     }
 
     [HarmonyPatch(typeof(PowerButtonSelector), "updateSelectedUnitCancelButton")]

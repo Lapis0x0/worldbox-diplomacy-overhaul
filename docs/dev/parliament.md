@@ -248,7 +248,7 @@
 | `Offices.cs`、`Lineage.cs` | 选官制度与单系氏族传承 |
 | `Assimilation.cs` | 教化政策与附庸强制同化 |
 | `Migration.cs` | 移民政策的年结算与立场 |
-| `ParliamentWindow.cs`、`Seats.cs`、`Policies.cs`、`KingdomTabWindow.cs`、`UiKit.cs` | 王国各页共用窗口与同组页签、半圆/坐标图/政策区渲染与 UI 工具 |
+| `ParliamentWindow.cs`、`Seats.cs`、`Policies.cs`、`KingdomTabWindow.cs`、`UiKit.cs`、`UiTip.cs` | 王国各页共用窗口与同组页签、半圆/坐标图/政策区渲染、悬停提示与 UI 工具 |
 | `Perf/Dev/ParlDev.cs` | 开发命令 `parl` |
 
 持久化键：
