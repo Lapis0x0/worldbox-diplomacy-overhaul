@@ -31,8 +31,8 @@ namespace DiplomacyOverhaul
 
         static KingdomTabWindow _shell;
         static Kingdom _kingdom;
-        static RectTransform _body;
-        static string _key, _selected;
+        static UiSection _body;
+        static string _selected;
 
         class Entry
         {
@@ -66,8 +66,8 @@ namespace DiplomacyOverhaul
             if (_kingdom != pKingdom) _selected = null;
             _kingdom = pKingdom;
             KingdomTabWindow.Current = pKingdom;
-            if (_shell.Create()) _body = Box(_shell.root, 0f, 0f, W, H, "vd_section_body");
-            _key = null;
+            if (_shell.Create()) _body = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_body"));
+            _body.Reset();
             _shell.Show(pKingdom);
             Refresh();
         }
@@ -95,16 +95,7 @@ namespace DiplomacyOverhaul
                 for (int s = 0; s < Situations.StageCount; s++) sb.Append(',').Append(Situations.Picked(_kingdom, d, s)?.id);
                 sb.Append(':').Append(Situations.Ended(_kingdom, d)?.year);
             }
-            string key = sb.ToString();
-            if (key == _key) return;
-            _key = key;
-            for (int i = _body.childCount - 1; i >= 0; i--)
-            {
-                GameObject child = _body.GetChild(i).gameObject;
-                child.SetActive(false);
-                Object.Destroy(child);
-            }
-            Build();
+            _body.Rebuild(sb.ToString(), _kingdom.id, Build);
         }
 
         // 原版绸带贴图的九宫格边距异常（超出贴图尺寸），直接拉伸会采样到图集邻域；按原纹理区域重建并设置左右 40px 边距。
@@ -426,7 +417,7 @@ namespace DiplomacyOverhaul
                 float rh = 0f;
                 if (mineTrends.Count > 0) rh += 10f + mineTrends.Count * 12f;
                 if (minePowers.Count > 0) rh += 10f + minePowers.Count * 12f;
-                RectTransform content = Scroll(box, "scroll_" + side, 4f, 20f, colW - 8f, h - 24f, rh);
+                RectTransform content = Scroll(box, "scroll_" + d.id + side, 4f, 20f, colW - 8f, h - 24f, rh);
                 float y = 0f;
                 y = Group(content, LM.Get("vd_sit_trends"), mineTrends, y, colW - 8f, right, digits);
                 Group(content, LM.Get("vd_sit_powers"), minePowers, y, colW - 8f, right, digits);

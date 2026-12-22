@@ -20,8 +20,7 @@ namespace DiplomacyOverhaul
 
         static KingdomTabWindow _shell;
         static Kingdom _kingdom;
-        static RectTransform _regime, _left, _map, _detail;
-        static string _regimeKey, _leftKey, _mapKey, _detailKey;
+        static UiSection _regime, _left, _map, _detail;
         static long _city = -1, _pick = -1, _clan = -1, _hover = -1;
         static readonly HashSet<long> _expanded = new HashSet<long>();
 
@@ -40,13 +39,16 @@ namespace DiplomacyOverhaul
             KingdomTabWindow.Current = pKingdom;
             if (_shell.Create())
             {
-                _regime = Box(_shell.root, 0f, 0f, W, H, "vd_section_regime");
-                _left = Box(_shell.root, 0f, 0f, W, H, "vd_section_left");
-                _map = Box(_shell.root, 0f, 0f, W, H, "vd_section_map");
-                _detail = Box(_shell.root, 0f, 0f, W, H, "vd_section_detail");
+                _regime = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_regime"));
+                _left = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_left"));
+                _map = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_map"));
+                _detail = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_detail"));
                 Header(_shell.root, RightX, Top, RightW, LM.Get("vd_election_map"), "ui/Icons/iconLeaders");
             }
-            _regimeKey = _leftKey = _mapKey = _detailKey = null;
+            _regime.Reset();
+            _left.Reset();
+            _map.Reset();
+            _detail.Reset();
             _shell.Show(pKingdom);
             Refresh();
         }
@@ -68,21 +70,21 @@ namespace DiplomacyOverhaul
             if (_shell.root == null || _kingdom == null) return;
             RegimeNames.Rule regime = RegimeNames.Of(_kingdom);
             string regimeKey = regime == null ? "" : _kingdom.id + regime.id + Government.IsRepublic(_kingdom) + string.Join(",", RegimeNames.Reasons(_kingdom, regime));
-            Rebuild(_regime, ref _regimeKey, regimeKey, () => ParliamentWindow.RegimeLine(_regime, _kingdom, regime, W));
+            _regime.Rebuild(regimeKey, _kingdom.id, () => ParliamentWindow.RegimeLine(_regime, _kingdom, regime, W));
             if (Government.IsRepublic(_kingdom))
             {
                 Election e = Regime.Vote(_kingdom);
-                Rebuild(_left, ref _leftKey, RepublicKey(e), () => BuildRepublic(e));
+                _left.Rebuild(RepublicKey(e), _kingdom.id, () => BuildRepublic(e));
             }
             else
             {
                 List<Actor> heirs = Heirs(_kingdom);
-                Rebuild(_left, ref _leftKey, MonarchyKey(heirs), () => BuildMonarchy(heirs));
+                _left.Rebuild(MonarchyKey(heirs), _kingdom.id, () => BuildMonarchy(heirs));
             }
-            Rebuild(_map, ref _mapKey, MapKey(), BuildMap);
+            _map.Rebuild(MapKey(), _kingdom.id, BuildMap);
             ApplyMap();
             City city = ShownCity();
-            Rebuild(_detail, ref _detailKey, DetailKey(city), () => BuildDetail(city));
+            _detail.Rebuild(DetailKey(city), _kingdom.id, () => BuildDetail(city));
         }
 
         static long Highlight
@@ -94,19 +96,6 @@ namespace DiplomacyOverhaul
                 if (o != null && o.hasClan()) return o.clan.id;
                 return _clan;
             }
-        }
-
-        static void Rebuild(RectTransform pRoot, ref string pKey, string pNew, System.Action pBuild)
-        {
-            if (pKey == pNew) return;
-            pKey = pNew;
-            for (int i = pRoot.childCount - 1; i >= 0; i--)
-            {
-                GameObject child = pRoot.GetChild(i).gameObject;
-                child.SetActive(false);
-                Object.Destroy(child);
-            }
-            pBuild();
         }
 
         static string ClanName(Clan pClan) => pClan != null ? pClan.name : "";

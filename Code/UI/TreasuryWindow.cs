@@ -32,12 +32,11 @@ namespace DiplomacyOverhaul
 
         static Kingdom _kingdom;
         static RectTransform _body;
-        static string _key;
+        static UiSection _section;
 
         public static void Init()
         {
             _body = null;
-            _key = null;
             KingdomWindow window = Window();
             if (window == null) return;
             foreach (UnityEngine.UI.Button b in window.GetComponentsInChildren<UnityEngine.UI.Button>(true))
@@ -118,7 +117,7 @@ namespace DiplomacyOverhaul
             go.AddComponent<LayoutElement>();
             go.AddComponent<TreasuryTicker>();
             go.SetActive(false);
-            _key = null;
+            _section = new UiSection(_body);
 
             GameObject button = Object.Instantiate(template.gameObject, tabs);
             button.name = TabName;
@@ -144,7 +143,7 @@ namespace DiplomacyOverhaul
             tab.tab_action = new WindowMetaTabEvent();
             tab.tab_action.AddListener(t =>
             {
-                _key = null;
+                _section.Reset();
                 container.showTab(t);
                 Refresh();
             });
@@ -176,17 +175,7 @@ namespace DiplomacyOverhaul
             foreach (City c in k.getCities()) sb.Append(';').Append(c.id).Append(':').Append(Ledger.LastYear(c));
             k.data.get("vd_ledger_log", out string log, "");
             sb.Append('|').Append(log);
-            string key = sb.ToString();
-            if (key == _key) return;
-            _key = key;
-            for (int i = _body.childCount - 1; i >= 0; i--)
-            {
-                GameObject child = _body.GetChild(i).gameObject;
-                child.SetActive(false);
-                Object.Destroy(child);
-            }
-            Build();
-            LayoutRebuilder.MarkLayoutForRebuild((RectTransform)_body.parent);
+            if (_section.Rebuild(sb.ToString(), k.id, Build)) LayoutRebuilder.MarkLayoutForRebuild((RectTransform)_body.parent);
         }
 
         struct Stream

@@ -1,9 +1,47 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace DiplomacyOverhaul
 {
+    // 按内容键重建的区域。pScope 不变时各滚动列表按节点名保留位置，改变时回到顶部
+    public class UiSection
+    {
+        public readonly RectTransform root;
+        string _key;
+        long _scope = -1;
+
+        public UiSection(RectTransform pRoot) => root = pRoot;
+
+        public bool Built => _key != null;
+
+        public void Reset() => _key = null;
+
+        public bool Rebuild(string pKey, long pScope, Action pBuild)
+        {
+            if (_key == pKey) return false;
+            var scrolls = new Dictionary<string, float>();
+            if (_scope == pScope)
+            {
+                foreach (ScrollRect sr in root.GetComponentsInChildren<ScrollRect>()) scrolls[sr.name] = sr.content.anchoredPosition.y;
+            }
+            UiKit.Clear(root);
+            _key = pKey;
+            _scope = pScope;
+            pBuild();
+            foreach (ScrollRect sr in root.GetComponentsInChildren<ScrollRect>())
+            {
+                if (!scrolls.TryGetValue(sr.name, out float y)) continue;
+                float max = Mathf.Max(0f, sr.content.rect.height - ((RectTransform)sr.transform).rect.height);
+                sr.content.anchoredPosition = new Vector2(sr.content.anchoredPosition.x, Mathf.Clamp(y, 0f, max));
+            }
+            return true;
+        }
+
+        public static implicit operator RectTransform(UiSection pSection) => pSection.root;
+    }
+
     // UGUI 辅助工具：所有坐标均以父节点左上角为原点、y 轴向下。
     public static class UiKit
     {
@@ -40,6 +78,17 @@ namespace DiplomacyOverhaul
             window.create();
             window.gameObject.SetActive(false);
             return window;
+        }
+
+        // 销毁在帧末生效，先停用以免本帧内仍被查找到
+        public static void Clear(Transform pParent)
+        {
+            for (int i = pParent.childCount - 1; i >= 0; i--)
+            {
+                GameObject child = pParent.GetChild(i).gameObject;
+                child.SetActive(false);
+                UnityEngine.Object.Destroy(child);
+            }
         }
 
         public static RectTransform Box(Transform pParent, float pX, float pY, float pW, float pH, string pName = "box")

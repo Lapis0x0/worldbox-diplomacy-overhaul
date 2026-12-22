@@ -399,7 +399,7 @@ namespace DiplomacyOverhaul
             drag.caption = (text, color) => (hint.text, hint.color) = (text?.Replace(" · ", "\n"), color);
             drag.done = () =>
             {
-                _compass.key = null;
+                _compass.Reset();
                 Refresh();
             };
             drag.click = p =>
@@ -409,7 +409,7 @@ namespace DiplomacyOverhaul
                 if (key >= 0) Select(key);
             };
             drag.clickBloc = Select;
-            drag.cancel = () => _compass.key = null;
+            drag.cancel = _compass.Reset;
         }
 
         const float GrabDist = 8f;

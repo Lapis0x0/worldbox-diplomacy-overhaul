@@ -41,11 +41,9 @@ namespace DiplomacyOverhaul
         static readonly Dictionary<long, long> _blocOf = new Dictionary<long, long>();
         static readonly HashSet<long> _expanded = new HashSet<long>();
 
-        class Section
+        class Section : UiSection
         {
-            public RectTransform root;
-            public string key;
-            public long kingdom = -1;
+            public Section(RectTransform pRoot) : base(pRoot) { }
             public readonly List<Dim> dims = new List<Dim>();
             public readonly Dictionary<long, GameObject> frames = new Dictionary<long, GameObject>();
         }
@@ -255,8 +253,7 @@ namespace DiplomacyOverhaul
 
         static Section NewSection(string pName)
         {
-            RectTransform rt = Box(_shell.root, 0f, 0f, W, H, "vd_section_" + pName);
-            return new Section { root = rt };
+            return new Section(Box(_shell.root, 0f, 0f, W, H, "vd_section_" + pName));
         }
 
         internal static void Tick()
@@ -337,36 +334,15 @@ namespace DiplomacyOverhaul
             if (built || _appliedSelected != _selected) ApplySelection();
         }
 
-        static bool Build(Section pSection, string pKey, Action pBuild)
+        static bool Build(Section pSection, string pKey, Action pBuild) => pSection.Rebuild(pKey, _kingdom.id, () =>
         {
-            if (pSection.key == pKey) return false;
-            var scrolls = new Dictionary<string, float>();
-            if (pSection.kingdom == _kingdom.id)
-            {
-                foreach (ScrollRect sr in pSection.root.GetComponentsInChildren<ScrollRect>()) scrolls[sr.name] = sr.content.anchoredPosition.y;
-            }
-            for (int i = pSection.root.childCount - 1; i >= 0; i--)
-            {
-                GameObject child = pSection.root.GetChild(i).gameObject;
-                child.SetActive(false);
-                Object.Destroy(child);
-            }
             pSection.dims.Clear();
             pSection.frames.Clear();
             if (pSection == _bill) _billWhen = null;
-            pSection.key = pKey;
-            pSection.kingdom = _kingdom.id;
             _section = pSection;
             _parent = pSection.root;
             pBuild();
-            foreach (ScrollRect sr in pSection.root.GetComponentsInChildren<ScrollRect>())
-            {
-                if (!scrolls.TryGetValue(sr.name, out float y)) continue;
-                float max = Mathf.Max(0f, sr.content.rect.height - ((RectTransform)sr.transform).rect.height);
-                sr.content.anchoredPosition = new Vector2(sr.content.anchoredPosition.x, Mathf.Clamp(y, 0f, max));
-            }
-            return true;
-        }
+        });
 
         static void ApplySelection()
         {

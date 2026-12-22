@@ -27,7 +27,7 @@ namespace DiplomacyOverhaul
 
         static RectTransform _body, _side;
         static Text _hint;
-        static string _key;
+        static UiSection _section;
         static long _kingdomId = -1;
 
         static Kingdom _kingdom;
@@ -44,7 +44,6 @@ namespace DiplomacyOverhaul
         public static void Init()
         {
             _body = null;
-            _key = null;
             StanceMap.Dragging = false;
             ClanWindow window = Window();
             if (window == null) return;
@@ -113,7 +112,7 @@ namespace DiplomacyOverhaul
             go.AddComponent<LayoutElement>();
             go.AddComponent<ClanPoliticsTicker>();
             go.SetActive(false);
-            _key = null;
+            _section = new UiSection(_body);
 
             GameObject button = Object.Instantiate(template.gameObject, tabs);
             button.name = TabName;
@@ -136,7 +135,7 @@ namespace DiplomacyOverhaul
             tab.tab_action = new WindowMetaTabEvent();
             tab.tab_action.AddListener(t =>
             {
-                _key = null;
+                _section.Reset();
                 container.showTab(t);
                 Refresh();
             });
@@ -205,25 +204,11 @@ namespace DiplomacyOverhaul
                 foreach (ParliamentClan pc in clans)
                     sb.Append(';').Append(pc.Key).Append(':').Append(pc.seats).Append(':').Append(pc.x.ToString("F2")).Append(':').Append(pc.y.ToString("F2"));
             }
-            string key = sb.ToString();
-            if (key == _key) return;
-            _key = key;
-            Build(seats, at, clans, self);
-        }
-
-        static void Clear(RectTransform pParent)
-        {
-            for (int i = pParent.childCount - 1; i >= 0; i--)
-            {
-                GameObject child = pParent.GetChild(i).gameObject;
-                child.SetActive(false);
-                Object.Destroy(child);
-            }
+            _section.Rebuild(sb.ToString(), clan?.id ?? -1, () => Build(seats, at, clans, self));
         }
 
         static void Build(List<Seat> pSeats, int pAt, List<ParliamentClan> pClans, ParliamentClan pSelf)
         {
-            Clear(_body);
             _map = null;
             _side = null;
             _hint = null;
@@ -246,7 +231,7 @@ namespace DiplomacyOverhaul
                 RectTransform tab = Button(_body, i * tabW, 0f, tabW - 2f, TabsH, i == pAt ? "ui/special/special_buttonRed" : "ui/special/special_buttonGray", () =>
                 {
                     _kingdomId = id;
-                    _key = null;
+                    _section.Reset();
                     Refresh();
                 });
                 string seats = LM.Get("vd_election_city_seats").Replace("$n$", s.seats.ToString());
@@ -277,7 +262,7 @@ namespace DiplomacyOverhaul
             drag.caption = Hint;
             drag.done = Rebuild;
             drag.click = Pick;
-            drag.cancel = () => _key = null;
+            drag.cancel = _section.Reset;
 
             _side = Box(slot, SideX, 4f, SideW, SlotH - 8f, "side");
             _hint = Text(_body, "", 2f, HintY, Inner - 4f, HintH, 6, Muted, TextAnchor.MiddleLeft).GetComponent<Text>();
@@ -293,7 +278,7 @@ namespace DiplomacyOverhaul
 
         static void Rebuild()
         {
-            _key = null;
+            _section.Reset();
             Refresh();
         }
 
@@ -384,7 +369,7 @@ namespace DiplomacyOverhaul
                 return;
             }
             SelectedMetas.selected_clan = best.clan;
-            _key = null;
+            _section.Reset();
             WindowHistory.popHistory();
             ScrollWindow.showWindow(ClanWindowId);
             MetaSwitchManager.refresh();

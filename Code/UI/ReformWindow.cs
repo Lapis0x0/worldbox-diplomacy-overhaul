@@ -30,8 +30,7 @@ namespace DiplomacyOverhaul
 
         static KingdomTabWindow _shell;
         static Kingdom _kingdom;
-        static RectTransform _body;
-        static string _key;
+        static UiSection _body;
         static int _dom = -1, _side, _lv;
         static float _lastCheck;
         // 两个方向当前流失的领域，无则为 −1
@@ -45,7 +44,6 @@ namespace DiplomacyOverhaul
             };
             _shell.Init();
             _body = null;
-            _key = null;
         }
 
         public static void Open(Kingdom pKingdom)
@@ -58,8 +56,8 @@ namespace DiplomacyOverhaul
             }
             _kingdom = pKingdom;
             KingdomTabWindow.Current = pKingdom;
-            if (_shell.Create()) _body = Box(_shell.root, 0f, 0f, W, H, "vd_section_body");
-            _key = null;
+            if (_shell.Create()) _body = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_body"));
+            _body.Reset();
             _shell.Show(pKingdom);
             Refresh();
         }
@@ -102,7 +100,7 @@ namespace DiplomacyOverhaul
         // 悬停逐帧响应，不随 0.5 秒的刷新周期
         static void PerFrame()
         {
-            if (_shell.IsOpen && _kingdom != null && _kingdom.isAlive() && _key != null) Pointer();
+            if (_shell.IsOpen && _kingdom != null && _kingdom.isAlive() && _body.Built) Pointer();
         }
 
         static void Tick()
@@ -123,21 +121,7 @@ namespace DiplomacyOverhaul
         {
             if (_shell.root == null || _kingdom == null) return;
             EnsureSelection();
-            string key = Signature();
-            if (key == _key) return;
-            _key = key;
-            Clear(_body);
-            Build();
-        }
-
-        static void Clear(Transform pParent)
-        {
-            for (int i = pParent.childCount - 1; i >= 0; i--)
-            {
-                GameObject child = pParent.GetChild(i).gameObject;
-                child.SetActive(false);
-                Object.Destroy(child);
-            }
+            _body.Rebuild(Signature(), _kingdom.id, Build);
         }
 
         static string Signature()

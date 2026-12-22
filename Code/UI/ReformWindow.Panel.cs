@@ -221,7 +221,7 @@ namespace DiplomacyOverhaul
                 {
                     act();
                     if (!_shell.IsOpen) return;
-                    _key = null;
+                    _body.Reset();
                     Refresh();
                 });
                 Text(b, LM.Get(key), 0f, 0f, ButtonW, ButtonH, 7, Color.white, TextAnchor.MiddleCenter);
