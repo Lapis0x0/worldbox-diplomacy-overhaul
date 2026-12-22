@@ -11,10 +11,9 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            plot_independence = Core.Upsert(AssetManager.plots_library, new PlotAsset
+            plot_independence = Motives.AddPlot(Sys.Vassal, Motive, new PlotAsset
             {
                 id = "vd_independence",
-                is_basic_plot = true,
                 path_icon = "plots/icons/plot_rebellion",
                 group_id = "diplomacy",
                 min_level = 3,
@@ -58,9 +57,6 @@ namespace DiplomacyOverhaul
                     return true;
                 }
             });
-            if (!AssetManager.plots_library.basic_plots.Contains(plot_independence))
-                AssetManager.plots_library.basic_plots.Add(plot_independence);
-            Motives.Register(plot_independence, Sys.Vassal, Motive);
         }
 
         static float Motive(Actor pActor)

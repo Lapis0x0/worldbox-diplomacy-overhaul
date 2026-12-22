@@ -153,10 +153,9 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            plot_tribute = Core.Upsert(AssetManager.plots_library, new PlotAsset
+            plot_tribute = Motives.AddPlot(Sys.Vassal, TributeMotive, new PlotAsset
             {
                 id = "vd_tribute",
-                is_basic_plot = true,
                 path_icon = "plots/icons/plot_clan_ascension",
                 group_id = "diplomacy",
                 min_level = 4,
@@ -194,9 +193,6 @@ namespace DiplomacyOverhaul
                     return true;
                 }
             });
-            if (!AssetManager.plots_library.basic_plots.Contains(plot_tribute))
-                AssetManager.plots_library.basic_plots.Add(plot_tribute);
-            Motives.Register(plot_tribute, Sys.Vassal, TributeMotive);
         }
 
         static bool CanDemand(Kingdom pLord)

@@ -14,30 +14,26 @@ namespace DiplomacyOverhaul
 
         static void InitPlot()
         {
-            plot_reform = Core.Upsert(AssetManager.plots_library, new PlotAsset
+            plot_reform = Motives.AddPlot(Sys.Reform, PlotMotive, new PlotAsset
             {
                 id = "vd_reform",
-                is_basic_plot = true,
                 path_icon = Icon,
                 group_id = "diplomacy",
                 min_level = PlotLevel,
                 money_cost = PlotCost,
                 can_be_done_by_king = true,
                 check_target_kingdom = true,
-                check_is_possible = Guarded("改革密谋条件", pActor => Tune.AiReform.On && CanPlot(pActor) && !Motives.IsPlotRunning(plot_reform, pActor.kingdom)),
-                check_can_be_forced = Guarded("改革密谋条件", CanPlot),
+                check_is_possible = pActor => Tune.AiReform.On && CanPlot(pActor) && !Motives.IsPlotRunning(plot_reform, pActor.kingdom),
+                check_can_be_forced = CanPlot,
                 try_to_start_advanced = (pActor, pAsset, pForced) =>
                 {
                     Plot plot = World.world.plots.newPlot(pActor, pAsset, pForced);
                     plot.target_kingdom = pActor.kingdom;
                     return true;
                 },
-                check_should_continue = Guarded("改革密谋是否继续", CanPlot),
-                action = new PlotAction(Guarded("推行改革", ExecutePlot))
+                check_should_continue = CanPlot,
+                action = ExecutePlot
             });
-            if (!AssetManager.plots_library.basic_plots.Contains(plot_reform))
-                AssetManager.plots_library.basic_plots.Add(plot_reform);
-            Motives.Register(plot_reform, Sys.Reform, PlotMotive);
         }
 
         static bool CanPlot(Actor pActor)
@@ -160,17 +156,6 @@ namespace DiplomacyOverhaul
                 _abilitySd[d] = Mathf.Max(1f, Mathf.Sqrt(Mathf.Max(0f, sq[d] / n - _abilityMean[d] * _abilityMean[d])));
             }
         }
-
-        static PlotCheckerDelegate Guarded(string pWhere, System.Func<Actor, bool> pCheck) => pActor =>
-        {
-            if (!Safety.On(Sys.Reform)) return false;
-            try { return pCheck(pActor); }
-            catch (System.Exception e)
-            {
-                Safety.Fail(Sys.Reform, pWhere, e);
-                return false;
-            }
-        };
 
         public static bool TierOpen(Kingdom pKingdom, Policy pPolicy, int pSide)
         {

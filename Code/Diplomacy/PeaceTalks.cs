@@ -43,10 +43,9 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            plot_peace = Core.Upsert(AssetManager.plots_library, new PlotAsset
+            plot_peace = Motives.AddPlot(Sys.Peace, Motive, new PlotAsset
             {
                 id = "vd_peace_talks",
-                is_basic_plot = true,
                 path_icon = "plots/icons/plot_stop_war",
                 group_id = "diplomacy",
                 min_level = 1,
@@ -78,9 +77,6 @@ namespace DiplomacyOverhaul
                     return true;
                 }
             });
-            if (!AssetManager.plots_library.basic_plots.Contains(plot_peace))
-                AssetManager.plots_library.basic_plots.Add(plot_peace);
-            Motives.Register(plot_peace, Sys.Peace, Motive);
 
             Core.Upsert(AssetManager.opinion_library, new OpinionAsset
             {

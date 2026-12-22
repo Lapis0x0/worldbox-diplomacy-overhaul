@@ -11,10 +11,9 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            plot_court = Core.Upsert(AssetManager.plots_library, new PlotAsset
+            plot_court = Motives.AddPlot(Sys.Parliament, CourtMotive, new PlotAsset
             {
                 id = "vd_court",
-                is_basic_plot = true,
                 path_icon = "plots/icons/plot_alliance_create",
                 group_id = "diplomacy",
                 money_cost = CourtCost,
@@ -22,51 +21,47 @@ namespace DiplomacyOverhaul
                 can_be_done_by_leader = true,
                 can_be_done_by_clan_member = true,
                 check_target_actor = true,
-                check_is_possible = Guarded("拉拢的条件", pActor => Tune.Blocs.On && !Parliament.Dissolved(pActor.kingdom) && PlanOf(pActor) != null),
-                check_can_be_forced = Guarded("拉拢的条件", pActor => PlanOf(pActor) != null),
-                try_to_start_advanced = (pActor, pAsset, pForced) => Guarded("发起拉拢", a =>
+                check_is_possible = pActor => Tune.Blocs.On && !Parliament.Dissolved(pActor.kingdom) && PlanOf(pActor) != null,
+                check_can_be_forced = pActor => PlanOf(pActor) != null,
+                try_to_start_advanced = (pActor, pAsset, pForced) =>
                 {
-                    Plan plan = PlanOf(a);
+                    Plan plan = PlanOf(pActor);
                     if (plan == null) return false;
-                    Plot plot = World.world.plots.newPlot(a, pAsset, pForced);
+                    Plot plot = World.world.plots.newPlot(pActor, pAsset, pForced);
                     plot.target_actor = plan.target.voice;
-                    DevCourt(a.kingdom).started++;
+                    DevCourt(pActor.kingdom).started++;
                     return true;
-                })(pActor),
-                check_should_continue = Guarded("拉拢是否继续", CourtGoing),
-                action = new PlotAction(Guarded("拉拢", Court))
+                },
+                check_should_continue = CourtGoing,
+                action = Court
             });
             plot_court.get_formatted_description = pPlot => LM.Get("plot_vd_court_info")
                 .Replace("$initiator_actor$", pPlot.getAuthor()?.name ?? "").Replace("$target_actor$", pPlot.target_actor?.name ?? "");
-            Motives.Register(plot_court, Sys.Parliament, CourtMotive);
 
-            plot_leave = Core.Upsert(AssetManager.plots_library, new PlotAsset
+            plot_leave = Motives.AddPlot(Sys.Parliament, LeaveMotive, new PlotAsset
             {
                 id = "vd_leave_bloc",
-                is_basic_plot = true,
                 path_icon = "plots/icons/plot_alliance_destroy",
                 group_id = "diplomacy",
                 money_cost = 0,
                 can_be_done_by_king = true,
                 can_be_done_by_leader = true,
                 can_be_done_by_clan_member = true,
-                check_is_possible = Guarded("脱离集团的条件", pActor => Tune.Blocs.On && !Parliament.Dissolved(pActor.kingdom) && Discontent(pActor, 0f) > 0f && !InLockedBloc(pActor)),
-                check_can_be_forced = Guarded("脱离集团的条件", pActor => Member(pActor).index >= 0),
+                check_is_possible = pActor => Tune.Blocs.On && !Parliament.Dissolved(pActor.kingdom) && Discontent(pActor, 0f) > 0f && !InLockedBloc(pActor),
+                check_can_be_forced = pActor => Member(pActor).index >= 0,
                 try_to_start_advanced = (pActor, pAsset, pForced) =>
                 {
                     World.world.plots.newPlot(pActor, pAsset, pForced);
                     return true;
                 },
-                check_should_continue = Guarded("脱离集团是否继续", pActor => Discontent(pActor, KeepMargin) > 0f && !InLockedBloc(pActor)),
-                action = new PlotAction(Guarded("脱离集团", LeaveBloc))
+                check_should_continue = pActor => Discontent(pActor, KeepMargin) > 0f && !InLockedBloc(pActor),
+                action = LeaveBloc
             });
             plot_leave.get_formatted_description = pPlot => LM.Get("plot_vd_leave_bloc_info").Replace("$initiator_actor$", pPlot.getAuthor()?.name ?? "");
-            Motives.Register(plot_leave, Sys.Parliament, LeaveMotive);
 
-            plot_merge = Core.Upsert(AssetManager.plots_library, new PlotAsset
+            plot_merge = Motives.AddPlot(Sys.Parliament, MergeMotive, new PlotAsset
             {
                 id = "vd_bloc_merge",
-                is_basic_plot = true,
                 path_icon = "plots/icons/plot_alliance_create",
                 group_id = "diplomacy",
                 money_cost = 0,
@@ -74,39 +69,23 @@ namespace DiplomacyOverhaul
                 can_be_done_by_leader = true,
                 can_be_done_by_clan_member = true,
                 check_target_actor = true,
-                check_is_possible = Guarded("合流的条件", pActor => Tune.Blocs.On && !Parliament.Dissolved(pActor.kingdom) && MergePlanOf(pActor) != null),
-                check_can_be_forced = Guarded("合流的条件", pActor => MergePlanOf(pActor) != null),
-                try_to_start_advanced = (pActor, pAsset, pForced) => Guarded("发起合流", a =>
+                check_is_possible = pActor => Tune.Blocs.On && !Parliament.Dissolved(pActor.kingdom) && MergePlanOf(pActor) != null,
+                check_can_be_forced = pActor => MergePlanOf(pActor) != null,
+                try_to_start_advanced = (pActor, pAsset, pForced) =>
                 {
-                    MergePlan plan = MergePlanOf(a);
+                    MergePlan plan = MergePlanOf(pActor);
                     if (plan == null) return false;
-                    Plot plot = World.world.plots.newPlot(a, pAsset, pForced);
+                    Plot plot = World.world.plots.newPlot(pActor, pAsset, pForced);
                     plot.target_actor = plan.other.leader.voice;
-                    DevCourt(a.kingdom).mergeStarted++;
+                    DevCourt(pActor.kingdom).mergeStarted++;
                     return true;
-                })(pActor),
-                check_should_continue = Guarded("合流是否继续", MergeGoing),
-                action = new PlotAction(Guarded("合流", Merge))
+                },
+                check_should_continue = MergeGoing,
+                action = Merge
             });
             plot_merge.get_formatted_description = pPlot => LM.Get("plot_vd_bloc_merge_info")
                 .Replace("$initiator_actor$", pPlot.getAuthor()?.name ?? "").Replace("$target_actor$", pPlot.target_actor?.name ?? "");
-            Motives.Register(plot_merge, Sys.Parliament, MergeMotive);
-
-            foreach (PlotAsset p in new[] { plot_court, plot_leave, plot_merge })
-                if (!AssetManager.plots_library.basic_plots.Contains(p)) AssetManager.plots_library.basic_plots.Add(p);
         }
-
-        // 密谋回调在原版单位 AI 中执行，异常时交由熔断机制处理并返回 false
-        static PlotCheckerDelegate Guarded(string pWhere, Func<Actor, bool> pCheck) => pActor =>
-        {
-            if (!Safety.On(Sys.Parliament)) return false;
-            try { return pCheck(pActor); }
-            catch (Exception e)
-            {
-                Safety.Fail(Sys.Parliament, pWhere, e);
-                return false;
-            }
-        };
 
         // 单位 AI 高频轮询密谋条件，按国按年缓存快照以分摊开销；实际执行时重新拉取实时议会数据
         class Snapshot

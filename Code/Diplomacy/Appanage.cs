@@ -13,10 +13,9 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            plot_appanage = Core.Upsert(AssetManager.plots_library, new PlotAsset
+            plot_appanage = Motives.AddPlot(Sys.Vassal, Motive, new PlotAsset
             {
                 id = "vd_appanage",
-                is_basic_plot = true,
                 path_icon = "plots/icons/plot_clan_ascension",
                 group_id = "diplomacy",
                 min_level = MinLevel,
@@ -34,9 +33,6 @@ namespace DiplomacyOverhaul
                 check_should_continue = pActor => pActor.isKing() && Excess(pActor.kingdom) > 0,
                 action = pActor => Execute(pActor)
             });
-            if (!AssetManager.plots_library.basic_plots.Contains(plot_appanage))
-                AssetManager.plots_library.basic_plots.Add(plot_appanage);
-            Motives.Register(plot_appanage, Sys.Vassal, Motive);
         }
 
         static int Excess(Kingdom pKingdom)
