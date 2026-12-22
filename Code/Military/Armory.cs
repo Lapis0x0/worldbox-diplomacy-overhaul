@@ -11,6 +11,9 @@ namespace DiplomacyOverhaul
     {
         const string KeyTier = "vd_arms_tier";
         const string KeyCommon = "vd_arms_common";
+        // 禁军本年尚未发放的预算、补缺档次与每月发放件数
+        const string KeyLeft = "vd_arms_left", KeyFill = "vd_arms_fill", KeyBatch = "vd_arms_batch", KeySince = "vd_arms_since";
+        const int MinBatch = 60, Months = 12;
         internal const string KeyRole = "vd_arms_role";
         const string FlagOfficial = "vd_arms_official";
         const string FlagLocal = "vd_arms_local";
@@ -72,6 +75,17 @@ namespace DiplomacyOverhaul
 
             public int DomesticPrice(Tier pTier) => city != null ? 0 : pTier.price;
 
+            // 单次结算内仅清点一次库存，买料时同步扣减
+            readonly Dictionary<string, int> _stock = new Dictionary<string, int>();
+
+            public int StockOf(string pResource)
+            {
+                if (!_stock.TryGetValue(pResource, out int n)) _stock[pResource] = n = Stock(Stores, pResource);
+                return n;
+            }
+
+            public void Used(string pResource, int pAmount) => _stock[pResource] = StockOf(pResource) - pAmount;
+
             public void Spend(int pAmount)
             {
                 if (pAmount <= 0) return;
@@ -116,7 +130,7 @@ namespace DiplomacyOverhaul
 
         static int Cost(Arsenal pArsenal, Tier pTier)
         {
-            int domestic = Mathf.Min(pTier.amount, Stock(pArsenal.Stores, pTier.resource));
+            int domestic = Mathf.Min(pTier.amount, pArsenal.StockOf(pTier.resource));
             int rest = pTier.amount - domestic;
             if (rest > 0 && pTier.import == 0) return -1;
             int cost = domestic * pArsenal.DomesticPrice(pTier) + rest * pTier.import + Mathf.CeilToInt(pTier.value / 10f);
@@ -144,26 +158,57 @@ namespace DiplomacyOverhaul
         }
 
         static bool Available(Arsenal pArsenal, Tier pTier) =>
-            pTier.import > 0 || Stock(pArsenal.Stores, pTier.resource) >= pArsenal.members.Count * Slots.Length * pTier.amount;
+            pTier.import > 0 || pArsenal.StockOf(pTier.resource) >= pArsenal.members.Count * Slots.Length * pTier.amount;
 
         public static void UpdateAll()
         {
             if (!Military.On || !Tune.Armory.On) return;
             foreach (Kingdom k in Clock.Settling())
+                if (k.isAlive() && k.isCiv()) UpdateKingdom(k);
+        }
+
+        internal static void UpdateKingdom(Kingdom pKingdom)
+        {
+            pKingdom.data.removeInt(KeyLeft);
+            Arsenal arsenal = Official(pKingdom);
+            if (arsenal != null) Update(arsenal);
+        }
+
+        static Arsenal Official(Kingdom k)
+        {
+            int option = Policies.Value(k, Policies.Arms);
+            return option == 0 ? null : new Arsenal
             {
-                if (!k.isAlive() || !k.isCiv()) continue;
-                int option = Policies.Value(k, Policies.Arms);
-                if (option > 0)
-                    Update(new Arsenal
-                    {
-                        kingdom = k,
-                        members = Members(k),
-                        reserve = Treasury.Reserve(k),
-                        capacity = k.getCities().Sum(c => Guard.Quota(c)),
-                        rate = BudgetRates[option],
-                        upgrades = option > Replacements
-                    });
+                kingdom = k,
+                members = Members(k),
+                reserve = Treasury.Reserve(k),
+                capacity = k.getCities().Sum(c => Guard.Quota(c)),
+                rate = BudgetRates[option],
+                upgrades = option > Replacements
+            };
+        }
+
+        internal static int Pending(Kingdom pKingdom)
+        {
+            pKingdom.data.get(KeyLeft, out int left, 0);
+            return left;
+        }
+
+        // 年结算后逐月续发，避免大军换装集中于单帧
+        internal static void Continue(Kingdom pKingdom)
+        {
+            int left = Pending(pKingdom);
+            if (left <= 0) return;
+            Arsenal arsenal = Tune.Armory.On ? Official(pKingdom) : null;
+            if (arsenal == null || arsenal.members.Count == 0)
+            {
+                pKingdom.data.removeInt(KeyLeft);
+                return;
             }
+            pKingdom.data.get(KeyFill, out int fill, 0);
+            SortByScore(arsenal.members);
+            Deliver(arsenal, MeleeWeapon(arsenal.Culture), TierOf(pKingdom), fill, Mathf.Min(left, arsenal.Gold - arsenal.reserve));
+            Census(arsenal);
         }
 
         // 按城市 ID 分月错峰结算，避免大国所有城市集中于单帧；未记录的城市视为本年已结算
@@ -178,6 +223,7 @@ namespace DiplomacyOverhaul
             foreach (Kingdom k in new List<Kingdom>(World.world.kingdoms))
             {
                 if (!k.isAlive() || !k.isCiv()) continue;
+                Continue(k);
                 foreach (City city in new List<City>(k.getCities()))
                 {
                     city.data.get(KeyCitySettled, out int done, -1);
@@ -265,9 +311,7 @@ namespace DiplomacyOverhaul
                 assigned++;
                 if (role == RoleArcher) archerCount++;
             }
-            var scores = new Dictionary<Actor, int>(members.Count);
-            foreach (Actor a in members) scores[a] = Score(a);
-            members.Sort((x, y) => scores[x].CompareTo(scores[y]));
+            SortByScore(members);
             foreach (Actor a in members) Role(a, archers, ref archerCount, ref assigned);
 
             Reclaim(pArsenal, melee, tier);
@@ -275,22 +319,66 @@ namespace DiplomacyOverhaul
             int budget = Mathf.FloorToInt((pArsenal.Gold - pArsenal.reserve) * pArsenal.rate);
             if (budget <= 0) return;
             int fill = FillTier(pArsenal, tier, budget);
-            int spent = 0;
-            bool broke = false;
-            foreach (Actor a in members)
+            if (pArsenal.city == null)
             {
-                a.data.get(KeyRole, out int role, RoleMelee);
+                int needs = 0;
+                foreach (Actor a in members)
+                {
+                    a.data.get(KeyRole, out int role, RoleMelee);
+                    foreach (EquipmentType slot in Slots)
+                        if (Needs(a, slot, Subtype(slot, role, melee), tier)) needs++;
+                }
+                pArsenal.Data.set(KeyFill, fill);
+                pArsenal.Data.set(KeySince, (float)World.world.getCurWorldTime());
+                pArsenal.Data.set(KeyBatch, Mathf.Max(MinBatch, Mathf.CeilToInt(needs / (float)Months)));
+            }
+            Deliver(pArsenal, melee, tier, fill, budget);
+        }
+
+        static void SortByScore(List<Actor> pMembers)
+        {
+            var scores = new Dictionary<Actor, int>(pMembers.Count);
+            foreach (Actor a in pMembers) scores[a] = Score(a);
+            pMembers.Sort((x, y) => scores[x].CompareTo(scores[y]));
+        }
+
+        static string Subtype(EquipmentType pSlot, int pRole, string pMelee) =>
+            pSlot == EquipmentType.Weapon ? (pRole == RoleArcher ? "bow" : pMelee) : SlotName(pSlot);
+
+        // 禁军达到单月件数上限即停，余下预算留待次月；城市军备规模小，一次发完
+        static void Deliver(Arsenal pArsenal, string pMelee, int pTier, int pFill, int pBudget)
+        {
+            int limit = int.MaxValue;
+            float since = float.MaxValue;
+            if (pArsenal.city == null)
+            {
+                pArsenal.Data.get(KeyBatch, out limit, MinBatch);
+                pArsenal.Data.get(KeySince, out since, float.MaxValue);
+            }
+            int spent = 0, issued = 0;
+            bool broke = false;
+            foreach (Actor a in pArsenal.members)
+            {
+                a.data.get(KeyRole, out int role, 0);
+                if (role == 0) continue;
                 foreach (EquipmentType slot in Slots)
                 {
-                    string subtype = slot == EquipmentType.Weapon ? (role == RoleArcher ? "bow" : melee) : SlotName(slot);
-                    if (!Needs(a, slot, subtype, tier)) continue;
-                    int top = a.equipment.getSlot(slot).getItem() == null ? fill : tier;
-                    broke = !Issue(pArsenal, a, slot, subtype, top, tier, budget - spent, ref spent);
+                    if (issued >= limit) break;
+                    string subtype = Subtype(slot, role, pMelee);
+                    if (!Needs(a, slot, subtype, pTier)) continue;
+                    Item item = a.equipment.getSlot(slot).getItem();
+                    // 本年已按补缺档次配发的低档装备留待次年更换，避免逐月重复采购
+                    if (item != null && IsOfficial(item) && (float)item.data.created_time >= since) continue;
+                    int top = item == null ? pFill : pTier;
+                    broke = !Issue(pArsenal, a, slot, subtype, top, pTier, pBudget - spent, ref spent, ref issued);
                     if (broke) break;
                 }
-                if (broke) break;
+                if (broke || issued >= limit) break;
             }
             pArsenal.Spend(spent);
+            if (pArsenal.city != null) return;
+            if (!broke && issued >= limit && pBudget > spent) pArsenal.Data.set(KeyLeft, pBudget - spent);
+            else pArsenal.Data.removeInt(KeyLeft);
         }
 
         static bool Reaches(List<Actor> pMembers, string pMelee, int pTier, float pNeed)
@@ -365,7 +453,7 @@ namespace DiplomacyOverhaul
                 {
                     if (index[s].Count == 0) continue;
                     EquipmentType type = Slots[s];
-                    string subtype = type == EquipmentType.Weapon ? (role == RoleArcher ? "bow" : pMelee) : SlotName(type);
+                    string subtype = Subtype(type, role, pMelee);
                     if (!Needs(a, type, subtype, pTier)) continue;
                     ActorEquipmentSlot slot = a.equipment.getSlot(type);
                     int current = slot.getItem()?.getAsset().equipment_value ?? 0;
@@ -495,13 +583,13 @@ namespace DiplomacyOverhaul
             pActor.data.get(KeyRole, out int role, RoleMelee);
             foreach (EquipmentType slot in Slots)
             {
-                string subtype = slot == EquipmentType.Weapon ? (role == RoleArcher ? "bow" : pMelee) : SlotName(slot);
+                string subtype = Subtype(slot, role, pMelee);
                 if (Needs(pActor, slot, subtype, pTier)) return true;
             }
             return false;
         }
 
-        static bool Issue(Arsenal pArsenal, Actor pActor, EquipmentType pSlot, string pSubtype, int pTop, int pStandard, int pBudget, ref int pSpent)
+        static bool Issue(Arsenal pArsenal, Actor pActor, EquipmentType pSlot, string pSubtype, int pTop, int pStandard, int pBudget, ref int pSpent, ref int pIssued)
         {
             ActorEquipmentSlot slot = pActor.equipment.getSlot(pSlot);
             int current = slot.getItem()?.getAsset().equipment_value ?? 0;
@@ -516,6 +604,7 @@ namespace DiplomacyOverhaul
                 if (cost > pBudget) return false;
                 Buy(pArsenal, tier.resource, tier.amount, pArsenal.DomesticPrice(tier));
                 pSpent += cost;
+                pIssued++;
                 Item item = World.world.items.generateItem(asset, pActor.kingdom, pArsenal.city?.name ?? pArsenal.kingdom.name, pArsenal.Tries, pActor);
                 item.data.addFlag(pArsenal.Flag);
                 Retire(pArsenal, pActor, slot);
@@ -553,7 +642,7 @@ namespace DiplomacyOverhaul
 
         static void Buy(Arsenal pArsenal, string pResource, int pAmount, int pPrice)
         {
-            while (pAmount > 0)
+            while (pAmount > 0 && pArsenal.StockOf(pResource) > 0)
             {
                 City seller = null;
                 int best = 0;
@@ -567,6 +656,7 @@ namespace DiplomacyOverhaul
                 if (seller == null) return;
                 int n = Mathf.Min(best, pAmount);
                 seller.takeResource(pResource, n);
+                pArsenal.Used(pResource, n);
                 if (pPrice > 0) seller.addResourcesToRandomStockpile("gold", n * pPrice);
                 pAmount -= n;
             }

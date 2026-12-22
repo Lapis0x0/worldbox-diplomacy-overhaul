@@ -26,6 +26,26 @@ namespace DiplomacyOverhaul.Perf
                 }
                 return;
             }
+            if (a.Length > 1 && a[1] == "refit")
+            {
+                Kingdom target = Dev.FindKingdom(a[2]);
+                List<Actor> members = Armory.Members(target);
+                foreach (Actor m in members)
+                    foreach (EquipmentType t in Slots) m.equipment.getSlot(t).takeAwayItem();
+                int before = Treasury.Get(target);
+                var times = new List<string>();
+                for (int month = 0; month < 13; month++)
+                {
+                    var w = System.Diagnostics.Stopwatch.StartNew();
+                    if (month == 0) Armory.UpdateKingdom(target);
+                    else Armory.Continue(target);
+                    times.Add($"{w.Elapsed.TotalMilliseconds:F1}");
+                    if (Armory.Pending(target) <= 0) break;
+                }
+                int empty = members.Sum(m => Slots.Count(t => m.equipment.getSlot(t).getItem() == null));
+                Dev.Log($"@refit {target.data.name} members={members.Count} empty={empty} spent={before - Treasury.Get(target)} ms={string.Join(" ", times)}");
+                return;
+            }
             bool run = a.Length > 1 && a[1] == "run";
             int count = a.Length > 1 && !run ? int.Parse(a[1]) : 5;
             var kingdoms = World.world.kingdoms.Where(k => k.isAlive() && k.isCiv()).OrderByDescending(k => k.countCities()).Take(count).ToList();
