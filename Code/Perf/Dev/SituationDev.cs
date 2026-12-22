@@ -99,7 +99,7 @@ namespace DiplomacyOverhaul.Perf
                 case "sides":
                 {
                     Kingdom k = Dev.FindKingdom(a[2]);
-                    for (int i = 0; a.Length > 3 && i < int.Parse(a[3]); i++) CivilWars.UpdateAll();
+                    for (int i = 0; a.Length > 3 && i < int.Parse(a[3]); i++) Clock.Each(CivilWars.YearEnd);
                     War war = CivilWars.Of(k, out Kingdom rebel);
                     if (war == null)
                     {

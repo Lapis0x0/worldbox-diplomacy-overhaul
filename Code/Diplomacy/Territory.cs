@@ -58,18 +58,15 @@ namespace DiplomacyOverhaul
             return count;
         }
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom lord)
         {
-            foreach (Kingdom lord in Clock.Settling())
+            if (Vassals.IsVassal(lord)) return;
+            var members = new List<Kingdom> { lord };
+            foreach (Kingdom v in Vassals.GetVassals(lord))
             {
-                if (!lord.isAlive() || !lord.isCiv() || Vassals.IsVassal(lord)) continue;
-                var members = new List<Kingdom> { lord };
-                foreach (Kingdom v in Vassals.GetVassals(lord))
-                {
-                    if (v.isAlive() && Integration.IsProvince(v)) members.Add(v);
-                }
-                if (members.Count > 1) Consolidate(members);
+                if (v.isAlive() && Integration.IsProvince(v)) members.Add(v);
             }
+            if (members.Count > 1) Consolidate(members);
         }
 
         static void Consolidate(List<Kingdom> pMembers)

@@ -160,11 +160,9 @@ namespace DiplomacyOverhaul
         static bool Available(Arsenal pArsenal, Tier pTier) =>
             pTier.import > 0 || pArsenal.StockOf(pTier.resource) >= pArsenal.members.Count * Slots.Length * pTier.amount;
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom pKingdom)
         {
-            if (!Military.On || !Tune.Armory.On) return;
-            foreach (Kingdom k in Clock.Settling())
-                if (k.isAlive() && k.isCiv()) UpdateKingdom(k);
+            if (Military.On && Tune.Armory.On) UpdateKingdom(pKingdom);
         }
 
         internal static void UpdateKingdom(Kingdom pKingdom)

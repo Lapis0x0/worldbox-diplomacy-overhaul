@@ -72,27 +72,23 @@ namespace DiplomacyOverhaul
             return v;
         }
 
-        public static void CloseYear()
+        public static void CloseYear(Kingdom k)
         {
-            foreach (Kingdom k in Clock.Settling())
+            for (int i = 0; i < Count; i++)
             {
-                if (k?.data == null || !k.isAlive()) continue;
-                for (int i = 0; i < Count; i++)
-                {
-                    k.data.get(KeyThis + i, out int v, 0);
-                    if (v != 0) k.data.set(KeyLast + i, v);
-                    else k.data.removeInt(KeyLast + i);
-                    k.data.removeInt(KeyThis + i);
-                }
-                k.data.set(KeyClosed, true);
-                foreach (City c in k.getCities())
-                {
-                    if (c?.data == null) continue;
-                    c.data.get(KeyCityThis, out int v, 0);
-                    if (v != 0) c.data.set(KeyCityLast, v);
-                    else c.data.removeInt(KeyCityLast);
-                    c.data.removeInt(KeyCityThis);
-                }
+                k.data.get(KeyThis + i, out int v, 0);
+                if (v != 0) k.data.set(KeyLast + i, v);
+                else k.data.removeInt(KeyLast + i);
+                k.data.removeInt(KeyThis + i);
+            }
+            k.data.set(KeyClosed, true);
+            foreach (City c in k.getCities())
+            {
+                if (c?.data == null) continue;
+                c.data.get(KeyCityThis, out int v, 0);
+                if (v != 0) c.data.set(KeyCityLast, v);
+                else c.data.removeInt(KeyCityLast);
+                c.data.removeInt(KeyCityThis);
             }
         }
 

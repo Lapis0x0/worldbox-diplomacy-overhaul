@@ -309,14 +309,10 @@ namespace DiplomacyOverhaul
             }
         }
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
-            foreach (Kingdom k in Clock.Settling())
-            {
-                if (!k.isAlive() || !k.isCiv()) continue;
-                if (Settings.GovernmentAutoEnabled) Update(k);
-                else EnsureForm(k);
-            }
+            if (Settings.GovernmentAutoEnabled) Update(k);
+            else EnsureForm(k);
         }
     }
 }

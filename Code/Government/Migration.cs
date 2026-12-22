@@ -49,12 +49,6 @@ namespace DiplomacyOverhaul
             return LeanVacancy * ((pClan.ruling && pKingdom.hasCapital() ? Vacancy(pKingdom.capital) : 0f) - worst);
         }
 
-        public static void UpdateAll()
-        {
-            foreach (Kingdom k in Clock.Settling())
-                if (k.isAlive() && k.isCiv()) Update(k);
-        }
-
         // 返回迁移人数
         internal static int Update(Kingdom pKingdom)
         {

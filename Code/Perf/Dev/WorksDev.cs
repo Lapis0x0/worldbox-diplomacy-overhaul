@@ -13,7 +13,7 @@ namespace DiplomacyOverhaul.Perf
             if (mode == "run")
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                Works.UpdateAll();
+                Clock.Each(Works.YearEnd);
                 Dev.Log($"  ran {sw.Elapsed.TotalMilliseconds:F2}ms");
                 sw.Restart();
                 foreach (Kingdom x in World.world.kingdoms) if (x.isAlive() && x.isCiv()) Treasury.Reserve(x);

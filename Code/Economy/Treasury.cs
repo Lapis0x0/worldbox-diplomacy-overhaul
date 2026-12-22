@@ -216,15 +216,11 @@ namespace DiplomacyOverhaul
             }
         }
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
             if (!Military.On) return;
-            foreach (Kingdom k in Clock.Settling())
-            {
-                if (!k.isAlive() || !k.isCiv()) continue;
-                foreach (City city in new List<City>(k.getCities())) Pay(city);
-                Guard.Pay(k);
-            }
+            foreach (City city in new List<City>(k.getCities())) Pay(city);
+            Guard.Pay(k);
         }
 
         static void Pay(City pCity)
@@ -281,18 +277,14 @@ namespace DiplomacyOverhaul
         }
 
         // 原版城主仅在随机决策且身处本城时才上缴，导致财政波动剧烈；每年发饷前强制归集一次
-        public static void CollectAll()
+        public static void CollectTribute(Kingdom k)
         {
-            foreach (Kingdom k in Clock.Settling())
+            Actor king = k.hasKing() ? k.king : null;
+            foreach (City city in new List<City>(k.getCities()))
             {
-                if (!k.isAlive() || !k.isCiv()) continue;
-                Actor king = k.hasKing() ? k.king : null;
-                foreach (City city in new List<City>(k.getCities()))
-                {
-                    Actor leader = city.leader;
-                    if (leader == null || !leader.isAlive() || leader.isKing() || leader.loot <= 0) continue;
-                    PayTribute(leader, king, k.getTaxRateTribute());
-                }
+                Actor leader = city.leader;
+                if (leader == null || !leader.isAlive() || leader.isKing() || leader.loot <= 0) continue;
+                PayTribute(leader, king, k.getTaxRateTribute());
             }
         }
     }

@@ -115,7 +115,7 @@
 
 ## 年结、推进与拨款
 
-在 `Clock.Yearly` 中，改革年结（`Reforms.UpdateAll`）排在 `Treasury`（军饷发放）之后、`Ledger.CloseYear`（封账）之前，确保改革拨款计入当年账簿。每个国家年结顺序：
+在 `Clock.YearSteps` 中，改革年结（`Reforms.YearEnd`）排在 `Treasury`（军饷发放）之后、`Ledger.CloseYear`（封账）之前，确保改革拨款计入当年账簿。每个国家年结顺序：
 
 1. 清除本国立场缓存 `_clanStance`（支系立场写入与玩家拖动改变集团归属时也会清除）；不适用改革时中止议程并跳过第 2、3 步
 2. `Wane`（已推行改革的流失与恢复）
@@ -308,7 +308,7 @@
 | 接入点 | 文件与位置 | 用途 |
 |---|---|---|
 | 初始化 | `Core.Start`（`Core.cs`） | 调用 `Reforms.Init()` 注册定义、忠诚/好感资产与密谋 |
-| 年结 | `Clock.Yearly`（`Clock.cs`） | 在 `Treasury` 之后、`Ledger.CloseYear` 之前调用 `Reforms.UpdateAll` |
+| 年结 | `Clock.YearSteps`（`Clock.cs`） | 在 `Treasury` 之后、`Ledger.CloseYear` 之前调用 `Reforms.YearEnd` |
 | 忠诚与好感资产 | `Reforms.Effects.cs` | 注册 `vd_reform`、`vd_reform_resist` 忠诚项与 `opinion_vd_reform` 好感项；包装原版 `clan` 忠诚项实现「贵族共治」异家族惩罚减半 |
 | 税收与国库 | `Treasury.PayTribute`（`Treasury.cs`） | 接入城市收入 `CityIncomeFactor`、上缴偏移 `TributeShift`、损耗 `LossFactor`、国库税收加成 `TreasuryFactor`（加成计入 `Ledger.RecordTax` 保持账簿平衡） |
 | 账簿 | `Ledger.Flow.Reform`、`TreasuryWindow.cs` | 记录与展示年度「改革经费」支出 |

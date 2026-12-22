@@ -571,43 +571,39 @@ namespace DiplomacyOverhaul
             return passed;
         }
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
-            int year = Date.getCurrentYear();
-            bool enabled = Settings.ParliamentEnabled;
-            foreach (Kingdom k in Clock.Settling())
+            if (!k.hasCities()) return;
+            if (!Settings.ParliamentEnabled)
             {
-                if (!k.isAlive() || !k.isCiv() || !k.hasCities()) continue;
-                if (!enabled)
-                {
-                    Policies.RestoreTribute(k);
-                    continue;
-                }
-                Policies.ConvertTribute(k);
-                List<ParliamentClan> clans = Clans(k);
-                RecordVoices(k, clans);
-                if (Blocs.Any(k)) Blocs.Clean(k, clans);
-                if (Dissolved(k))
-                {
-                    if (year < DissolvedYear(k) + DissolveYears)
-                    {
-                        Strife.YearlyRevolt(k, clans);
-                        continue;
-                    }
-                    Reconvene(k, year);
-                    continue;
-                }
-                int next = NextSession(k);
-                if (next < 0 || next > year + MaxInterval)
-                {
-                    k.data.set(KeyNext, year + Randy.randomInt(1, MaxInterval + 1));
-                    if (GetBill(k) == null) SetBill(k, Draft(k, clans));
-                    continue;
-                }
-                if (year < next) continue;
-                Session(k);
-                k.data.set(KeyNext, year + Randy.randomInt(MinInterval, MaxInterval + 1));
+                Policies.RestoreTribute(k);
+                return;
             }
+            Policies.ConvertTribute(k);
+            List<ParliamentClan> clans = Clans(k);
+            RecordVoices(k, clans);
+            if (Blocs.Any(k)) Blocs.Clean(k, clans);
+            int year = Date.getCurrentYear();
+            if (Dissolved(k))
+            {
+                if (year < DissolvedYear(k) + DissolveYears)
+                {
+                    Strife.YearlyRevolt(k, clans);
+                    return;
+                }
+                Reconvene(k, year);
+                return;
+            }
+            int next = NextSession(k);
+            if (next < 0 || next > year + MaxInterval)
+            {
+                k.data.set(KeyNext, year + Randy.randomInt(1, MaxInterval + 1));
+                if (GetBill(k) == null) SetBill(k, Draft(k, clans));
+                return;
+            }
+            if (year < next) return;
+            Session(k);
+            k.data.set(KeyNext, year + Randy.randomInt(MinInterval, MaxInterval + 1));
         }
 
         public static void OnToggle(bool pEnabled)

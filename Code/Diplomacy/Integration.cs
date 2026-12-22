@@ -185,21 +185,17 @@ namespace DiplomacyOverhaul
                 new[] { pVassal.data.name, pLord.data.name }, new[] { pVassal, pLord });
         }
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
-            foreach (Kingdom k in Clock.Settling())
+            Kingdom lord = Vassals.GetOverlord(k);
+            if (lord == null)
             {
-                if (!k.isAlive() || !k.isCiv()) continue;
-                Kingdom lord = Vassals.GetOverlord(k);
-                if (lord == null)
-                {
-                    if (TraitTier(k) >= 0) RemoveTrait(k);
-                    continue;
-                }
-                if (CheckManual(k, lord)) continue;
-                CheckHouse(k, lord);
-                Add(k, lord, Drift(k, lord));
+                if (TraitTier(k) >= 0) RemoveTrait(k);
+                return;
             }
+            if (CheckManual(k, lord)) return;
+            CheckHouse(k, lord);
+            Add(k, lord, Drift(k, lord));
         }
 
         static void CheckHouse(Kingdom pVassal, Kingdom pLord)

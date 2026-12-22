@@ -154,7 +154,7 @@ namespace DiplomacyOverhaul.Perf
             foreach (Kingdom x in kingdoms) x.data.set("vd_parl_next", year);
             Dev.Timings.Clear();
             Dev.Worst.Clear();
-            double yearly = Time(Clock.Yearly);
+            double yearly = Time(() => Clock.Each(Clock.YearEnd));
             double monthly = Time(Clock.Monthly);
             foreach (var kv in Dev.Timings.OrderBy(kv => kv.Key)) Report(kv.Key, kv.Value);
             foreach (var kv in Dev.Worst.OrderBy(kv => kv.Key))

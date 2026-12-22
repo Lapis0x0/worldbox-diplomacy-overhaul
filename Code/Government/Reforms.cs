@@ -278,14 +278,9 @@ namespace DiplomacyOverhaul
 
         // ---- 年结 ----
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
-            if (!On) return;
-            foreach (Kingdom k in Clock.Settling())
-            {
-                if (k == null || !k.isAlive() || !k.isCiv() || k.countCities() == 0) continue;
-                Update(k);
-            }
+            if (On && k.countCities() > 0) Update(k);
         }
 
         internal static void Update(Kingdom pKingdom)

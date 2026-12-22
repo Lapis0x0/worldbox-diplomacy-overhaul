@@ -8,7 +8,7 @@ namespace DiplomacyOverhaul.Perf
             string mode = a.Length > 1 ? a[1] : null;
             if (mode == "close")
             {
-                Ledger.CloseYear();
+                Clock.Each(Ledger.CloseYear);
                 Dev.Log("  closed");
                 return;
             }

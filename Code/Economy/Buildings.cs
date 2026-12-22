@@ -54,15 +54,11 @@ namespace DiplomacyOverhaul
 
         public static float AssimilationFactor(City pCity) => 1f + Weight(pCity, Temple);
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
-            if (!On) return;
-            foreach (Kingdom k in Clock.Settling())
-            {
-                if (!k.isAlive() || !k.isCiv() || !k.hasCapital() || !k.hasKing()) continue;
-                int renown = Mathf.RoundToInt(StatueRenown * Weight(k.capital, Statue));
-                if (renown > 0) k.king.addRenown(renown);
-            }
+            if (!On || !k.hasCapital() || !k.hasKing()) return;
+            int renown = Mathf.RoundToInt(StatueRenown * Weight(k.capital, Statue));
+            if (renown > 0) k.king.addRenown(renown);
         }
 
         public static string WorksKey(string pType)

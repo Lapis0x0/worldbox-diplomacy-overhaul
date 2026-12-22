@@ -51,7 +51,7 @@ namespace DiplomacyOverhaul.Perf
             var kingdoms = World.world.kingdoms.Where(k => k.isAlive() && k.isCiv()).OrderByDescending(k => k.countCities()).Take(count).ToList();
             Print(kingdoms);
             if (!run) return;
-            Armory.UpdateAll();
+            Clock.Each(Armory.YearEnd);
             foreach (Kingdom k in World.world.kingdoms.Where(k => k.isAlive() && k.isCiv()).ToList())
                 foreach (City c in k.getCities().ToList()) Armory.UpdateCity(c);
             Dev.Log("  -- after run --");

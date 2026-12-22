@@ -45,21 +45,12 @@ namespace DiplomacyOverhaul
             (pLord.culture != null && pVassal.culture != pLord.culture)
             || (pLord.religion != null && pVassal.religion != pLord.religion);
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
             if (!Tune.Assimilation.On) return;
-            foreach (Kingdom lord in Clock.Settling())
-            {
-                if (!lord.isAlive() || !lord.isCiv() || Vassals.IsVassal(lord)) continue;
-                if (Policies.Value(lord, Policies.Vassals) != Policies.Assimilation) continue;
-                foreach (Kingdom v in Vassals.GetVassals(lord)) Convert(v, lord.culture, lord.religion, null, VassalYearlyShare);
-            }
-            foreach (Kingdom k in Clock.Settling())
-            {
-                if (!k.isAlive() || !k.isCiv()) continue;
-                if (Policies.Value(k, Policies.Customs) != Policies.Uniformity) continue;
-                Convert(k, k.culture, k.religion, k.language, DomesticYearlyShare);
-            }
+            if (!Vassals.IsVassal(k) && Policies.Value(k, Policies.Vassals) == Policies.Assimilation)
+                foreach (Kingdom v in Vassals.GetVassals(k)) Convert(v, k.culture, k.religion, null, VassalYearlyShare);
+            if (Policies.Value(k, Policies.Customs) == Policies.Uniformity) Convert(k, k.culture, k.religion, k.language, DomesticYearlyShare);
         }
 
         static void Convert(Kingdom pTarget, Culture pCulture, Religion pReligion, Language pLanguage, float pShare)

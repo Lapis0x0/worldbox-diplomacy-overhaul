@@ -303,16 +303,12 @@ namespace DiplomacyOverhaul
             AfterChange(pKingdom);
         }
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
-            foreach (Kingdom k in Clock.Settling())
-            {
-                if (!k.isAlive() || !k.isCiv()) continue;
-                if (Government.IsRepublic(k)) UpdateTerm(k);
-                if (Tune.Coup.On && TryMutiny(k)) continue;
-                Regency.TryOpen(k);
-                if (Tune.Coronation.On) TryCrown(k);
-            }
+            if (Government.IsRepublic(k)) UpdateTerm(k);
+            if (Tune.Coup.On && TryMutiny(k)) return;
+            Regency.TryOpen(k);
+            if (Tune.Coronation.On) TryCrown(k);
         }
 
         static void UpdateTerm(Kingdom pKingdom)

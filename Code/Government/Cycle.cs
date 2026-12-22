@@ -308,21 +308,17 @@ namespace DiplomacyOverhaul
         public static int Shortfall(Kingdom pLord) =>
             Vassals.HasVassals(pLord) ? Mathf.Max(0, EmpireCities - pLord.countCities()) : 0;
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
             if (!Settings.CycleEnabled)
             {
                 // 停用周期时仅摘除显示特质并保留持久化数据，重新启用后可续接进度
-                foreach (Kingdom k in Clock.Settling()) SyncTrait(k, CyclePhase.None);
+                SyncTrait(k, CyclePhase.None);
                 return;
             }
             if (_sessionStart < 0) _sessionStart = World.world.getCurWorldTime();
-            foreach (Kingdom k in Clock.Settling())
-            {
-                if (!k.isAlive()) continue;
-                Update(k, k.data.created_time <= _sessionStart && !_judged.Contains(k.id));
-                _judged.Add(k.id);
-            }
+            Update(k, k.data.created_time <= _sessionStart && !_judged.Contains(k.id));
+            _judged.Add(k.id);
         }
 
         static void Update(Kingdom pKingdom, bool pInitial)

@@ -18,81 +18,60 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 年结算按王国 ID 分摊到 12 个月；非分批触发时 Settling() 返回全部王国
+        // 年结算按王国 ID 分摊到 12 个月
         const string KeySettled = "vd_year_settled";
-        static List<Kingdom> _batch;
 
-        internal static List<Kingdom> Settling() =>
-            _batch != null ? new List<Kingdom>(_batch) : new List<Kingdom>(World.world.kingdoms);
+        // 顺序即依赖：改革经费在军饷后拨付并计入本年账目，封账前须结清军饷，军械优先于营建支出
+        static readonly (Sys sys, string name, Action<Kingdom> settle)[] YearSteps =
+        {
+            (Sys.Government, "Regime", Regime.YearEnd),
+            (Sys.Government, "Government", Government.YearEnd),
+            (Sys.Cycle, "Cycle", Cycle.YearEnd),
+            (Sys.Vassal, "Integration", Integration.YearEnd),
+            (Sys.Vassal, "CivilWars", CivilWars.YearEnd),
+            (Sys.Vassal, "Territory", Territory.YearEnd),
+            (Sys.Vassal, "Assimilation", Assimilation.YearEnd),
+            (Sys.Economy, "Tribute", Treasury.CollectTribute),
+            (Sys.Economy, "Treasury", Treasury.YearEnd),
+            (Sys.Reform, "Reforms", Reforms.YearEnd),
+            (Sys.Economy, "Migration", k => Migration.Update(k)),
+            (Sys.Economy, "Ledger", Ledger.CloseYear),
+            (Sys.Military, "Armory", Armory.YearEnd),
+            (Sys.Economy, "Buildings", Buildings.YearEnd),
+            (Sys.Economy, "Works", Works.YearEnd),
+            (Sys.Parliament, "Parliament", Parliament.YearEnd),
+            (Sys.Situation, "Situations", Situations.YearEnd)
+        };
 
         static int SettleMonth(Kingdom pKingdom) => (int)(pKingdom.id % 12) + 1;
 
         static void SettleDue()
         {
             int year = Date.getCurrentYear(), month = Date.getCurrentMonth();
-            var due = new List<Kingdom>();
-            try
+            Each(k =>
             {
-                foreach (Kingdom k in World.world.kingdoms)
-                {
-                    if (k?.data == null || !k.isAlive()) continue;
-                    k.data.get(KeySettled, out int done, year - 1);
-                    if (done >= year || (month < SettleMonth(k) && done >= year - 1)) continue;
-                    due.Add(k);
-                }
-            }
-            catch (Exception e)
-            {
-                UnityEngine.Debug.LogError("[外交大修] 年结算排期出错：" + e);
-                return;
-            }
-            if (due.Count == 0) return;
-            _batch = due;
-            try { Yearly(); }
-            finally { _batch = null; }
-            foreach (Kingdom k in due)
-                if (k.data != null) k.data.set(KeySettled, year);
+                k.data.get(KeySettled, out int done, year - 1);
+                if (done >= year || (month < SettleMonth(k) && done >= year - 1)) return;
+                YearEnd(k);
+                k.data?.set(KeySettled, year);
+            });
         }
 
-        static Kingdom _settling;
-
-        internal static void Yearly()
+        // 结算途中可能立国或亡国，遍历名单副本并逐国核对存活
+        internal static void Each(Action<Kingdom> pAction)
         {
-            List<Kingdom> all = Settling();
-            List<Kingdom> saved = _batch;
-            try
+            foreach (Kingdom k in new List<Kingdom>(World.world.kingdoms))
+                if (Active(k)) pAction(k);
+        }
+
+        static bool Active(Kingdom k) => k?.data != null && k.isAlive() && k.isCiv();
+
+        internal static void YearEnd(Kingdom pKingdom)
+        {
+            foreach (var (sys, name, settle) in YearSteps)
             {
-                foreach (Kingdom k in all)
-                {
-                    if (k?.data == null || !k.isAlive()) continue;
-                    _batch = new List<Kingdom> { k };
-                    _settling = k;
-                    Run(Sys.Government, "Regime", Regime.UpdateAll);
-                    Run(Sys.Government, "Government", Government.UpdateAll);
-                    Run(Sys.Cycle, "Cycle", Cycle.UpdateAll);
-                    Run(Sys.Vassal, "Integration", Integration.UpdateAll);
-                    Run(Sys.Vassal, "CivilWars", CivilWars.UpdateAll);
-                    Run(Sys.Vassal, "Territory", Territory.UpdateAll);
-                    Run(Sys.Vassal, "Assimilation", Assimilation.UpdateAll);
-                    Run(Sys.Economy, "Tribute", Treasury.CollectAll);
-                    Run(Sys.Economy, "Treasury", Treasury.UpdateAll);
-                    // 发完军饷后拨付改革经费，计入本年账目
-                    Run(Sys.Reform, "Reforms", Reforms.UpdateAll);
-                    Run(Sys.Economy, "Migration", Migration.UpdateAll);
-                    // 军饷结算后封账，使本年账目包含军饷支出
-                    Run(Sys.Economy, "Ledger", Ledger.CloseYear);
-                    Run(Sys.Military, "Armory", Armory.UpdateAll);
-                    Run(Sys.Economy, "Buildings", Buildings.UpdateAll);
-                    // 军械优先支出，营建使用剩余预算
-                    Run(Sys.Economy, "Works", Works.UpdateAll);
-                    Run(Sys.Parliament, "Parliament", Parliament.UpdateAll);
-                    Run(Sys.Situation, "Situations", Situations.UpdateAll);
-                }
-            }
-            finally
-            {
-                _batch = saved;
-                _settling = null;
+                if (!Active(pKingdom)) return;
+                Run(sys, name, () => settle(pKingdom), pKingdom);
             }
         }
 
@@ -106,13 +85,13 @@ namespace DiplomacyOverhaul
             Run(Sys.Situation, "Situations", Situations.MonthlyAll);
         }
 
-        static void Run(Sys pSys, string pName, Action pUpdate)
+        static void Run(Sys pSys, string pName, Action pUpdate, Kingdom pKingdom = null)
         {
             if (!Safety.On(pSys)) return;
             long start = Perf.Dev.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             try { pUpdate(); }
             catch (Exception e) { Safety.Fail(pSys, $"定期更新 {pName}", e); }
-            if (Perf.Dev.Enabled) Perf.Dev.Timed("clock." + pName, start, _settling);
+            if (Perf.Dev.Enabled) Perf.Dev.Timed("clock." + pName, start, pKingdom);
         }
 
         [SafeBy("Run 逐个系统兜住")]

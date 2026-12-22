@@ -77,28 +77,24 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom v)
         {
-            foreach (Kingdom v in Clock.Settling())
+            Kingdom lord = Vassals.GetOverlord(v);
+            if (lord == null) return;
+            War war = Of(lord, out Kingdom rebel);
+            if (war == null) return;
+            Side now = SideOf(v, war);
+            Side next = Choose(Weigh(war, v, lord, rebel, Tide(war)), now == Side.Loyal);
+            if (next == now) return;
+            if (next == Side.Rebel)
             {
-                if (!v.isAlive() || !v.isCiv()) continue;
-                Kingdom lord = Vassals.GetOverlord(v);
-                if (lord == null) continue;
-                War war = Of(lord, out Kingdom rebel);
-                if (war == null) continue;
-                Side now = SideOf(v, war);
-                Side next = Choose(Weigh(war, v, lord, rebel, Tide(war)), now == Side.Loyal);
-                if (next == now) continue;
-                if (next == Side.Rebel)
-                {
-                    if (Independence.JoinRebellion(v, lord, war) != null) Report(WorldLogs.CivilRebel, null, new List<Kingdom> { v }, lord, rebel);
-                    continue;
-                }
-                Store(v, war, next);
-                if (next != Side.Loyal || war.hasKingdom(v)) continue;
-                war.joinAttackers(v);
-                Report(WorldLogs.CivilLoyal, null, new List<Kingdom> { v }, lord);
+                if (Independence.JoinRebellion(v, lord, war) != null) Report(WorldLogs.CivilRebel, null, new List<Kingdom> { v }, lord, rebel);
+                return;
             }
+            Store(v, war, next);
+            if (next != Side.Loyal || war.hasKingdom(v)) return;
+            war.joinAttackers(v);
+            Report(WorldLogs.CivilLoyal, null, new List<Kingdom> { v }, lord);
         }
 
         internal static War Of(Kingdom pLord, out Kingdom pRebel)

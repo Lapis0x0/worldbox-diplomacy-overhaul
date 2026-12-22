@@ -421,13 +421,9 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
-            if (All.Count == 0) return;
-            foreach (Kingdom k in Clock.Settling())
-            {
-                if (k.isAlive() && k.isCiv()) Tick(k);
-            }
+            if (All.Count > 0) Tick(k);
         }
 
         // 按月局势所有国家同月统一推进（不按结算月分批），已禁用局势当月清理

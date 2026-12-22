@@ -49,14 +49,9 @@ namespace DiplomacyOverhaul
             public int cost;
         }
 
-        public static void UpdateAll()
+        public static void YearEnd(Kingdom k)
         {
-            if (!Buildings.On || !Tune.Works.On) return;
-            foreach (Kingdom k in Clock.Settling())
-            {
-                if (!k.isAlive() || !k.isCiv()) continue;
-                Update(k);
-            }
+            if (Buildings.On && Tune.Works.On) Update(k);
         }
 
         static void Update(Kingdom pKingdom)
