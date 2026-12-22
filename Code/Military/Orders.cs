@@ -186,7 +186,7 @@ namespace DiplomacyOverhaul
         }
 
         // 原版队长会随机穿插闲逛/社交导致长途行军停滞，未到达驻地前强制维持移动任务
-        public static void PushToStation(Army pArmy, Dictionary<Kingdom, List<Kingdom>> pFoes = null)
+        public static void PushToStation(Army pArmy)
         {
             Actor captain = pArmy?.getCaptain();
             if (captain == null || captain.isRekt() || captain.is_inside_boat || captain.isFighting()) return;
@@ -199,7 +199,7 @@ namespace DiplomacyOverhaul
             }
             if (garrison != null)
             {
-                if (Siege.NearestIntruder(captain.current_tile, garrison, KingdomOf(pArmy), pFoes) != null)
+                if (Siege.NearestIntruder(captain.current_tile, garrison, KingdomOf(pArmy)) != null)
                 {
                     captain.setTask("warrior_army_leader_move_random", true, false, true);
                     return;
@@ -410,9 +410,9 @@ namespace DiplomacyOverhaul
             }
         }
 
-        public static void KeepStation(Army pArmy, Dictionary<Kingdom, List<Kingdom>> pFoes = null)
+        public static void KeepStation(Army pArmy)
         {
-            PushToStation(pArmy, pFoes);
+            PushToStation(pArmy);
             SetAttack(pArmy, null, null);
         }
     }

@@ -317,7 +317,6 @@ namespace DiplomacyOverhaul
 
         internal static void Tick()
         {
-            var foes = new Dictionary<Kingdom, List<Kingdom>>();
             foreach (Army army in new List<Army>(World.world.armies))
             {
                 if (!Is(army) || army.isRekt()) continue;
@@ -329,7 +328,7 @@ namespace DiplomacyOverhaul
                     continue;
                 }
                 if (army.countUnits() == 0) continue;
-                if (Orders.HasStation(army)) Orders.KeepStation(army, foes);
+                if (Orders.HasStation(army)) Orders.KeepStation(army);
                 else
                 {
                     City target = Target(army);
