@@ -302,8 +302,11 @@ namespace DiplomacyOverhaul
         static bool Prefix(Actor pActor, Plot pPlot)
         {
             if (!Safety.On(Sys.Vassal)) return true;
+            City city = pActor.city;
+            Kingdom owner = city?.kingdom;
             try { return !Feudal.TryRebellion(pActor, pPlot); }
-            catch (Exception e) { Safety.Fail(Sys.Vassal, "封臣叛乱", e); return true; }
+            // 城市已易主说明建国完成，不得回退原版再次建国
+            catch (Exception e) { Safety.Fail(Sys.Vassal, "封臣叛乱", e); return city?.kingdom == owner; }
         }
     }
 }

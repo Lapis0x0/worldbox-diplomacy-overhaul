@@ -21,7 +21,6 @@ namespace DiplomacyOverhaul
         const string KeyCities = "vd_cities_", KeyCapital = "vd_capital_";
         const string KeyLastCheck = "vd_last_check";
         const string KeyTreaty = "vd_treaty";
-        const string KeyTreatyAttackers = "vd_treaty_att";
         const string KeyTreatyCeded = "vd_treaty_ceded";
         const string KeyTreatyPaid = "vd_treaty_paid";
         const string KeyShame = "vd_shame_", KeyShameTime = "vd_shame_t_";
@@ -267,11 +266,7 @@ namespace DiplomacyOverhaul
             bool attackersWin = pWar.isAttacker(winner);
             Kingdom attacker = attackersWin ? winner : loser, defender = attackersWin ? loser : winner;
             Vector2 where = loser.hasCapital() ? loser.capital.last_city_center : Vector2.zero;
-            if (whole)
-            {
-                pWar.data.set(KeyTreaty, (int)pTreaty);
-                pWar.data.set(KeyTreatyAttackers, attackersWin ? 1 : 0);
-            }
+            if (whole) pWar.data.set(KeyTreaty, (int)pTreaty);
             else
             {
                 pWar.leaveWar(IsMain(pWar, winner) ? loser : winner);

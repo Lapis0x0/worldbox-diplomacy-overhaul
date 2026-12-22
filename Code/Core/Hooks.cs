@@ -54,7 +54,7 @@ namespace DiplomacyOverhaul
             __state = (__instance.kingdom, pCaptured && __instance.isCapitalCity());
             if (!pCaptured || !Safety.On(Sys.Vassal)) return true;
             try { return !Feudal.TryConquest(__instance, ref pNewSetKingdom); }
-            catch (Exception e) { Safety.Fail(Sys.Vassal, "城市换国家·分封", e); return true; }
+            catch (Exception e) { Safety.Fail(Sys.Vassal, "城市换国家·分封", e); return __instance.kingdom == __state.from; }
         }
 
         static void Postfix(City __instance, bool pCaptured, (Kingdom from, bool capital) __state)
