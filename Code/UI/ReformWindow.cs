@@ -372,17 +372,5 @@ namespace DiplomacyOverhaul
             int v = Mathf.RoundToInt(pValue);
             return v > 0 ? "+" + v : "−" + Mathf.Abs(v);
         }
-
-        static string EffectLine(int pDom, int pSide, int pLv)
-        {
-            var sb = new StringBuilder();
-            foreach ((string label, string value) in EffectRows(pDom, pSide, pLv))
-            {
-                if (sb.Length > 0) sb.Append(LM.Get("vd_rf_comma"));
-                sb.Append(LM.Get(label));
-                if (value.Length > 0) sb.Append(' ').Append(value);
-            }
-            return sb.ToString();
-        }
     }
 }

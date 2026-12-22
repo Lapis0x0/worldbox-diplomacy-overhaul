@@ -83,9 +83,7 @@ namespace DiplomacyOverhaul
             float right = LeftX + LeftW;
             if (verdict.Length > 0) Text(_body, verdict, right - 160f, PanelY + 4f, 160f, 14f, 8, vc, TextAnchor.MiddleRight);
             float effectW = Buttons(st, right, PanelY + 22f) - LeftX - 6f;
-            string effect = EffectLine(_dom, _side, _lv);
-            int size = Measure(effect, 7) <= effectW ? 7 : 6;
-            Text(_body, Fit(effect, size, effectW), LeftX, PanelY + 30f, effectW, 12f, size, Ink, TextAnchor.MiddleLeft);
+            Effects(level, LeftX, PanelY + 30f, effectW);
 
             // 人口方格
             RectTransform gridBox = Rect(_body, LeftX, GridY, LeftW, GridH, GridBack);
@@ -102,6 +100,60 @@ namespace DiplomacyOverhaul
 
             // 疆域地图
             Map(PadX + RowW - MapW - 8f, PanelY + 6f, MapW, PanelH - 12f);
+        }
+
+        // ---- 效果行 ----
+
+        static readonly Color Gain = Hex("#8fe07a"), Loss = Hex("#ff8f7a");
+
+        static readonly Dictionary<string, string> EffectIcons = new Dictionary<string, string>
+        {
+            { "vd_rf_e_city_income", "iconMoney" }, { "vd_rf_e_treasury_income", "iconMoney" }, { "vd_rf_e_tax_waste", "iconTax" }, { "vd_rf_e_tribute", "iconTax" },
+            { "vd_rf_e_works_cost", "iconBuildings" }, { "vd_rf_e_arms_cost", "iconArmor" }, { "vd_rf_e_guard_damage", "iconDamage" }, { "vd_rf_e_local_damage", "iconDamage" },
+            { "vd_rf_e_guard_quota", "iconArmy" }, { "vd_rf_e_local_quota", "iconArmy" }, { "vd_rf_e_governance", "iconVillages" },
+            { "vd_rf_e_overreach", "iconStewardship" }, { "vd_rf_e_efficiency", "iconStewardship" }, { "vd_rf_e_vassal_favor", "iconDiplomacy" },
+            { "vd_rf_e_integration", "vd_integ_unity" }, { "vd_rf_e_independence", "vd_power_incite_independence" }, { "vd_rf_e_ruler_mandate", "vd_power_mandate" },
+            { "vd_rf_e_no_assimilation", "iconCulture" }, { "vd_rf_e_reform_speed", "vd_gov_wreath" }
+        };
+
+        // 数值为负即为利的效果；其余效果为正即为利
+        static readonly HashSet<string> LowerIsBetter = new HashSet<string> { "vd_rf_e_tax_waste", "vd_rf_e_works_cost", "vd_rf_e_arms_cost", "vd_rf_e_dissent" };
+
+        static bool IsGain(ReformEffect pEffect) =>
+            pEffect.value == 0f ? pEffect.key != "vd_rf_e_no_assimilation" : pEffect.value > 0f != LowerIsBetter.Contains(pEffect.key);
+
+        // 只列该级独有的效果，各级通用的行政效率梯度见卡片悬停；放不下时缩小字号与间距
+        static void Effects(ReformLevel pLevel, float pX, float pY, float pW)
+        {
+            const float iconW = 10f;
+            var items = new List<(string icon, string label, string value, Color color)>();
+            foreach (ReformEffect e in pLevel.effects)
+            {
+                string label = LocalizedTextManager.stringExists(e.key + "_short") ? e.key + "_short" : e.key;
+                float v = e.value + (e.key == "vd_rf_e_efficiency" ? Reforms.GradientOf(pLevel.dom, pLevel.side, pLevel.lv) : 0f);
+                items.Add((EffectIcons.TryGetValue(e.key, out string icon) ? icon : "iconLoyalty", LM.Get(label), v == 0f ? "" : Signed(v) + e.unit, IsGain(e) ? Gain : Loss));
+            }
+            int size = 6;
+            float gap = 7f, total = -gap;
+            foreach (var i in items) total += iconW + 2f + Measure(i.label, size) + (i.value.Length > 0 ? 2.5f + Measure(i.value, 7) : 0f) + gap;
+            if (total > pW) { size = 5; gap = 4f; }
+            float x = pX;
+            foreach (var i in items)
+            {
+                Icon(_body, "ui/Icons/" + i.icon, x, pY + 1f, iconW);
+                x += iconW + 2f;
+                float w = Measure(i.label, size);
+                Text(_body, i.label, x, pY, w, 12f, size, i.value.Length > 0 ? Muted : i.color, TextAnchor.MiddleLeft);
+                x += w;
+                if (i.value.Length > 0)
+                {
+                    x += 2.5f;
+                    w = Measure(i.value, 7);
+                    Text(_body, i.value, x, pY, w, 12f, 7, i.color, TextAnchor.MiddleLeft);
+                    x += w;
+                }
+                x += gap;
+            }
         }
 
         // ---- 结论与按钮 ----
