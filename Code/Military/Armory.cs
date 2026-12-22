@@ -379,7 +379,8 @@ namespace DiplomacyOverhaul
             pArsenal.Spend(spent);
             if (pArsenal.city != null) return;
             // 仅受件数上限或国库现款限制时结转；余款买不起下一件或全军无可配发则清除
-            if (issued >= limit || (broke && cash < pBudget)) pArsenal.Data.set(KeyLeft, pBudget - spent);
+            int left = pBudget - spent;
+            if (left >= Cost(pArsenal, Tiers[0]) && (issued >= limit || (broke && cash < pBudget))) pArsenal.Data.set(KeyLeft, left);
             else pArsenal.Data.removeInt(KeyLeft);
         }
 

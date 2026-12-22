@@ -88,7 +88,7 @@ namespace DiplomacyOverhaul
                 WorldTile from = station.getTile();
                 foreach (City n in station.neighbours_cities)
                 {
-                    if (n.isRekt() || n.kingdom == null || !n.kingdom.isAlive() || !n.kingdom.isEnemy(pKingdom) || from == null) continue;
+                    if (n.isRekt() || n.kingdom == null || !n.kingdom.isAlive() || !n.kingdom.isEnemy(pKingdom) || from == null || !n.reachableFrom(station)) continue;
                     if (strength < GuardAI.Defenders(n) * GuardAI.StrikeRatio) continue;
                     float score = GuardAI.Score(n, from);
                     if (score <= best) continue;

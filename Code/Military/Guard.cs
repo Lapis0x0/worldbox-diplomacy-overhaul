@@ -260,7 +260,7 @@ namespace DiplomacyOverhaul
             pInto.units.Add(pActor);
         }
 
-        static void Remove(Actor pActor)
+        internal static void Remove(Actor pActor)
         {
             pActor.army?.units.Remove(pActor);
             pActor.removeFromArmy();
@@ -366,7 +366,8 @@ namespace DiplomacyOverhaul
             foreach (Army army in new List<Army>(World.world.armies))
             {
                 if (!Is(army)) continue;
-                foreach (Actor a in new List<Actor>(army.units)) Leave(a);
+                // 原版 disband 按军队名单逐人退役，此前不得先行离队
+                foreach (Actor a in army.units) a.cancelAllBeh();
                 army.disband();
             }
             foreach (Kingdom k in World.world.kingdoms)
@@ -547,14 +548,14 @@ namespace DiplomacyOverhaul
                 if (!Military.On) return true;
                 if (!Guard.IsMember(pActor))
                 {
-                    if (Guard.Is(pActor.army)) pActor.removeFromArmy();
+                    if (Guard.Is(pActor.army)) Guard.Remove(pActor);
                     return true;
                 }
                 if (!pActor.isKingdomCiv()) return true;
                 __result = ai.behaviours.BehResult.Continue;
                 Army army = pActor.army;
                 if (Guard.Is(army) && Orders.KingdomOf(army) == pActor.kingdom) return false;
-                if (army != null) pActor.removeFromArmy();
+                if (army != null) Guard.Remove(pActor);
                 Guard.Enlist(pActor);
                 return false;
             }
