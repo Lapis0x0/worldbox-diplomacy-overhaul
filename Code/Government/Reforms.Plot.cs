@@ -172,12 +172,19 @@ namespace DiplomacyOverhaul
 
         public static bool TierOpen(Kingdom pKingdom, Policy pPolicy, int pSide)
         {
+            int d = TierDomain(pPolicy, pSide);
+            return d >= 0 && Has(pKingdom, d, pSide, 3);
+        }
+
+        // 解锁该政策该端新增档的领域，无则为 −1
+        public static int TierDomain(Policy pPolicy, int pSide)
+        {
             for (int d = 0; d < DomainCount; d++)
             {
                 ReformBranch br = Branches[d, pSide];
-                if (br != null && br.policy == pPolicy.id) return Has(pKingdom, d, pSide, 3);
+                if (br != null && br.policy == pPolicy.id) return d;
             }
-            return false;
+            return -1;
         }
     }
 }

@@ -32,14 +32,14 @@ namespace DiplomacyOverhaul
 
             var shown = Policies.All.FindAll(p => p.tab == _tab && p.shown(_kingdom));
             float contentH = 0f;
-            foreach (Policy p in shown) contentH += (p.id == _open ? 42f : 22f) + 3f;
+            foreach (Policy p in shown) contentH += RowHeight(p) + 3f;
             RectTransform content = Scroll("scroll_policies", RightX, PolicyY, RightW, PolicyH, contentH);
             float y = 0f;
             foreach (Policy p in shown)
             {
                 Policy policy = p;
                 bool open = p.id == _open;
-                float h = open ? 42f : 22f;
+                float h = RowHeight(p);
                 RectTransform slot = Sliced(content, "ui/special/windowInnerSlicedRound", 0f, y, RightW - 8f, h);
                 RectTransform head = p.active
                     ? Button(slot, 0f, 0f, RightW - 8f, 22f, null, () =>
@@ -71,12 +71,19 @@ namespace DiplomacyOverhaul
                 {
                     int lockOption = bill != null && bill.player && bill.policy == p ? bill.option : current;
                     List<int> options = p.Choices(_kingdom);
-                    float ow = (RightW - 8f - 23f - 6f - 4f * (options.Count - 1)) / options.Count;
+                    (int perRow, float indent) = OptionGrid(p, options);
+                    float ow = OptionWidth(perRow, indent);
                     for (int i = 0; i < options.Count; i++)
                     {
                         int o = options[i], option = o;
                         bool isCurrent = o == current;
-                        RectTransform ob = Button(slot, 23f + i * (ow + 4f), 23f, ow, 15f,
+                        float ox = indent + i % perRow * (ow + OptionGap), oy = 23f + i / perRow * OptionRowH;
+                        if (!p.Unlocked(_kingdom, o))
+                        {
+                            LockedOption(slot, policy, option, ox, oy, ow);
+                            continue;
+                        }
+                        RectTransform ob = Button(slot, ox, oy, ow, 15f,
                             isCurrent ? "ui/special/special_buttonRed" : "ui/special/special_buttonGray", () => Pick(policy, option));
                         bool lockable = o == lockOption && p.CanPropose(_kingdom);
                         float textW = lockable ? ow - LockW - 7f : ow;
@@ -89,6 +96,48 @@ namespace DiplomacyOverhaul
                 }
                 y += h + 3f;
             }
+        }
+
+        const float OptionGap = 4f, OptionRowH = 19f;
+
+        static float OptionWidth(int pPerRow, float pIndent) => (RightW - 8f - pIndent - 6f - OptionGap * (pPerRow - 1)) / pPerRow;
+
+        // 档位超过 3 个时先收窄缩进，仍放不下最长档名与锁形图标则分两行
+        static (int perRow, float indent) OptionGrid(Policy pPolicy, List<int> pOptions)
+        {
+            const float wide = 23f, narrow = 6f;
+            int n = pOptions.Count;
+            if (n <= 3) return (Mathf.Max(1, n), wide);
+            float need = 0f;
+            foreach (int o in pOptions) need = Mathf.Max(need, Measure(LM.Get(pPolicy.OptionName(_kingdom, o)), 6));
+            need += LockW + 8f;
+            if (OptionWidth(n, wide) >= need) return (n, wide);
+            if (OptionWidth(n, narrow) >= need) return (n, narrow);
+            return ((n + 1) / 2, wide);
+        }
+
+        static float RowHeight(Policy pPolicy)
+        {
+            if (pPolicy.id != _open) return 22f;
+            List<int> options = pPolicy.Choices(_kingdom);
+            int perRow = OptionGrid(pPolicy, options).perRow;
+            return 42f + ((options.Count + perRow - 1) / perRow - 1) * OptionRowH;
+        }
+
+        // 未解锁的新增档压暗显示，点击转到解锁它的改革
+        static void LockedOption(RectTransform pSlot, Policy pPolicy, int pOption, float pX, float pY, float pW)
+        {
+            int side = pOption == pPolicy.count ? Reforms.L : Reforms.R, dom = Reforms.TierDomain(pPolicy, side);
+            if (dom < 0) return;
+            RectTransform b = Button(pSlot, pX, pY, pW, 15f, "ui/special/special_buttonGray", () =>
+            {
+                Tooltip.hideTooltip();
+                ReformWindow.OpenAt(_kingdom, dom, side, 3);
+            });
+            Text(b, LM.Get(pPolicy.OptionName(_kingdom, pOption)), 0f, 0f, pW, 15f, 6, Color.white, TextAnchor.MiddleCenter);
+            b.name = pPolicy.OptionKey(pOption);
+            b.gameObject.AddComponent<CanvasGroup>().alpha = 0.45f;
+            LockedTip(b, pPolicy, pOption, Reforms.Level(dom, side, 3).Name);
         }
 
         const string LockIcon = "ui/Icons/vd_lock";

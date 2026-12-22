@@ -67,13 +67,16 @@ namespace DiplomacyOverhaul
         public int Span => hi ? count + 2 : lo ? count + 1 : count;
 
         // 按政治轴从左到右排列的可见档位：已解锁的新增档，以及现行所处的新增档
+        public bool Unlocked(Kingdom pKingdom, int pOption) => !IsTier(pOption) || Raw(pKingdom) == pOption || TierOpen(pKingdom, pOption);
+
+        // 界面所列档位，自保守/分权端至激进/集权端；改革开启时含未解锁的新增档
         public List<int> Choices(Kingdom pKingdom)
         {
             var list = new List<int>(count + 2);
-            int raw = Raw(pKingdom);
-            if (lo && (raw == count || TierOpen(pKingdom, count))) list.Add(count);
+            bool all = Reforms.On;
+            if (lo && (all || Unlocked(pKingdom, count))) list.Add(count);
             for (int o = 0; o < count; o++) list.Add(o);
-            if (hi && (raw == count + 1 || TierOpen(pKingdom, count + 1))) list.Add(count + 1);
+            if (hi && (all || Unlocked(pKingdom, count + 1))) list.Add(count + 1);
             return list;
         }
 

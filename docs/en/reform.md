@@ -23,7 +23,7 @@ While policies set a realm's immediate direction through parliamentary votes, **
 
 ## Interface and Player Controls
 
-With a kingdom selected, open the **Reforms** tab on the left side of the kingdom window. The upper section displays all four domain axes and their outer policy diamonds, with card borders filling up as rollout progresses; a full border means the tier is enacted. The lower section shows the selected reform's effects, the estimated years to completion, a population grid, a city detail bar, and a realm map colored by city status. Opposing cities are listed at the end of the grid; if they cross the center line, opposition holds a majority. Hovering over the grid or map inspects any city's progress and stance.
+With a kingdom selected, open the **State Affairs** tab on the left side of the kingdom window, then click **Reforms** on the window's right edge. The upper section displays all four domain axes and their outer policy diamonds, with card borders filling up as rollout progresses; a full border means the tier is enacted. The lower section shows the selected reform's effects, the estimated years to completion, a population grid, a city detail bar, and a realm map colored by city status. Opposing cities are listed at the end of the grid; if they cross the center line, opposition holds a majority, and a **Parliament** button takes you to the factions behind it. Hovering over the grid or map inspects any city's progress and stance.
 
 Players can intervene directly using the buttons beside the selected reform:
 

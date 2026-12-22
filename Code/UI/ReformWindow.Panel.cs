@@ -121,6 +121,9 @@ namespace DiplomacyOverhaul
         static void Buttons(ReformState pState, float pRight, float pY)
         {
             var list = new List<(string key, string sprite, System.Action act)>();
+            // 反对过半的结论旁给出议会入口，便于查看反对者
+            if ((pState == ReformState.Open || pState == ReformState.Done) && Reforms.Eligible(_kingdom) && Reforms.Opposed(_kingdom, _side))
+                list.Add(("vd_parliament", "ui/special/special_buttonGray", () => ParliamentWindow.Open(_kingdom)));
             if (pState == ReformState.Open && Reforms.CanStart(_kingdom, _dom, _side, _lv))
                 list.Add(("vd_rf_btn_start", "ui/special/special_buttonRed", () => Reforms.Start(_kingdom, _dom, _side, _lv)));
             else if (pState == ReformState.Active)
@@ -137,6 +140,7 @@ namespace DiplomacyOverhaul
                 RectTransform b = Button(_body, x, pY, ButtonW, ButtonH, sprite, () =>
                 {
                     act();
+                    if (!_shell.IsOpen) return;
                     _key = null;
                     Refresh();
                 });

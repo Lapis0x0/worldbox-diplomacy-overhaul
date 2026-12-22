@@ -14,7 +14,8 @@ namespace DiplomacyOverhaul
         const string WindowId = "vd_parliament";
         const string SideName = "vd_parliament_side";
         public const string IconPath = "ui/Icons/vd_parliament";
-        public const float W = 560f, H = 330f;
+        // 与改革页同高，切换时外框与页签位置不变
+        public const float W = 560f, H = ReformWindow.H;
 
         static readonly Color YesBar = Hex("#1e90d6");
         static readonly Color NoBar = Hex("#d5491b");
@@ -23,6 +24,7 @@ namespace DiplomacyOverhaul
         static readonly Color RegimeText = Hex("#f5d08a");
 
         static KingdomTabWindow _shell;
+        internal static KingdomTabWindow Shell => _shell;
         static Kingdom _kingdom;
         internal static Kingdom Kingdom => _kingdom;
         static long _selected = -1;
@@ -72,7 +74,10 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            _shell = new KingdomTabWindow(WindowId, IconPath, 1, W, H, Open, Tick) { enabled = () => Settings.ParliamentEnabled, spacer = "space (2)" };
+            _shell = new KingdomTabWindow(WindowId, IconPath, 1, W, H, Open, Tick)
+            {
+                enabled = () => Settings.ParliamentEnabled, spacer = "space (2)", sideKey = "vd_state", mark = k => Parliament.GetBill(k) != null
+            };
             _shell.Init();
             foreach (RectTransform t in Resources.FindObjectsOfTypeAll<RectTransform>())
             {
@@ -281,7 +286,13 @@ namespace DiplomacyOverhaul
 
             Bill bill = Parliament.GetBill(_kingdom);
             var ok = new System.Text.StringBuilder(k).Append((int)_tab).Append('|').Append(_open).Append('|').Append(republic).Append('|');
-            foreach (Policy p in Policies.All) ok.Append(p.shown(_kingdom) ? p.Raw(_kingdom) : -1).Append(Parliament.Locked(_kingdom, p) ? 'L' : ',');
+            foreach (Policy p in Policies.All)
+            {
+                ok.Append(p.shown(_kingdom) ? p.Raw(_kingdom) : -1).Append(Parliament.Locked(_kingdom, p) ? 'L' : ',');
+                if (p.lo) ok.Append(p.Unlocked(_kingdom, p.count) ? '+' : '-');
+                if (p.hi) ok.Append(p.Unlocked(_kingdom, p.count + 1) ? '+' : '-');
+            }
+            ok.Append(Reforms.On);
             if (bill != null) ok.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player);
             Build(_policies, ok.ToString(), () => BuildPolicies(bill));
 
@@ -409,7 +420,7 @@ namespace DiplomacyOverhaul
         const float LeftX = 18f, LeftW = 266f;
         const float RightX = 298f, RightW = 244f;
         const float Top = 26f, RegimeY = 7f;
-        const float PolicyY = Top + 43f, PolicyH = 112f, BillY = PolicyY + PolicyH + 4f;
+        const float PolicyY = Top + 43f, PolicyH = 148f, BillY = PolicyY + PolicyH + 4f;
 
         static void Header(float pX, float pY, float pW, string pText, string pIcon) => UiKit.Header(_parent, pX, pY, pW, pText, pIcon);
 
@@ -421,6 +432,20 @@ namespace DiplomacyOverhaul
         internal static List<(string key, string value, string color)> TipLines;
         internal static Bill TipBill;
         internal static VoteResult TipVote;
+
+        // 未解锁的新增档：说明效果与所需改革，不计算表决预测
+        static void LockedTip(RectTransform pTarget, Policy pPolicy, int pOption, string pReform)
+        {
+            HoverTip(pTarget, () =>
+            {
+                TipName = pPolicy.OptionName(_kingdom, pOption);
+                TipEffects = Policies.Effects(_kingdom, pPolicy, pOption);
+                TipLines = new List<(string, string, string)> { ("vd_policy_need_reform", LM.Get(pReform), UiKit.Tag(Gold)) };
+                TipBill = null;
+                TipVote = null;
+                Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = TipName, tip_description = DescriptionKey(pPolicy, pOption) });
+            });
+        }
 
         static void OptionTip(RectTransform pTarget, Policy pPolicy, int pOption)
         {

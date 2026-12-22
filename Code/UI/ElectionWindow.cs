@@ -10,7 +10,7 @@ namespace DiplomacyOverhaul
     {
         const string WindowId = "vd_election";
         public const string IconPath = "ui/Icons/iconCrown";
-        const float W = ParliamentWindow.W, H = ParliamentWindow.H;
+        const float W = ParliamentWindow.W, H = 330f;
         const float LeftX = 18f, LeftW = 266f, RightX = 298f, RightW = 244f, Top = 26f;
         const int ZonePx = 4;
 

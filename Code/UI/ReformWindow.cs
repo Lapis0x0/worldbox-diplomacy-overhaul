@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 王国窗口「改革」页签：上为四个领域的改革串轴，下为所选改革、人口方格与疆域地图。设计见设计稿「改革界面定稿」
+    // 王国窗口「国政」的「改革」页：上为四个领域的改革串轴，下为所选改革、人口方格与疆域地图。设计见设计稿「改革界面定稿」
     public static partial class ReformWindow
     {
         const string WindowId = "vd_reform";
@@ -36,7 +36,10 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            _shell = new KingdomTabWindow(WindowId, Reforms.Icon, 4, W, H, Open, Tick) { enabled = () => Reforms.On, frame = PerFrame };
+            _shell = new KingdomTabWindow(WindowId, Reforms.Icon, 4, W, H, Open, Tick)
+            {
+                enabled = () => Reforms.On, frame = PerFrame, host = ParliamentWindow.Shell, mark = k => Reforms.Agenda(k) >= 0, pageTip = AgendaTip
+            };
             _shell.Init();
             _body = null;
             _key = null;
@@ -56,6 +59,28 @@ namespace DiplomacyOverhaul
             _key = null;
             _shell.Show(pKingdom);
             Refresh();
+        }
+
+        internal static void OpenAt(Kingdom pKingdom, int pDom, int pSide, int pLv)
+        {
+            Open(pKingdom);
+            if (_kingdom == pKingdom && _shell.IsOpen) Select(pDom, pSide, pLv);
+        }
+
+        // 页签悬停：推行中的改革与进度
+        static void AgendaTip(Kingdom pKingdom, GameObject pTarget)
+        {
+            if (pKingdom == null || !pKingdom.isAlive()) return;
+            int agenda = Reforms.Agenda(pKingdom);
+            if (agenda < 0) return;
+            Reforms.Decode(agenda, out int dom, out int side, out int lv);
+            string name = Reforms.Level(dom, side, lv).Name;
+            ParliamentWindow.TipName = name;
+            ParliamentWindow.TipEffects = new List<(string, string)>();
+            ParliamentWindow.TipLines = new List<(string, string, string)>
+                { ("vd_rf_coverage", Mathf.RoundToInt(Reforms.Coverage(pKingdom, dom, side, lv) * 100f) + "%", Tag(Gold)) };
+            ParliamentWindow.TipVote = null;
+            Tooltip.show(pTarget, "tip", new TooltipData { tip_name = name });
         }
 
         // 悬停逐帧响应，不随 0.5 秒的刷新周期

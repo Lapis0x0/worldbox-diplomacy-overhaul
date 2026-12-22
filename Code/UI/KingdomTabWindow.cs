@@ -25,6 +25,15 @@ namespace DiplomacyOverhaul
         public Func<bool> enabled = () => true;
         public string before, spacer;
 
+        // 同组页面：成员以 host 指向组长，共用组长的侧栏按钮，以窗口右侧的页签互相切换；sideKey 为组长侧栏按钮的名称
+        public KingdomTabWindow host;
+        public string sideKey;
+        public Func<Kingdom, bool> mark;
+        public Action<Kingdom, GameObject> pageTip;
+        KingdomTabWindow _last;
+
+        KingdomTabWindow Owner => host ?? this;
+
         static ScrollWindow _window;
         static KingdomTabWindow _active;
         static float _shift;
@@ -54,6 +63,7 @@ namespace DiplomacyOverhaul
             _window = null;
             _active = null;
             _tabsBar = null;
+            _pages = null;
             _t = 1f;
             foreach (KingdomTabWindow w in All) w.root = null;
             foreach (UnityEngine.UI.Button b in Resources.FindObjectsOfTypeAll<UnityEngine.UI.Button>())
@@ -93,6 +103,7 @@ namespace DiplomacyOverhaul
 
         void EnsureButton(KingdomWindow pWindow)
         {
+            if (host != null) return;
             Transform tabs = pWindow.transform.Find("Background/Tabs");
             if (tabs == null) return;
             Transform existing = tabs.Find(_button);
@@ -117,15 +128,18 @@ namespace DiplomacyOverhaul
             TipButton tip = go.GetComponent<TipButton>();
             if (tip != null)
             {
-                tip.textOnClick = id;
-                tip.textOnClickDescription = id + "_description";
+                tip.textOnClick = sideKey ?? id;
+                tip.textOnClickDescription = (sideKey ?? id) + "_description";
                 tip.text_description_2 = "";
             }
             UnityEngine.UI.Button button = go.GetComponent<UnityEngine.UI.Button>();
             button.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
-            button.onClick.AddListener(() => _open(SelectedMetas.selected_kingdom));
+            button.onClick.AddListener(() => OpenLast(SelectedMetas.selected_kingdom));
             SetButtonActive(tabs, go, enabled());
         }
+
+        // 侧栏按钮回到组内上次停留的页面
+        void OpenLast(Kingdom pKingdom) => (_last != null && _last.enabled() ? _last : this)._open(pKingdom);
 
         void SetButtonActive(Transform pTabs, GameObject pButton, bool pActive)
         {
@@ -168,7 +182,11 @@ namespace DiplomacyOverhaul
             _window.gameObject.AddComponent<KingdomTabWindowTicker>();
         }
 
-        internal static void Tick() => _active?._tick?.Invoke();
+        internal static void Tick()
+        {
+            _active?._tick?.Invoke();
+            if (_active != null && _window.gameObject.activeSelf) _active.RefreshPages();
+        }
 
         // 每帧回调：只用于需要即时响应指针的页签（如改革页的悬停）
         public Action frame;
@@ -182,6 +200,7 @@ namespace DiplomacyOverhaul
             bool open = _window.gameObject.activeSelf && ScrollWindow.isCurrentWindow(WindowId);
             Select(open && _active != this);
             BuildTabs();
+            BuildPages();
             LM.AddToCurrentLocale(id + "_window_title", pKingdom.data.name);
             _window.titleText.GetComponent<LocalizedText>().setKeyAndUpdate(id + "_window_title");
             if (!open) ScrollWindow.showWindow(WindowId);
@@ -198,6 +217,7 @@ namespace DiplomacyOverhaul
         void Select(bool pAnimate)
         {
             _active = this;
+            Owner._last = this;
             foreach (KingdomTabWindow w in All)
             {
                 if (w.root != null) w.root.gameObject.SetActive(w == this);
@@ -238,6 +258,95 @@ namespace DiplomacyOverhaul
             if (_tabsBar != null) _tabsBar.localPosition = new Vector3(bg.rect.xMin, bg.rect.yMax) + _tabsOffset;
         }
 
+        // ---- 同组页签：排在右边框外，与左侧原版页签栏同一起始高度；手机端无悬停，名称直接写在页签上 ----
+
+        const float PagesY = 88f, PagesInset = 4f, PageW = 23f, PageGap = 1f, PageIcon = 15f, PageTextY = 27f, PageChar = 9f;
+        const int PageFont = 7;
+        static readonly Color MarkColor = UiKit.Hex("#ffd23a");
+
+        static RectTransform _pages;
+        static readonly List<(KingdomTabWindow page, GameObject mark)> _marks = new List<(KingdomTabWindow, GameObject)>();
+
+        List<KingdomTabWindow> Pages() => All.FindAll(w => w.Owner == Owner && w.enabled());
+
+        void BuildPages()
+        {
+            if (_pages != null) Object.DestroyImmediate(_pages.gameObject);
+            _pages = null;
+            _marks.Clear();
+            List<KingdomTabWindow> pages = Pages();
+            if (pages.Count < 2) return;
+            float length = 0f;
+            foreach (KingdomTabWindow w in pages) length = Mathf.Max(length, PageTextLength(LM.Get(w.id)));
+            float height = PageTextY + length + 6f;
+            _pages = UiKit.Box(_window.transform.Find("Background"), -PagesInset, PagesY, PageW, pages.Count * (height + PageGap), "vd_pages");
+            _pages.anchorMin = _pages.anchorMax = Vector2.one;
+            _pages.anchoredPosition = new Vector2(-PagesInset, -PagesY);
+            float y = 0f;
+            foreach (KingdomTabWindow w in pages)
+            {
+                KingdomTabWindow page = w;
+                RectTransform tab = UiKit.Button(_pages, 0f, y, PageW, height, null, () =>
+                {
+                    if (page == _active) return;
+                    Tooltip.hideTooltip();
+                    page._open(Current);
+                });
+                tab.name = page.id + "_page";
+                // 原版左侧页签贴图水平镜像
+                RectTransform back = UiKit.Sliced(tab, page == this ? "ui/tab_button_vertical_selected" : "ui/tab_button_vertical", PageW, 0f, PageW, height);
+                back.localScale = new Vector3(-1f, 1f, 1f);
+                UiKit.Icon(tab, page._icon, (PageW - PageIcon) / 2f, 9f, PageIcon);
+                PageText(tab, LM.Get(page.id), length);
+                RectTransform dot = UiKit.Rect(tab, PageW - 9f, 3f, 6f, 6f, UiKit.Edge);
+                UiKit.Rect(dot, 1f, 1f, 4f, 4f, MarkColor);
+                _marks.Add((page, dot.gameObject));
+                if (page.pageTip != null) tab.gameObject.AddComponent<HoverPointer>().show = () => page.pageTip(Current, tab.gameObject);
+                y += height + PageGap;
+            }
+            RefreshPages();
+        }
+
+        // 中文逐字竖排，其余文字整体顺时针旋转 90°
+        static bool Stacked(string pText)
+        {
+            foreach (char c in pText) if (c < 0x2E80) return false;
+            return true;
+        }
+
+        static float PageTextLength(string pText) => Stacked(pText) ? pText.Length * PageChar : UiKit.Measure(pText, PageFont);
+
+        static void PageText(RectTransform pTab, string pText, float pLength)
+        {
+            float top = PageTextY + (pLength - PageTextLength(pText)) / 2f;
+            if (Stacked(pText))
+            {
+                for (int i = 0; i < pText.Length; i++)
+                    UiKit.Text(pTab, pText[i].ToString(), 0f, top + i * PageChar, PageW, PageChar, PageFont, Color.white, TextAnchor.MiddleCenter);
+                return;
+            }
+            RectTransform text = UiKit.Text(pTab, pText, 0f, 0f, pLength, 10f, PageFont, Color.white, TextAnchor.MiddleCenter);
+            text.pivot = new Vector2(0.5f, 0.5f);
+            text.anchoredPosition = new Vector2(PageW / 2f, -(PageTextY + pLength / 2f));
+            text.localRotation = Quaternion.Euler(0f, 0f, -90f);
+        }
+
+        void RefreshPages()
+        {
+            int count = Pages().Count;
+            if (_marks.Count != (count < 2 ? 0 : count))
+            {
+                BuildPages();
+                return;
+            }
+            bool alive = Current != null && Current.isAlive();
+            foreach ((KingdomTabWindow page, GameObject dot) in _marks)
+            {
+                bool on = alive && page.mark != null && page.mark(Current);
+                if (dot.activeSelf != on) dot.SetActive(on);
+            }
+        }
+
         static void Place(Transform pPart, Vector3 pPos)
         {
             if (pPart == null) return;
@@ -272,13 +381,13 @@ namespace DiplomacyOverhaul
             {
                 UnityEngine.UI.Button button = t.GetComponent<UnityEngine.UI.Button>();
                 if (button == null) continue;
-                bool self = t.name == _button;
+                bool self = t.name == Owner._button;
                 t.GetComponent<Image>().sprite = SpriteTextureLoader.getSprite(self ? "ui/tab_button_vertical_selected" : "ui/tab_button_vertical");
                 button.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
                 if (self) continue;
                 string tab = t.name;
                 KingdomTabWindow other = All.Find(w => w._button == tab);
-                if (other != null) button.onClick.AddListener(() => other._open(Current));
+                if (other != null) button.onClick.AddListener(() => other.OpenLast(Current));
                 else button.onClick.AddListener(() => OpenKingdomTab(tab));
             }
 

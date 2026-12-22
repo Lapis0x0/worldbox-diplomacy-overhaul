@@ -2,7 +2,7 @@
 
 Parliament shapes a kingdom through three categories of policy: **Domestic**, **Military**, and **Foreign**. Options within each policy lie along a political axis from conservative or decentralist on one end to reformist or centralist on the other. Together, active policies determine the realm's **regime name** and directly affect provincial city loyalty.
 
-*Vassal Policy* and *Vassal Tribute* appear only for overlords; *Fealty* appears only for vassals. *Taxation*, *Military*, *Land Grants*, and *Appointments* each have an extra extreme option on both ends unlocked by Tier III [Reforms](reform.md).
+*Vassal Policy* and *Vassal Tribute* appear only for overlords; *Fealty* appears only for vassals. *Taxation*, *Military*, *Land Grants*, and *Appointments* each have an extra extreme option on both ends unlocked by Tier III [Reforms](reform.md); until then they appear dimmed, and clicking one opens the reform it needs.
 
 ## Domestic Policies
 

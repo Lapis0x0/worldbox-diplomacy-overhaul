@@ -9,7 +9,7 @@ namespace DiplomacyOverhaul
     public static partial class ParliamentWindow
     {
         const float ListW = 176f, RowH = 15f, ListY = Top + 24f + 146f;
-        const float ListH = H - 12f - ListY, CompassH = 83f;
+        const float ListH = H - 12f - ListY, CompassH = 112f;
 
         static void ClanList(List<ParliamentClan> pClans)
         {
