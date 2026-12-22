@@ -128,7 +128,7 @@ namespace DiplomacyOverhaul.Perf
             var sb = new StringBuilder();
             sb.Append($"@reform {k.data.name} cities={k.countCities()} agenda={Reforms.Agenda(k)} lv=");
             for (int d = 0; d < Reforms.DomainCount; d++) sb.Append(Reforms.Level(k, d, 0)).Append('/').Append(Reforms.Level(k, d, 1)).Append(' ');
-            sb.Append($"eff={Efficiency.Value(k):F0} decay={Cycle.DecayOf(k):F1} treasury={Treasury.Get(k)} tax={Ledger.ThisYear(k, Ledger.Flow.Tax)}/{Ledger.LastYear(k, Ledger.Flow.Tax)} reformPaid={Ledger.LastYear(k, Ledger.Flow.Reform)}");
+            sb.Append($"eff={Efficiency.Value(k):F0} decay={Cycle.DecayOf(k):F1} scar={Cycle.Scar(k):F1} mandate={Cycle.Mandate(k):F1} treasury={Treasury.Get(k)} tax={Ledger.ThisYear(k, Ledger.Flow.Tax)}/{Ledger.LastYear(k, Ledger.Flow.Tax)} reformPaid={Ledger.LastYear(k, Ledger.Flow.Reform)}");
             k.data.get("vd_rf_agenda_short", out int sh, 0);
             sb.Append(" opp=").Append(Mathf.RoundToInt(Reforms.Opposition(k, 0) * 100f)).Append('/').Append(Mathf.RoundToInt(Reforms.Opposition(k, 1) * 100f));
             sb.Append(" subdue=").Append(string.Join("/", new[] { 0, 1, 2, 3 }.Select(d => Mathf.RoundToInt(Reforms.Subdue(k, d) * 100f))));

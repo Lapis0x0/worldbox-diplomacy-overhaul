@@ -48,7 +48,7 @@ War outcomes and territorial changes alter the Mandate directly (white peace has
 Renewal ──Mandate ≥ 70──▶ Prime ──Mandate < 50──▶ Decline ──Mandate < 20──▶ Great Rebellion ──▶ Collapse
    ▲                        ▲                       │  ▲                                           │
    │                        └─Mandate ≥ 70 (Restore)┘  └────────── Rebellion Suppressed ───────────┤
-   └──────────────────────────────────── Change of Dynasty ────────────────────────────────────────┘
+   └──────────────────────────────────── Seizure of Power ─────────────────────────────────────────┘
 ```
 
 - **Renewal**: Begins at 60 Mandate when a realm qualifies. Reaches *Prime* at 70, or drops directly to *Decline* below 40.
@@ -56,7 +56,7 @@ Renewal ──Mandate ≥ 70──▶ Prime ──Mandate < 50──▶ Decline 
 - **Decline**: Triggers **Restoration** back to *Prime* if Mandate recovers to 70; triggers a **Great Rebellion** if Mandate falls below 20 or the capital is lost.
 - **Collapse**: The aftermath of a Great Rebellion. Once all rebellion and independence wars end, a realm still holding 3 or more cities directly, or any vassal, returns to *Decline* at 45 Mandate; otherwise its cycle ends. Collapse carries a high risk of a [Mutiny Crisis](situations.md#mutiny-crisis).
 
-**Change of Dynasty**: Occurs when a different clan takes the throne—through a general seizing power, an outside minister usurping the crown, or a new clan taking a Vacant Throne. Regardless of phase, a change of dynasty resets the realm to *Renewal* with all decay and scars cleared. A royal-kin usurpation or a republican coronation keeps the same clan in power and does not count as a change of dynasty.
+**Change of Dynasty**: Occurs when a different clan takes the throne—through a general seizing power, an outside minister usurping the crown, or a new clan taking a Vacant Throne. Regardless of phase, a change of dynasty returns the realm to *Renewal*, but half of the old decay and scars remain: the more rotten the old realm, the shorter the new dynasty lasts, and only [reforms](reform.md) truly relieve it. Mandate starts at 60, or 45 for a general who took power by force. A general founding a Military Republic is treated the same way. A royal-kin usurpation or a republican coronation keeps the same clan in power and does not count as a change of dynasty.
 
 ## Phase Effects
 

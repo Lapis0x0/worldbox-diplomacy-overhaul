@@ -187,7 +187,7 @@ namespace DiplomacyOverhaul
         // 标记模组主动立君期间，供 Regency.OnAccession 区分原版继位
         internal static bool Installing { get; private set; }
 
-        internal static void Install(Kingdom pKingdom, Actor pActor, GovForm pForm, bool pMilitary = false)
+        internal static void Install(Kingdom pKingdom, Actor pActor, GovForm pForm, bool pMilitary = false, bool pForced = false)
         {
             long before = RulingClan(pKingdom);
             bool seated = pKingdom.king == pActor;
@@ -202,7 +202,7 @@ namespace DiplomacyOverhaul
             else Seat(pKingdom, pActor);
             if (pForm == GovForm.Republic) StartTerm(pKingdom, pActor);
             else ClearTerm(pKingdom);
-            if (dynasty) Cycle.NewDynasty(pKingdom);
+            if (dynasty || pForced && pForm == GovForm.Republic) Cycle.Takeover(pKingdom, pForced);
             AfterChange(pKingdom);
         }
 
@@ -382,12 +382,12 @@ namespace DiplomacyOverhaul
         {
             if (Ambitious(pGeneral))
             {
-                Install(pKingdom, pGeneral, GovForm.Monarchy);
+                Install(pKingdom, pGeneral, GovForm.Monarchy, pForced: true);
                 WorldLogs.Add(WorldLogs.Usurped, Location(pKingdom), pGeneral,
                     new[] { pGeneral.getName(), pKingdom.data.name }, new[] { pKingdom, pKingdom });
                 return true;
             }
-            Install(pKingdom, pGeneral, GovForm.Republic, true);
+            Install(pKingdom, pGeneral, GovForm.Republic, true, true);
             WorldLogs.Add(WorldLogs.Junta, Location(pKingdom), pGeneral,
                 new[] { pKingdom.data.name, pGeneral.getName() }, new[] { pKingdom, pKingdom });
             return false;

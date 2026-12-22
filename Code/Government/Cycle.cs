@@ -272,13 +272,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        static void NewDynastyMandate(Kingdom pKingdom)
-        {
-            SetMandate(pKingdom, Start);
-            SetDecay(pKingdom, 0f);
-            SetScar(pKingdom, 0f);
-        }
-
         static int Years(Kingdom pKingdom)
         {
             pKingdom.data.get(KeySince, out int since, Date.getCurrentYear());
@@ -377,7 +370,9 @@ namespace DiplomacyOverhaul
                 }
                 else
                 {
-                    NewDynastyMandate(pKingdom);
+                    SetDecay(pKingdom, 0f);
+                    SetScar(pKingdom, 0f);
+                    SetMandate(pKingdom, Start);
                     Set(pKingdom, CyclePhase.Renewal);
                 }
                 return;
@@ -471,11 +466,16 @@ namespace DiplomacyOverhaul
             if (phase != CyclePhase.None && phase != CyclePhase.Collapse) Set(pKingdom, CyclePhase.Collapse);
         }
 
-        public static void NewDynasty(Kingdom pKingdom)
+        // 政权易手后国家机构依旧，积弊与沉疴只清去一半；武力夺权者名分不足，起始天命较低
+        const float InheritedDecay = 0.5f, CoupPenalty = 15f;
+
+        public static void Takeover(Kingdom pKingdom, bool pForced)
         {
             if (!Settings.CycleEnabled) return;
             if (Get(pKingdom) == CyclePhase.None && !Eligible(pKingdom)) return;
-            NewDynastyMandate(pKingdom);
+            SetDecay(pKingdom, Decay(pKingdom) * InheritedDecay);
+            SetScar(pKingdom, Scar(pKingdom) * InheritedDecay);
+            SetMandate(pKingdom, pForced ? Start - CoupPenalty : Start);
             Set(pKingdom, CyclePhase.Renewal);
         }
 
