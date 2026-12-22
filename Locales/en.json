@@ -1068,6 +1068,7 @@
   "vd_sit_strife_civil_war_result": "$bloc$ rises up with the cities it holds",
   "vd_sit_strife_dissolve": "Parliament Dissolved",
   "vd_sit_strife_dissolve_result": "$ruler$ shuts parliament, leaving $opposition$ bitterly aggrieved",
+  "vd_sit_strife_dissolve_war_result": "$ruler$ shuts parliament, and $opposition$ takes up arms",
   "vd_sit_strife_coup": "Military Coup",
   "vd_sit_strife_coup_result": "General $leader$ claims the throne and founds a new dynasty",
   "vd_sit_strife_coup_junta_result": "General $leader$ takes power at the head of a military junta",

@@ -96,6 +96,22 @@ namespace DiplomacyOverhaul.Perf
                     Show(k);
                     break;
                 }
+                case "revolt":
+                {
+                    Kingdom k = Dev.FindKingdom(a[2]);
+                    List<ParliamentClan> clans = Parliament.Clans(k);
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    for (int i = 0; i < 1000; i++) Strife.Weigh(k, clans);
+                    double us = watch.Elapsed.TotalMilliseconds;
+                    int cities = k.countCities(), years = 0, limit = a.Length > 3 ? int.Parse(a[3]) : 0;
+                    while (years < limit && k.countCities() == cities)
+                    {
+                        years++;
+                        Strife.YearlyRevolt(k, Parliament.Clans(k));
+                    }
+                    Dev.Log($"@sit revolt {k.data.name} weigh={us:F1}us years={years} cities {cities} -> {k.countCities()} wars={string.Join(", ", k.getWars().Select(w => $"{w.getAsset().id}:{w.countAttackers()}v{w.countDefenders()}"))}");
+                    break;
+                }
                 case "vassal":
                 {
                     Kingdom k = Dev.FindKingdom(a[2]), lord = Dev.FindKingdom(a[3]);
@@ -204,7 +220,12 @@ namespace DiplomacyOverhaul.Perf
             int active = 0;
             foreach (Kingdom k in World.world.kingdoms.Where(x => x.isAlive() && x.isCiv()).OrderByDescending(x => x.countCities()))
             {
-                if (Parliament.Dissolved(k)) Dev.Log($"  {k.data.name} dissolved reconvene_in={Parliament.ReconveneIn(k)}");
+                if (Parliament.Dissolved(k))
+                {
+                    Strife.Revolt r = Strife.Weigh(k, Parliament.Clans(k));
+                    string odds = r.bloc == null ? "-" : $"{Blocs.Name(r.bloc)} now={r.Now:P0} yearly={r.Yearly:P1} ratio={r.ratio:F2} grievance={r.grievance:F2} personality={r.personality:F2} distress={r.distress:F2}";
+                    Dev.Log($"  {k.data.name} dissolved reconvene_in={Parliament.ReconveneIn(k)} revolt={odds}");
+                }
                 if (!Situations.IsActive(k, Strife.Def)) continue;
                 active++;
                 List<ParliamentClan> clans = Parliament.Clans(k);

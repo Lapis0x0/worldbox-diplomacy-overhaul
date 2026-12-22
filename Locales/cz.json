@@ -1068,6 +1068,7 @@
   "vd_sit_strife_civil_war_result": "$bloc$率所辖城市起兵自立",
   "vd_sit_strife_dissolve": "解散议会",
   "vd_sit_strife_dissolve_result": "$ruler$下令闭会，$opposition$积怨难平",
+  "vd_sit_strife_dissolve_war_result": "$ruler$下令闭会，$opposition$起兵反抗",
   "vd_sit_strife_coup": "军事政变",
   "vd_sit_strife_coup_result": "将领$leader$自立为君，开创新王朝",
   "vd_sit_strife_coup_junta_result": "将领$leader$掌权，与诸将共同执政",

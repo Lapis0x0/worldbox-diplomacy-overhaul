@@ -1068,6 +1068,7 @@
   "vd_sit_strife_civil_war_result": "$bloc$ se rebela com as cidades que controla",
   "vd_sit_strife_dissolve": "Parlamento Dissolvido",
   "vd_sit_strife_dissolve_result": "$ruler$ fecha o parlamento, e $opposition$ guarda profundo rancor",
+  "vd_sit_strife_dissolve_war_result": "$ruler$ fecha o parlamento, e $opposition$ pega em armas",
   "vd_sit_strife_coup": "Golpe Militar",
   "vd_sit_strife_coup_result": "O general $leader$ toma o trono e funda uma nova dinastia",
   "vd_sit_strife_coup_junta_result": "O general $leader$ assume o poder à frente de uma junta militar",

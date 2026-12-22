@@ -18,6 +18,11 @@ namespace DiplomacyOverhaul
         const float CoupWeight = 2f;
         const float OppositionGrudge = -60f, BystanderGrudge = -20f;
 
+        // 解散议会后反对党起兵：动机 = 系数 × 实力比² × 积怨 × 领袖性格 × 王室处境，概率为 m / (m + 1)；隐忍期间每年按 YearlyShare 折算
+        const float RevoltMotive = 3f, RevoltRatioMax = 2f, YearlyShare = 0.1f;
+        const float WarDistress = 0.5f, DeclineDistress = 0.5f, CollapseDistress = 1f;
+        const string KeyOpposition = "vd_parl_opposition";
+
         const int GraceYears = 10;
 
         const string KeyA = "vd_sit_strife_a", KeyB = "vd_sit_strife_b";
@@ -300,12 +305,63 @@ namespace DiplomacyOverhaul
             Bloc rebels = Rebels(pKingdom, Parliament.Clans(pKingdom));
             if (rebels == null) return;
             string name = Blocs.Name(rebels);
-            if (rebels.leader != null && GreatRebellion.RiseParty(pKingdom, rebels) > 0)
-            {
-                WorldLogs.Add(WorldLogs.CivilWar, Regime.Location(pKingdom), rebels.leader.voice, new[] { name, pKingdom.data.name }, new[] { pKingdom, pKingdom });
-                Situations.SetResult(pKingdom, Def, "vd_sit_strife_civil_war_result", "$bloc$", name);
-            }
+            if (Rise(pKingdom, rebels, name)) Situations.SetResult(pKingdom, Def, "vd_sit_strife_civil_war_result", "$bloc$", name);
         }
+
+        static bool Rise(Kingdom pKingdom, Bloc pRebels, string pName)
+        {
+            if (pRebels.leader == null || GreatRebellion.RiseParty(pKingdom, pRebels) == 0) return false;
+            WorldLogs.Add(WorldLogs.CivilWar, Regime.Location(pKingdom), pRebels.leader.voice, new[] { pName, pKingdom.data.name }, new[] { pKingdom, pKingdom });
+            return true;
+        }
+
+        internal struct Revolt
+        {
+            public Bloc bloc;
+            public float ratio, grievance, personality, distress;
+            public float Motive => RevoltMotive * ratio * ratio * grievance * personality * distress;
+            public float Now => Motive / (Motive + 1f);
+            public float Yearly => Now * YearlyShare;
+        }
+
+        // 反对党已瓦解、掌权氏族已属该党或无城可起时，bloc 为 null
+        internal static Revolt Weigh(Kingdom pKingdom, List<ParliamentClan> pClans)
+        {
+            var r = new Revolt();
+            pKingdom.data.get(KeyOpposition, out int id, -1);
+            if (id < 0 || !GreatRebellion.LawOn) return r;
+            Bloc bloc = Blocs.Party(pKingdom, pClans, id);
+            ParliamentClan crown = pClans.Find(c => c.ruling);
+            if (bloc?.leader == null || crown == null || bloc.Has(crown)) return r;
+            int own = 0;
+            foreach (ParliamentClan pc in bloc.members)
+                foreach (City c in pc.cities)
+                    if (c.kingdom == pKingdom && !c.isCapitalCity() && c.units.Count > 0) own += c.countWarriors() * 2 + 5;
+            if (own == 0) return r;
+            r.bloc = bloc;
+            r.ratio = Mathf.Min(RevoltRatioMax, (float)own / Mathf.Max(1, Vassals.Power(pKingdom) - own));
+            r.grievance = Mathf.Clamp01(-Favor(bloc, crown) / 100f);
+            Actor leader = bloc.leader.voice;
+            r.personality = leader != null && leader.isAlive() ? Motives.Personality(leader, Motives.Stat(leader, Motives.Aggression), true) : 0.5f;
+            CyclePhase phase = Cycle.Get(pKingdom);
+            r.distress = 1f + (pKingdom.hasEnemies() ? WarDistress : 0f) + Guard.Disarray(pKingdom)
+                         + (phase == CyclePhase.Decline ? DeclineDistress : phase == CyclePhase.Collapse ? CollapseDistress : 0f);
+            return r;
+        }
+
+        // 议会关闭期间每年调用一次
+        internal static void YearlyRevolt(Kingdom pKingdom, List<ParliamentClan> pClans)
+        {
+            pKingdom.data.get(KeyOpposition, out int id, -1);
+            if (id < 0 || !Tune.Strife.On) return;
+            Revolt r = Weigh(pKingdom, pClans);
+            if (r.bloc == null || !Randy.randomChance(r.Yearly)) return;
+            if (!Rise(pKingdom, r.bloc, Blocs.Name(r.bloc))) return;
+            Count("late_revolt");
+            Pacify(pKingdom);
+        }
+
+        internal static void Pacify(Kingdom pKingdom) => pKingdom.data.removeInt(KeyOpposition);
 
         static float Favor(Bloc pBloc, ParliamentClan pTo)
         {
@@ -326,10 +382,19 @@ namespace DiplomacyOverhaul
                 if (pc.Key != crown.Key) Relations.Grudge(pc, crown, opposition.Has(pc) ? OppositionGrudge : BystanderGrudge);
             string oppositionName = Blocs.Name(opposition);
             Parliament.Dissolve(pKingdom);
+            pKingdom.data.set(KeyOpposition, opposition.id);
             Actor ruler = pKingdom.king;
             WorldLogs.Add(WorldLogs.Dissolved, Regime.Location(pKingdom), ruler,
                 new[] { ruler != null ? ruler.getName() : "", pKingdom.data.name }, new[] { pKingdom, pKingdom });
-            Situations.SetResult(pKingdom, Def, "vd_sit_strife_dissolve_result", "$ruler$", ruler != null ? ruler.getName() : "", "$opposition$", oppositionName);
+            string rulerName = ruler != null ? ruler.getName() : "";
+            Revolt r = Weigh(pKingdom, clans);
+            bool rises = r.bloc != null && Randy.randomChance(r.Now) && Rise(pKingdom, r.bloc, oppositionName);
+            if (rises)
+            {
+                Count("dissolve_revolt");
+                Pacify(pKingdom);
+            }
+            Situations.SetResult(pKingdom, Def, rises ? "vd_sit_strife_dissolve_war_result" : "vd_sit_strife_dissolve_result", "$ruler$", rulerName, "$opposition$", oppositionName);
         }
 
         static void Coup(Kingdom pKingdom, ParliamentClan pBy)

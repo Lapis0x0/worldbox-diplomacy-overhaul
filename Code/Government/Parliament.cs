@@ -596,7 +596,11 @@ namespace DiplomacyOverhaul
                 if (Blocs.Any(k)) Blocs.Clean(k, clans);
                 if (Dissolved(k))
                 {
-                    if (year < DissolvedYear(k) + DissolveYears) continue;
+                    if (year < DissolvedYear(k) + DissolveYears)
+                    {
+                        Strife.YearlyRevolt(k, clans);
+                        continue;
+                    }
                     Reconvene(k, year);
                     continue;
                 }
@@ -666,6 +670,7 @@ namespace DiplomacyOverhaul
         static void Reconvene(Kingdom pKingdom, int pYear)
         {
             pKingdom.data.removeInt(KeyDissolved);
+            Strife.Pacify(pKingdom);
             pKingdom.data.set(KeyNext, pYear + Randy.randomInt(1, MaxInterval + 1));
             WorldLogs.Add(WorldLogs.Reconvened, Regime.Location(pKingdom), null, new[] { pKingdom.data.name }, new[] { pKingdom }, false);
         }
