@@ -170,10 +170,19 @@ namespace DiplomacyOverhaul
                 list.Add(a);
             }
             IndexNear(all);
+            // 本轮只下达调动指令，附庸关系不变
+            var vassals = new Dictionary<Kingdom, List<Kingdom>>();
+            foreach (Kingdom k in World.world.kingdoms)
+            {
+                Kingdom lord = Vassals.GetOverlord(k);
+                if (lord == null || lord == k) continue;
+                if (!vassals.TryGetValue(lord, out List<Kingdom> list)) vassals[lord] = list = new List<Kingdom>();
+                list.Add(k);
+            }
             Transport.Quiet = true;
             try
             {
-                foreach (var kv in byKingdom) Update(kv.Key, kv.Value);
+                foreach (var kv in byKingdom) Update(kv.Key, kv.Value, vassals);
                 LocalAI.UpdateAll(all);
             }
             finally
@@ -182,7 +191,7 @@ namespace DiplomacyOverhaul
             }
         }
 
-        static void Update(Kingdom pKingdom, List<Army> pGroups)
+        static void Update(Kingdom pKingdom, List<Army> pGroups, Dictionary<Kingdom, List<Kingdom>> pVassals)
         {
             MergeIdle(pGroups);
             var idle = new List<Army>();
@@ -191,7 +200,7 @@ namespace DiplomacyOverhaul
                 else idle.Add(g);
 
             var threatened = new List<(City city, int enemy)>();
-            foreach (City c in OwnAndVassalCities(pKingdom))
+            foreach (City c in OwnAndVassalCities(pKingdom, pVassals))
             {
                 int enemy = Pressure(c);
                 if (enemy > Defenders(c)) threatened.Add((c, enemy));
@@ -207,7 +216,8 @@ namespace DiplomacyOverhaul
             {
                 int have = Defenders(city);
                 foreach (Army g in pGroups)
-                    if (Task(g) == TaskRescue && TaskCity(g) == city && Tile(g).zone_city != city) have += g.countUnits();
+                    // 守军只含城主国单位：附庸城内的本国编队须另计，本国城内的已计入
+                    if (Task(g) == TaskRescue && TaskCity(g) == city && (city.kingdom != pKingdom || Tile(g).zone_city != city)) have += g.countUnits();
                 float need = enemy * RescueRatio;
                 List<Army> pool = idle;
                 if (city == pKingdom.capital && have + Sum(idle) < need)
@@ -779,10 +789,11 @@ namespace DiplomacyOverhaul
         static bool Own(Kingdom pKingdom, Kingdom pOwner) =>
             pOwner == pKingdom || (pOwner != null && Vassals.GetOverlord(pOwner) == pKingdom);
 
-        static IEnumerable<City> OwnAndVassalCities(Kingdom pKingdom)
+        static IEnumerable<City> OwnAndVassalCities(Kingdom pKingdom, Dictionary<Kingdom, List<Kingdom>> pVassals)
         {
             foreach (City c in pKingdom.getCities()) yield return c;
-            foreach (Kingdom v in Vassals.GetVassals(pKingdom))
+            if (!pVassals.TryGetValue(pKingdom, out List<Kingdom> vassals)) yield break;
+            foreach (Kingdom v in vassals)
                 foreach (City c in v.getCities()) yield return c;
         }
 

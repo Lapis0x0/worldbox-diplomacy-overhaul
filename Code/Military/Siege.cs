@@ -22,19 +22,32 @@ namespace DiplomacyOverhaul
             return best;
         }
 
-        public static WorldTile NearestIntruder(WorldTile pFrom, City pCity, Kingdom pGuard)
+        // pFoes 按城主国缓存敌国列表，供批量调用避免重复遍历全部国家
+        public static WorldTile NearestIntruder(WorldTile pFrom, City pCity, Kingdom pGuard, Dictionary<Kingdom, List<Kingdom>> pFoes = null)
         {
             Kingdom owner = pCity.kingdom;
             if (owner.isRekt() || pGuard.isRekt()) return null;
             WorldTile best = null;
             float bestDist = float.MaxValue;
             // 已灭亡王国可能滞留列表中且 asset 已清空，须先过滤 isRekt 防止判敌友空引用
-            foreach (Kingdom k in World.world.kingdoms)
+            if (pFoes == null)
             {
-                if (k != owner && !k.isRekt() && owner.isEnemy(k) && pGuard.isEnemy(k)) Nearest(k, pCity, pFrom, ref best, ref bestDist);
+                foreach (Kingdom k in World.world.kingdoms)
+                    if (IsFoe(owner, k) && pGuard.isEnemy(k)) Nearest(k, pCity, pFrom, ref best, ref bestDist);
+                return best;
             }
+            if (!pFoes.TryGetValue(owner, out List<Kingdom> foes))
+            {
+                pFoes[owner] = foes = new List<Kingdom>();
+                foreach (Kingdom k in World.world.kingdoms)
+                    if (IsFoe(owner, k)) foes.Add(k);
+            }
+            foreach (Kingdom k in foes)
+                if (pGuard.isEnemy(k)) Nearest(k, pCity, pFrom, ref best, ref bestDist);
             return best;
         }
+
+        static bool IsFoe(Kingdom pOwner, Kingdom pOther) => pOther != pOwner && !pOther.isRekt() && pOwner.isEnemy(pOther);
 
         static void Nearest(Kingdom pKingdom, City pCity, WorldTile pFrom, ref WorldTile pBest, ref float pBestDist)
         {

@@ -279,10 +279,7 @@ namespace DiplomacyOverhaul
         internal static void Merge(Army pFrom, Army pInto)
         {
             foreach (Actor a in new List<Actor>(pFrom.units))
-            {
-                a.removeFromArmy();
-                a.setArmy(pInto);
-            }
+                if (a.army == pFrom) Move(a, pInto);
         }
 
         internal static void Transfer(Army pFrom, Army pInto, int pCount)
@@ -291,11 +288,24 @@ namespace DiplomacyOverhaul
             foreach (Actor a in new List<Actor>(pFrom.units))
             {
                 if (pCount <= 0) break;
-                if (a == captain || a.isRekt()) continue;
-                a.removeFromArmy();
-                a.setArmy(pInto);
+                if (a == captain || a.isRekt() || a.army != pFrom) continue;
+                Move(a, pInto);
                 pCount--;
             }
+        }
+
+        // 原版 setArmy 只置脏，军队名单待下次整理才重建；调动时同步名单，使同一调用内的 countUnits 正确
+        static void Move(Actor pActor, Army pInto)
+        {
+            Remove(pActor);
+            pActor.setArmy(pInto);
+            pInto.units.Add(pActor);
+        }
+
+        static void Remove(Actor pActor)
+        {
+            pActor.army?.units.Remove(pActor);
+            pActor.removeFromArmy();
         }
 
         internal const string KeyTask = "vd_army_task";
@@ -307,6 +317,7 @@ namespace DiplomacyOverhaul
 
         internal static void Tick()
         {
+            var foes = new Dictionary<Kingdom, List<Kingdom>>();
             foreach (Army army in new List<Army>(World.world.armies))
             {
                 if (!Is(army) || army.isRekt()) continue;
@@ -318,7 +329,7 @@ namespace DiplomacyOverhaul
                     continue;
                 }
                 if (army.countUnits() == 0) continue;
-                if (Orders.HasStation(army)) Orders.KeepStation(army);
+                if (Orders.HasStation(army)) Orders.KeepStation(army, foes);
                 else
                 {
                     City target = Target(army);
@@ -397,7 +408,7 @@ namespace DiplomacyOverhaul
         // 离队须立即取消行为任务，防止队长进攻任务继续访问已置空的 army 引发空引用
         static void Leave(Actor pActor)
         {
-            pActor.removeFromArmy();
+            Remove(pActor);
             pActor.cancelAllBeh();
         }
 
@@ -500,7 +511,8 @@ namespace DiplomacyOverhaul
                 Actor a = array[i];
                 try
                 {
-                    if (a.army == null || !Guard.Is(a.army))
+                    // 已完成更新或跳过行为的单位在原版方法内无操作，无需替换户籍城目标
+                    if (a.army == null || a._update_done || a._beh_skip || !Guard.Is(a.army))
                     {
                         a.b4_checkTaskVerifier(elapsed);
                         continue;
@@ -529,7 +541,8 @@ namespace DiplomacyOverhaul
                 Actor a = array[i];
                 try
                 {
-                    if (a.army == null || !Guard.Is(a.army))
+                    // 已完成更新或跳过行为的单位在原版方法内无操作，无需替换户籍城目标
+                    if (a.army == null || a._update_done || a._beh_skip || !Guard.Is(a.army))
                     {
                         a.b6_0_updateDecision(elapsed);
                         continue;
@@ -559,7 +572,8 @@ namespace DiplomacyOverhaul
                 Actor a = array[i];
                 try
                 {
-                    if (a.army == null || !Guard.Is(a.army))
+                    // 已完成更新或跳过行为的单位在原版方法内无操作，无需替换户籍城目标
+                    if (a.army == null || a._update_done || a._beh_skip || !Guard.Is(a.army))
                     {
                         a.b6_updateAI(elapsed);
                         continue;

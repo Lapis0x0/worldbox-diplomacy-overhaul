@@ -117,7 +117,7 @@
 | `Extra(` | 王朝衰落附加应得天命：重建议会与集团并查王室好感 | 衰落期国家每年一次 |
 | `TopGeneral(` | 遍历一国全部单位 | 仅用于夺权判定、局势开局与落幕 |
 | `NearestDefender(` | 遍历守方全国单位 | 仅限队长调用 |
-| `NearestIntruder(` | 遍历全部交战国单位 | 仅限驻扎迎敌逻辑 |
+| `NearestIntruder(` | 遍历全部交战国单位 | 仅限驻扎迎敌逻辑；遍历军队的调用方传入敌国缓存 `pFoes` |
 | `LM.AddToCurrentLocale(` | 字符串拼接并写入本地化表 | 禁入每帧路径 |
 | `StrongestNeighbor(` | 遍历本国各城邻城 | 单轮计算一次并传递 |
 | `Reserve(` | 内部调用 `StrongestNeighbor` | 同上 |

@@ -34,8 +34,6 @@ namespace DiplomacyOverhaul
         public static City AttackTarget(Army pArmy) =>
             Guard.Is(pArmy) ? Guard.Target(pArmy) : pArmy?.getCity()?.target_attack_city;
 
-        public static bool HasAttack(Army pArmy) => AttackTarget(pArmy) != null;
-
         static void SetAttack(Army pArmy, City pTarget, TileZone pZone)
         {
             if (Guard.Is(pArmy))
@@ -48,9 +46,6 @@ namespace DiplomacyOverhaul
             city.target_attack_city = pTarget;
             city.target_attack_zone = pZone;
         }
-
-        static TileZone AttackZone(Army pArmy) =>
-            Guard.Is(pArmy) ? Guard.Zone(pArmy) : pArmy?.getCity()?.target_attack_zone;
 
         public static string EnsureWar(Kingdom pAttacker, Kingdom pTarget)
         {
@@ -191,7 +186,7 @@ namespace DiplomacyOverhaul
         }
 
         // 原版队长会随机穿插闲逛/社交导致长途行军停滞，未到达驻地前强制维持移动任务
-        public static void PushToStation(Army pArmy)
+        public static void PushToStation(Army pArmy, Dictionary<Kingdom, List<Kingdom>> pFoes = null)
         {
             Actor captain = pArmy?.getCaptain();
             if (captain == null || captain.isRekt() || captain.is_inside_boat || captain.isFighting()) return;
@@ -204,7 +199,7 @@ namespace DiplomacyOverhaul
             }
             if (garrison != null)
             {
-                if (Siege.NearestIntruder(captain.current_tile, garrison, KingdomOf(pArmy)) != null)
+                if (Siege.NearestIntruder(captain.current_tile, garrison, KingdomOf(pArmy), pFoes) != null)
                 {
                     captain.setTask("warrior_army_leader_move_random", true, false, true);
                     return;
@@ -415,9 +410,9 @@ namespace DiplomacyOverhaul
             }
         }
 
-        public static void KeepStation(Army pArmy)
+        public static void KeepStation(Army pArmy, Dictionary<Kingdom, List<Kingdom>> pFoes = null)
         {
-            PushToStation(pArmy);
+            PushToStation(pArmy, pFoes);
             SetAttack(pArmy, null, null);
         }
     }
