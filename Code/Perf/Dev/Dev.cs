@@ -473,6 +473,15 @@ namespace DiplomacyOverhaul.Perf
                     }
                     else Log("  ! no button " + a[1]);
                     break;
+                case "powerarmy":
+                    {
+                        // powerarmy <国家>：手持「指挥军队」时选中该国人数最多的军队（正常操作依赖鼠标悬停）
+                        Army big = Orders.ArmiesOf(FindKingdom(a[1])).OrderByDescending(x => x.countUnits()).FirstOrDefault();
+                        if (big == null || World.world.selected_power?.id != Powers.CommandArmy) { Log("  ! no army or power"); break; }
+                        Powers.SetArmy(big);
+                        Log($"  army={big.name} units={big.countUnits()} map={World.world.selected_power.force_map_mode}");
+                    }
+                    break;
                 case "powerat":
                     {
                         // powerat <城名|国家>：以当前选中的神力点击该城（国家取首都）所在地块

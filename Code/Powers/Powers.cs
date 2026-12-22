@@ -11,7 +11,6 @@ namespace DiplomacyOverhaul
         public const string Mandate = "vd_mandate";
         public const string ReleaseCity = "vd_release_city";
         public const string CommandArmy = "vd_command_army";
-        public const string OrderKingdomAttack = "vd_order_kingdom_attack";
         public const string ReleaseArmy = "vd_release_army";
 
         internal static Kingdom _lord;
@@ -80,11 +79,35 @@ namespace DiplomacyOverhaul
             Annexation.Init();
         }
 
-        internal static City _source;
+        // 「指挥军队」神力：两档分别为指挥单支军队与调动全国军队
+        internal static ModePower _command;
+        internal static Kingdom _source;
         internal static Army _army;
+
+        static string CommandPrompt()
+        {
+            if (_command.Second)
+                return _source != null && !_source.isRekt() ? LM.Get("vd_tip_pick_target_city").Replace("$source$", _source.data.name) : LM.Get("vd_tip_pick_attacker_kingdom");
+            return LM.Get("vd_tip_pick_army");
+        }
+
+        // 切至全国时沿用已选军队的国家作为出兵方
+        static void SwitchCommand()
+        {
+            if (_command.Second) _source = AliveArmy(_army) ? Orders.KingdomOf(_army) : null;
+            SetArmy(null);
+        }
 
         static void InitOrders()
         {
+            _command = ModePower.Register(new ModePower
+            {
+                id = CommandArmy,
+                names = new[] { "vd_command_single", "vd_command_kingdom" },
+                dots = new[] { "units_on", "kingdom_on" },
+                prompt = CommandPrompt,
+                onSwitch = SwitchCommand
+            });
             Core.Upsert(AssetManager.powers, new GodPower
             {
                 id = CommandArmy,
@@ -93,25 +116,12 @@ namespace DiplomacyOverhaul
                 can_drag_map = true,
                 select_button_action = _ =>
                 {
-                    SetArmy(null);
-                    WorldTip.showNow("vd_tip_pick_army", true, "top");
-                    return false;
-                },
-                click_special_action = (pTile, _) => ClickCommandArmy(pTile)
-            });
-            Core.Upsert(AssetManager.powers, new GodPower
-            {
-                id = OrderKingdomAttack,
-                name = OrderKingdomAttack,
-                force_map_mode = MetaType.Kingdom,
-                can_drag_map = true,
-                select_button_action = _ =>
-                {
+                    _army = null;
                     _source = null;
-                    WorldTip.showNow("vd_tip_pick_attacker_kingdom", true, "top");
+                    _command.Begin();
                     return false;
                 },
-                click_special_action = (pTile, _) => ClickKingdomOrder(pTile)
+                click_special_action = (pTile, _) => _command.Second ? ClickKingdomOrder(pTile) : ClickCommandArmy(pTile)
             });
             Core.Upsert(AssetManager.powers, new GodPower
             {
@@ -143,11 +153,12 @@ namespace DiplomacyOverhaul
             return true;
         }
 
-        // 原版每帧按 force_map_mode 切换视图：未选军队时显示军队视图，选中后切为城市视图
-        static void SetArmy(Army pArmy)
+        // 原版每帧按 force_map_mode 切换视图：单支军队在选定前显示军队视图、选定后显示城市视图；全国显示王国视图
+        internal static void SetArmy(Army pArmy)
         {
             _army = pArmy;
-            AssetManager.powers.get(CommandArmy).force_map_mode = pArmy == null ? MetaType.Army : MetaType.City;
+            AssetManager.powers.get(CommandArmy).force_map_mode =
+                _command.Second ? MetaType.Kingdom : pArmy == null ? MetaType.Army : MetaType.City;
         }
 
         internal static bool AliveArmy(Army pArmy) => pArmy != null && !pArmy.isRekt() && pArmy.countUnits() > 0;
@@ -216,25 +227,25 @@ namespace DiplomacyOverhaul
 
             if (_source == null || _source.isRekt())
             {
-                _source = city;
-                Tip(LM.Get("vd_tip_pick_target_city").Replace("$source$", city.kingdom.data.name));
+                _source = city.kingdom;
+                Tip(CommandPrompt());
                 return false;
             }
-            City source = _source;
+            Kingdom source = _source;
             string error;
-            if (Orders.Friendly(city.kingdom, source.kingdom))
+            if (Orders.Friendly(city.kingdom, source))
             {
-                int moved = Orders.RecallKingdom(source.kingdom, city);
+                int moved = Orders.RecallKingdom(source, city);
                 error = moved == 0 ? "vd_tip_no_army" : null;
                 if (error == null)
-                    Tip(LM.Get("vd_tip_kingdom_recall_ordered").Replace("$source$", source.kingdom.data.name)
+                    Tip(LM.Get("vd_tip_kingdom_recall_ordered").Replace("$source$", source.data.name)
                         .Replace("$target$", city.data.name).Replace("$count$", moved.ToString()));
             }
             else
             {
-                int count = Orders.AttackWithKingdom(source.kingdom, city, out error);
+                int count = Orders.AttackWithKingdom(source, city, out error);
                 if (error == null)
-                    Tip(LM.Get("vd_tip_kingdom_attack_ordered").Replace("$source$", source.kingdom.data.name)
+                    Tip(LM.Get("vd_tip_kingdom_attack_ordered").Replace("$source$", source.data.name)
                         .Replace("$target$", city.data.name).Replace("$count$", count.ToString()));
             }
             if (error != null)

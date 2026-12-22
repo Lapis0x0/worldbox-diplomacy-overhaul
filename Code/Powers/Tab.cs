@@ -64,11 +64,15 @@ namespace DiplomacyOverhaul
             {
                 AddSeparator(tab);
                 AddPower(tab, Powers.CommandArmy, "ui/Icons/vd_power_command_army");
-                AddPower(tab, Powers.OrderKingdomAttack, "ui/Icons/vd_power_order_kingdom_attack");
                 AddPower(tab, Powers.ReleaseArmy, "ui/Icons/vd_power_release_army");
             }
             AddSeparator(tab);
-            Annexation.AddDots(AddPower(tab, Annexation.PowerId, "ui/Icons/vd_power_annex"));
+            AddPower(tab, Annexation.PowerId, "ui/Icons/vd_power_annex");
+            ModePower.BuildDots();
+
+            // 选中框由全部神力共用，停留在本页签时会被重建的按钮盖住
+            Transform frame = PowerButtonSelector.instance.buttonSelectionSprite.transform;
+            if (frame.parent == tab.transform) frame.SetAsLastSibling();
 
             // PowersTab 仅在激活子节点数变化时重排；置 -1 强制热重载后重排
             tab._children = -1;
@@ -85,11 +89,10 @@ namespace DiplomacyOverhaul
             line.transform.localScale = new Vector3(1f, 48.3f, 1f);
         }
 
-        static PowerButton AddPower(PowersTab pTab, string pPowerId, string pIcon)
+        static void AddPower(PowersTab pTab, string pPowerId, string pIcon)
         {
-            PowerButton button = PowerButtonCreator.CreateGodPowerButton(pPowerId, SpriteTextureLoader.getSprite(pIcon));
-            PowerButtonCreator.AddButtonToTab(button, pTab);
-            return button;
+            PowerButtonCreator.AddButtonToTab(
+                PowerButtonCreator.CreateGodPowerButton(pPowerId, SpriteTextureLoader.getSprite(pIcon)), pTab);
         }
     }
 }

@@ -77,7 +77,7 @@ Players may issue persistent orders to any army of any kingdom; troops follow or
 - **Box Select** (no god power required):
   - Zoomed out: left-click and drag across army banners (if multiple realms are inside the box, only the realm with the most armies is selected). Zoomed in: vanilla unit box-selection selects their parent armies. Clicking a single banner also selects that army.
   - **Right-click** a city or open ground to issue the order; right-clicking the shared garrison/camp of all selected armies clears their orders. Press **Esc** to deselect.
-- **God Powers**: Use *Command Army*, *Kingdom Offensive*, and *Release Command* in the Diplomacy Overhaul tab; see [Powers, Plots and Settings](powers.md#war-powers).
+- **God Powers**: Use *Command Army* and *Hand Back Command* in the Diplomacy Overhaul tab; see [Powers, Plots and Settings](powers.md#war-powers).
 - **Map Feedback**: Selecting armies draws an arrow to the cursor and tints hovered cities by action (red for Attack, green for Garrison, white for Clear). Ordered armies display color-coded headcounts on their banners and an *Order* row in tooltips and windows.
 
 ## Sea Transport and Reinforcement

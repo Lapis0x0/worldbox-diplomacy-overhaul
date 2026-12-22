@@ -116,7 +116,7 @@ namespace DiplomacyOverhaul
 
         static bool AnyOwnPowerSelected() =>
             Selected(Powers.MakeVassal) || Selected(Powers.InciteIndependence) || Selected(Powers.GreatRebellion) || Selected(Powers.Mandate) || Selected(Powers.ReleaseCity)
-            || Selected(Powers.CommandArmy) || Selected(Powers.OrderKingdomAttack) || Selected(Powers.ReleaseArmy)
+            || Selected(Powers.CommandArmy) || Selected(Powers.ReleaseArmy)
             || Selected(Annexation.PowerId);
 
         static Kingdom Alive(Kingdom k) => k != null && !k.isRekt() && !k.isNeutral() ? k : null;
@@ -132,7 +132,7 @@ namespace DiplomacyOverhaul
         {
             if (!InputHelpers.mouseSupported || World.world.isBusyWithUI()) return;
             Vector2 mouse = World.world.getMousePos();
-            City source = Alive(Powers._source);
+            Kingdom source = Alive(Powers._source);
 
             if (Selected(Powers.CommandArmy) && Powers.AliveArmy(Powers._army))
             {
@@ -142,9 +142,9 @@ namespace DiplomacyOverhaul
             {
                 foreach (Army army in BoxCommand.SelectedArmies()) ArmyArrow(pAsset, army, mouse);
             }
-            else if (Selected(Powers.OrderKingdomAttack) && source != null)
+            else if (Selected(Powers.CommandArmy) && Powers._command.Second && source != null)
             {
-                foreach (Army army in Orders.ArmiesOf(source.kingdom)) ArmyArrow(pAsset, army, mouse);
+                foreach (Army army in Orders.ArmiesOf(source)) ArmyArrow(pAsset, army, mouse);
             }
             else if (Selected(Powers.ReleaseArmy))
             {
@@ -197,22 +197,22 @@ namespace DiplomacyOverhaul
                 return;
             }
             if (!AnyOwnPowerSelected()) return;
-            City source = Alive(Powers._source);
+            Kingdom source = Alive(Powers._source);
             Kingdom lord = Alive(Powers._lord);
 
-            if (Selected(Powers.CommandArmy))
+            if (Selected(Powers.CommandArmy) && !Powers._command.Second)
             {
                 Army army = Powers.AliveArmy(Powers._army) ? Powers._army : null;
                 if (army != null && hovered != null && Powers.ArmyUnderCursor() != army)
                     Zones(pAsset, hovered.zones, hovered == Orders.GetGarrison(army) ? ColorSource : TargetColor(Orders.KingdomOf(army), hovered));
             }
-            else if (Selected(Powers.OrderKingdomAttack))
+            else if (Selected(Powers.CommandArmy))
             {
-                if (source != null) Kingdom(pAsset, source.kingdom, ColorSource);
+                if (source != null) Kingdom(pAsset, source, ColorSource);
                 if (hovered != null)
                 {
                     if (source == null) Kingdom(pAsset, hovered.kingdom, ColorSource);
-                    else Zones(pAsset, hovered.zones, TargetColor(source.kingdom, hovered));
+                    else Zones(pAsset, hovered.zones, TargetColor(source, hovered));
                 }
             }
             else if (Selected(Powers.MakeVassal))
@@ -234,7 +234,7 @@ namespace DiplomacyOverhaul
                 if (annexer != null) Kingdom(pAsset, annexer, ColorSource);
                 if (hovered == null || hovered.kingdom == annexer) return;
                 if (annexer == null) Kingdom(pAsset, hovered.kingdom, ColorSource);
-                else if (Annexation._whole) Kingdom(pAsset, hovered.kingdom, ColorTarget);
+                else if (Annexation._mode.Second) Kingdom(pAsset, hovered.kingdom, ColorTarget);
                 else Zones(pAsset, hovered.zones, ColorTarget);
             }
             else if (Selected(Powers.ReleaseArmy))

@@ -2,6 +2,8 @@
 
 All mod powers and settings reside in the **Diplomacy Overhaul** tab on the bottom toolbar, organized from left to right into **Settings**, **Vassals**, **War**, and **Territory**. Two-step powers draw an arrow from the first selected target; clicking the first target again cancels the selection.
 
+**Command Army** and **Annex** each have two modes, marked by the dots on the button's lower edge: clicking the button repeatedly cycles through the first mode, the second mode and off. If you switch to another power midway, the mode is remembered for the next time you pick it.
+
 ## Vassal Powers
 
 | Power | Usage | Effect |
@@ -18,8 +20,7 @@ See [Overlords and Vassals](vassals.md) and [Dynastic Cycle](cycle.md) for detai
 
 | Power | Usage | Effect |
 |---|---|---|
-| Command Army | Click an army, then a target | Attack foreign city, garrison friendly city, camp on open ground, or click current post to clear |
-| Kingdom Offensive | Click a kingdom, then a target city | Orders every army of the realm to attack a foreign city or garrison a friendly city |
+| Command Army | **Single**: click an army, then a target. **Whole Kingdom**: click a kingdom, then a target city | Attack foreign city, garrison friendly city; a single army can also camp on open ground, or click its current post to clear |
 | Release Command | Click a kingdom | Clears manual player orders on all its armies (holding the power highlights active destinations on the map) |
 
 For quick box-select commands without switching powers, see [Guard, Local Armies and Command](military.md#player-command).
@@ -28,7 +29,7 @@ For quick box-select commands without switching powers, see [Guard, Local Armies
 
 | Power | Usage | Effect |
 |---|---|---|
-| Annex | Click the annexer, then one target after another; click the button again to switch from cities to kingdoms, and a third time to deselect | City: takes the clicked city; a kingdom that loses its capital picks a new one. Kingdom: absorbs all cities and vassals of the target (if the annexer is itself a vassal, the target's vassals go free) |
+| Annex | Click the annexer, then one target after another | City: takes the clicked city; a kingdom that loses its capital picks a new one. Kingdom: absorbs all cities and vassals of the target (if the annexer is itself a vassal, the target's vassals go free) |
 
 ## Mod Plots and Motives
 
