@@ -237,7 +237,7 @@ namespace DiplomacyOverhaul
                     _policies = NewSection("policies"), _bill = NewSection("bill") };
             }
             // 区块内容含直接写入的译文与按钮闭包持有的氏族，重新打开时一律重建
-            foreach (Section s in _sections) s.key = null;
+            foreach (Section s in _sections) s.Reset();
             _shell.Show(pKingdom);
             Refresh();
         }

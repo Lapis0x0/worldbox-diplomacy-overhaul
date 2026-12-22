@@ -23,8 +23,6 @@ namespace DiplomacyOverhaul
         public PolicyTab tab;
         public string icon;
         public float threshold = 0.5f;
-        // 仅供 Perf/Dev/ParlDev.cs 引用
-        public bool active => true;
         public Func<Kingdom, bool> shown = _ => true;
         public Func<Kingdom, bool> proposable;
         public Func<Kingdom, int> read;

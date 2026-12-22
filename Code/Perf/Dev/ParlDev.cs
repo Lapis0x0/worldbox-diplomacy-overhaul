@@ -395,7 +395,7 @@ namespace DiplomacyOverhaul.Perf
             {
                 if (!k.isAlive() || !k.isCiv() || !k.hasCities()) continue;
                 kingdoms++;
-                foreach (Policy p in Policies.All) if (p.active && p.shown(k)) dist[p.id][p.Get(k)]++;
+                foreach (Policy p in Policies.All) if (p.shown(k)) dist[p.id][p.Get(k)]++;
                 var ruling = Parliament.RulingClan(k);
                 foreach (City c in k.getCities())
                 {
@@ -508,7 +508,7 @@ namespace DiplomacyOverhaul.Perf
                         if (r >= rounds / 2) { string key = bill.policy.id; moves[key] = moves.TryGetValue(key, out int m) ? m + 1 : 1; }
                     }
                 }
-                foreach (Policy p in Policies.All) if (p.active && p.shown(k)) final[p.id][p.Get(k)]++;
+                foreach (Policy p in Policies.All) if (p.shown(k)) final[p.id][p.Get(k)]++;
                 foreach (ParliamentClan pc in clans)
                 {
                     factionSeats[pc.faction] = (factionSeats.TryGetValue(pc.faction, out int fs) ? fs : 0) + pc.seats;
@@ -544,7 +544,7 @@ namespace DiplomacyOverhaul.Perf
                         : "voice[none]";
                     var l = Parliament.Loyalty(k, pc);
                     Dev.Log($"  {Name(pc)} {voice} seats={pc.seats} stance=({pc.x:F2},{pc.y:F2}) coast={pc.coast:F2} foreign={pc.foreign:F2} far={pc.far:F2} promoted={pc.promoted:F2} dissent={l.dissent} grievance={l.grievance}");
-                    Dev.Log("      ideal " + string.Join(" ", Policies.All.Where(p => p.active && p.shown(k)).Select(p => $"{p.id.Replace("vd_pol_", "")}={Parliament.Ideal(k, pc, p):F2}/{p.Get(k)}")));
+                    Dev.Log("      ideal " + string.Join(" ", Policies.All.Where(p => p.shown(k)).Select(p => $"{p.id.Replace("vd_pol_", "")}={Parliament.Ideal(k, pc, p):F2}/{p.Get(k)}")));
                     foreach (var o in Parliament.Options(k, clans, pc).OrderByDescending(o => o.gain).Where(o => o.gain > 0f).Take(3))
                         Dev.Log($"      {o.bill.policy.id}->{o.bill.option} gain={o.gain:F2} margin={o.margin:F2}");
                 }
