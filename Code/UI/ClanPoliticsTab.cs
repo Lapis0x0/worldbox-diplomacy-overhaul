@@ -20,12 +20,10 @@ namespace DiplomacyOverhaul
         const float Map = 130f, Center = Map / 2f, Radius = 56f;
         const float SideX = Map + 10f, SideW = Inner - SideX - 6f, RowH = 8f;
         const float GrabDist = 10f, PickDist = 6f;
-        const float ButtonW = 36f;
         // 明细数值列宽，标签超出时截断
         const float ValueW = 20f;
 
         static readonly Color Plus = Hex("#9fe07a");
-        static readonly Color Idle = Hex("#8a8578");
 
         static RectTransform _body, _side;
         static Text _hint;
@@ -274,14 +272,7 @@ namespace DiplomacyOverhaul
             drag.cancel = () => _key = null;
 
             _side = Box(slot, SideX, 4f, SideW, SlotH - 8f, "side");
-            _hint = Text(_body, "", 2f, HintY, Inner - ButtonW - 8f, HintH, 6, Muted, TextAnchor.MiddleLeft).GetComponent<Text>();
-            RectTransform revert = Button(_body, Inner - ButtonW, HintY, ButtonW, HintH, "ui/special/special_buttonGray", () =>
-            {
-                StanceMap.Reset(_self);
-                Rebuild();
-            });
-            revert.name = "vd_clan_pol_reset";
-            Text(revert, LM.Get("vd_clan_pol_reset"), 0f, 0f, ButtonW, HintH, 6, StanceMap.Moved(_self) ? Color.white : Idle, TextAnchor.MiddleCenter);
+            _hint = Text(_body, "", 2f, HintY, Inner - 4f, HintH, 6, Muted, TextAnchor.MiddleLeft).GetComponent<Text>();
             Live(new Vector2(_self.x, _self.y), false);
         }
 

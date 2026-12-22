@@ -60,6 +60,7 @@ namespace DiplomacyOverhaul
             AddPower(tab, Powers.GreatRebellion, "ui/Icons/iconFireSkull");
             AddPower(tab, Powers.Mandate, "ui/Icons/vd_power_mandate");
             AddPower(tab, Powers.ReleaseCity, "ui/Icons/vd_power_release_city");
+            if (Settings.ParliamentEnabled) AddPower(tab, DivineWill.PowerId, "ui/Icons/actor_traits/iconDivineScar");
             if (Military.On)
             {
                 AddSeparator(tab);

@@ -2,7 +2,7 @@
 
 All mod powers and settings reside in the **Diplomacy Overhaul** tab on the bottom toolbar, organized from left to right into **Settings**, **Vassals**, **War**, and **Territory**. Two-step powers draw an arrow from the first selected target; clicking the first target again cancels the selection.
 
-**Command Army** and **Annex** each have two modes, marked by the dots on the button's lower edge: clicking the button repeatedly cycles through the first mode, the second mode and off. If you switch to another power midway, the mode is remembered for the next time you pick it.
+**Command Army** and **Annex** each have two modes and **Withdraw Divine Will** has three, marked by the dots on the button's lower edge: clicking the button repeatedly cycles through the modes and then off. If you switch to another power midway, the mode is remembered for the next time you pick it.
 
 ## Vassal Powers
 
@@ -13,6 +13,7 @@ All mod powers and settings reside in the **Diplomacy Overhaul** tab on the bott
 | Great Rebellion | Click a kingdom | Triggers an immediate Great Rebellion |
 | Mandate | Click a great power | Advances the Dynastic Cycle one phase (advancing from Decline triggers a Great Rebellion) |
 | Release as Vassal | Click a non-capital city | Releases the city as a vassal of its former realm |
+| Withdraw Divine Will | Click a city to affect its **Kingdom**, **Clan** or **Bloc**, depending on the mode | Clears the effects of dragging clans on the stance chart: they return to their natural stance and stay in or leave their bloc on their own (see [Parliament](parliament.md)) |
 
 See [Overlords and Vassals](vassals.md) and [Dynastic Cycle](cycle.md) for detailed rules.
 

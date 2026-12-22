@@ -631,6 +631,8 @@ namespace DiplomacyOverhaul
                 foreach (Actor a in k.units) a.setStatsDirty();
             }
             ParliamentWindow.OnToggle(pEnabled);
+            if (World.world.isAnyPowerSelected()) PowerButtonSelector.instance.unselectAll();
+            ModTab.Build();
         }
 
         public static void Session(Kingdom pKingdom)

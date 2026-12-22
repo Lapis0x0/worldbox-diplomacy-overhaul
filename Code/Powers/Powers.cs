@@ -77,6 +77,7 @@ namespace DiplomacyOverhaul
             InitReleaseCity();
             InitOrders();
             Annexation.Init();
+            DivineWill.Init();
         }
 
         // 「指挥军队」神力：两档分别为指挥单支军队与调动全国军队

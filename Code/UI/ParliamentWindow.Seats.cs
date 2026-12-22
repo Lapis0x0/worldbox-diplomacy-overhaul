@@ -391,8 +391,6 @@ namespace DiplomacyOverhaul
             drag.begin = pc =>
             {
                 if (_selected != pc.Key) _selected = -1;
-                _dragged = pc.Key;
-                _will.root.gameObject.SetActive(false);
                 ApplySelection();
             };
             drag.move = (pc, p) => (hint.text, hint.color) = map.Describe(pc, map.Highlight(pc, p, true).outcome);
@@ -410,29 +408,7 @@ namespace DiplomacyOverhaul
             drag.cancel = () => _compass.key = null;
         }
 
-        const float GrabDist = 8f, ResetW = 34f, ResetH = 11f;
-
-        // 坐标图下方：被拖动过的氏族与「复原」。优先取选中的氏族，未选中时取最近拖动的一家
-        static ParliamentClan WillTarget(List<ParliamentClan> pClans)
-        {
-            long key = _selected >= 0 ? _selected : _dragged;
-            ParliamentClan pc = key >= 0 ? pClans.Find(c => c.Key == key) : null;
-            return StanceMap.Moved(pc) ? pc : null;
-        }
-
-        static void Will(ParliamentClan pClan)
-        {
-            if (pClan == null) return;
-            float x = LeftX + ListW + 4f, y = ListY + CompassSize + 3f, w = CompassSize - ResetW - 3f;
-            Text(_parent, UiKit.Fit(pClan.clan.name, 6, w), x, y, w, ResetH, 6, Muted, TextAnchor.MiddleLeft);
-            RectTransform reset = Button(_parent, x + CompassSize - ResetW, y, ResetW, ResetH, "ui/special/special_buttonGray", () =>
-            {
-                StanceMap.Reset(pClan);
-                Refresh();
-            });
-            reset.name = "vd_stance_reset";
-            Text(reset, LM.Get("vd_clan_pol_reset"), 0f, 0f, ResetW, ResetH, 6, Color.white, TextAnchor.MiddleCenter);
-        }
+        const float GrabDist = 8f;
 
         static void Dimmable(ParliamentClan pClan, RectTransform pTarget, float pAlpha)
         {

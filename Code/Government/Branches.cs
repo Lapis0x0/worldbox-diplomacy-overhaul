@@ -512,6 +512,16 @@ namespace DiplomacyOverhaul
             else pBranch.clan.data.removeString(KeyMemories + pBranch.Seq);
         }
 
+        // 含休眠支系
+        public static List<Branch> Where(Predicate<Branch> pMatch)
+        {
+            LoadAll();
+            var list = new List<Branch>();
+            foreach (Branch b in _byId.Values)
+                if (ParliamentClan.Live(b.clan) && pMatch(b)) list.Add(b);
+            return list;
+        }
+
         public static void SaveVoice(Branch pBranch)
         {
             if (ParliamentClan.Live(pBranch.clan)) Save(pBranch.clan, Load(pBranch.clan));

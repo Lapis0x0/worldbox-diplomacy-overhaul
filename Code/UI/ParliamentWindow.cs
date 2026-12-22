@@ -28,11 +28,9 @@ namespace DiplomacyOverhaul
         static Kingdom _kingdom;
         internal static Kingdom Kingdom => _kingdom;
         static long _selected = -1;
-        // 本次打开以来最近一次在坐标图上拖动的氏族
-        static long _dragged = -1;
         static PolicyTab _tab = PolicyTab.Domestic;
         internal static string _open;
-        static Section _frame, _regime, _seats, _clans, _compass, _will, _policies, _bill;
+        static Section _frame, _regime, _seats, _clans, _compass, _policies, _bill;
         static Section[] _sections;
         static Section _section;
         static RectTransform _parent;
@@ -213,13 +211,12 @@ namespace DiplomacyOverhaul
         {
             if (pKingdom == null || !pKingdom.isAlive() || !Settings.ParliamentEnabled) return;
             if (_kingdom != pKingdom) _selected = -1;
-            _dragged = -1;
             _kingdom = pKingdom;
             KingdomTabWindow.Current = pKingdom;
             if (_shell.Create())
             {
                 _sections = new[] { _frame = NewSection("frame"), _regime = NewSection("regime"), _seats = NewSection("seats"), _clans = NewSection("clans"), _compass = NewSection("compass"),
-                    _will = NewSection("will"), _policies = NewSection("policies"), _bill = NewSection("bill") };
+                    _policies = NewSection("policies"), _bill = NewSection("bill") };
             }
             _shell.Show(pKingdom);
             Refresh();
@@ -286,9 +283,6 @@ namespace DiplomacyOverhaul
             var pk = new System.Text.StringBuilder(clanKey).Append(republic).Append('|');
             foreach (ParliamentClan pc in clans) pk.Append(pc.x.ToString("F2")).Append(',').Append(pc.y.ToString("F2")).Append('|');
             built |= Build(_compass, pk.ToString(), () => Compass(clans, LeftX + ListW + 4f, ListY, CompassSize, CompassSize));
-            ParliamentClan moved = WillTarget(clans);
-            Build(_will, k + moved?.Key + moved?.clan.name, () => Will(moved));
-            _will.root.gameObject.SetActive(true);
 
             Bill bill = Parliament.GetBill(_kingdom);
             var ok = new System.Text.StringBuilder(k).Append((int)_tab).Append('|').Append(_open).Append('|').Append(republic).Append('|');

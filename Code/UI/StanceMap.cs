@@ -223,16 +223,6 @@ namespace DiplomacyOverhaul
             }
         }
 
-        public static bool Moved(ParliamentClan pClan) => pClan?.branch != null && (pClan.branch.gx != 0f || pClan.branch.gy != 0f);
-
-        // 清零神意，集团归属不变
-        public static void Reset(ParliamentClan pClan)
-        {
-            if (Dragging || pClan?.branch == null) return;
-            pClan.branch.gx = pClan.branch.gy = 0f;
-            Branches.SaveVoice(pClan.branch);
-        }
-
         // 松手后的集团变动；无变动时返回空
         public (string text, Color color) Describe(ParliamentClan pClan, Outcome pOutcome)
         {

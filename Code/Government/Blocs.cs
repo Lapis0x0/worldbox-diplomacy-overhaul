@@ -372,10 +372,28 @@ namespace DiplomacyOverhaul
             Dictionary<long, int> map = LoadProtect(pKingdom);
             int year = Date.getCurrentYear();
             foreach (long key in pKeys) map[key] = year + ProtectYears;
+            SaveProtect(pKingdom, map);
+        }
+
+        static void SaveProtect(Kingdom pKingdom, Dictionary<long, int> pMap)
+        {
+            int year = Date.getCurrentYear();
             var parts = new List<string>();
-            foreach (var pair in map)
+            foreach (var pair in pMap)
                 if (pair.Value > year) parts.Add(pair.Key + ":" + pair.Value);
-            pKingdom.data.set(KeyProtect, string.Join(";", parts));
+            if (parts.Count > 0) pKingdom.data.set(KeyProtect, string.Join(";", parts));
+            else pKingdom.data.removeString(KeyProtect);
+        }
+
+        // 提前解除入团保护；原本不在保护期内时返回 false
+        public static bool Unprotect(Kingdom pKingdom, long pKey)
+        {
+            if (!Protected(pKingdom, pKey)) return false;
+            Dictionary<long, int> map = LoadProtect(pKingdom);
+            map.Remove(pKey);
+            SaveProtect(pKingdom, map);
+            _snapshots.Remove(pKingdom.id);
+            return true;
         }
 
         public static bool Protected(Kingdom pKingdom, long pKey)

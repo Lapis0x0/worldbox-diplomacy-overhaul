@@ -117,7 +117,8 @@ namespace DiplomacyOverhaul
         static bool AnyOwnPowerSelected() =>
             Selected(Powers.MakeVassal) || Selected(Powers.InciteIndependence) || Selected(Powers.GreatRebellion) || Selected(Powers.Mandate) || Selected(Powers.ReleaseCity)
             || Selected(Powers.CommandArmy) || Selected(Powers.ReleaseArmy)
-            || Selected(Annexation.PowerId);
+            || Selected(Annexation.PowerId)
+            || Selected(DivineWill.PowerId);
 
         static Kingdom Alive(Kingdom k) => k != null && !k.isRekt() && !k.isNeutral() ? k : null;
         static City Alive(City c) => c != null && !c.isRekt() ? c : null;
@@ -241,6 +242,11 @@ namespace DiplomacyOverhaul
             {
                 if (hovered != null && Orders.CommandedOf(hovered.kingdom).Count > 0)
                     Kingdom(pAsset, hovered.kingdom, ColorSource);
+            }
+            else if (Selected(DivineWill.PowerId))
+            {
+                if (hovered == null || DivineWill.Covered(hovered) is not List<City> covered) return;
+                foreach (City city in covered) Zones(pAsset, city.zones, ColorSource);
             }
             else if (Selected(Powers.ReleaseCity))
             {
