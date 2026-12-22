@@ -16,7 +16,7 @@ While parliament handles routine policy votes, **political situations** resolve 
 Triggered when two parliamentary blocs each hold over 30% of seats and harbor mutual hostility.
 
 - **Dynamics**: Deeper hostility drives the crisis toward breakdown, exacerbated by vast territory or dynastic decline; a Prime dynasty or a royal clan outside both blocs dampens escalation. In *Opposing Camps*, prolonged deadlock can wear both sides into compromise; *Mutual Sabotage* is hard to reverse; *Total Rupture* advances relentlessly until one side collapses or the system breaks.
-- **Hostile Voting & Bloc Lock**: Bills proposed by one rival bloc face heightened opposition from the other, deepening grudges with every vote. Members of both blocs cannot leave, defect, or merge during the crisis or for 10 years afterward.
+- **Hostile Voting & Bloc Lock**: Bills proposed by one rival bloc face heightened opposition from the other, deepening grudges with every vote. Members of both blocs cannot leave, defect, or merge during the crisis or for 10 years afterward; clans dragged by the player are exempt.
 - **Stages**: Progresses through *Opposing Camps → Mutual Sabotage → Total Rupture*, potentially impairing [administrative efficiency](treasury.md#administrative-efficiency), raising bill thresholds, or reducing city loyalty.
 
 | Stability Restored (Left) | Breakdown (Right) |

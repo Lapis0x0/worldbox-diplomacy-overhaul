@@ -407,6 +407,10 @@ namespace DiplomacyOverhaul.Perf
                     }
                     else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
                     break;
+                case "uidrop":
+                    if (_held != null) Release(_held);
+                    _held = null;
+                    break;
                 case "uidrag":
                     if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow dw) && dw != null && FindDeep(dw.transform, a[2]) is Transform dragged)
                     {
@@ -432,8 +436,8 @@ namespace DiplomacyOverhaul.Perf
                             ped.position = Vector2.Lerp(from, to, i / 8f);
                             UnityEngine.EventSystems.ExecuteEvents.Execute(ped.pointerDrag, ped, UnityEngine.EventSystems.ExecuteEvents.dragHandler);
                         }
-                        UnityEngine.EventSystems.ExecuteEvents.Execute(ped.pointerPress, ped, UnityEngine.EventSystems.ExecuteEvents.pointerUpHandler);
-                        UnityEngine.EventSystems.ExecuteEvents.Execute(ped.pointerDrag, ped, UnityEngine.EventSystems.ExecuteEvents.endDragHandler);
+                        if (a.Length > 7 && a[7] == "hold") _held = ped;
+                        else Release(ped);
                         Log($"  hit={top.name} down={ped.pointerPress?.name ?? "null"} drag={ped.pointerDrag?.name ?? "null"}");
                     }
                     else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
@@ -732,6 +736,15 @@ namespace DiplomacyOverhaul.Perf
             abilities.Sort(); all.Sort();
             string P(List<int> l, int pct) => l.Count == 0 ? "-" : l[System.Math.Min(l.Count - 1, l.Count * pct / 100)].ToString();
             Log($"@kingages minors={minors}/{kings} kings p10={P(abilities, 10)} p50={P(abilities, 50)} p90={P(abilities, 90)} adults({all.Count}) p10={P(all, 10)} p25={P(all, 25)} p50={P(all, 50)} p75={P(all, 75)} p90={P(all, 90)}");
+        }
+
+        // uidrag 附带 hold 时保留的拖动，由 uidrop 松开
+        static UnityEngine.EventSystems.PointerEventData _held;
+
+        static void Release(UnityEngine.EventSystems.PointerEventData pDrag)
+        {
+            UnityEngine.EventSystems.ExecuteEvents.Execute(pDrag.pointerPress, pDrag, UnityEngine.EventSystems.ExecuteEvents.pointerUpHandler);
+            UnityEngine.EventSystems.ExecuteEvents.Execute(pDrag.pointerDrag, pDrag, UnityEngine.EventSystems.ExecuteEvents.endDragHandler);
         }
 
         static Transform FindDeep(Transform pRoot, string pName)

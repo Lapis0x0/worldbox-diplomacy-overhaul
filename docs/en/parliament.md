@@ -22,7 +22,7 @@ When leadership passes to a new head, the clan's stance shifts only partially to
 
 Clans may carry stance traits (*Conservative*, *Reformist*, *Centralist*, *Decentralist*), locking them to that side of the axis while lineage and leadership determine intensity. These traits can be assigned in the Clan Trait Editor.
 
-The **Politics** tab of the clan window charts the clan's position in parliament along with every bloc's area. Drag the clan and click **Save** to rewrite its stance (recorded as *Divine Will*; leadership changes and other factors still shift it afterward); **Reset** clears Divine Will and returns the clan to its natural stance, keeping its bloc. Placing it inside a bloc's area joins that bloc, moving it out leaves, and placing it beside an unaligned clan forms a new bloc with them. Click any other clan on the chart to switch the window to that clan, so every clan in the realm can be adjusted from the same tab. Clans placed in a bloc this way will not leave over low opinion for 10 years.
+The **Politics** tab of the clan window charts the clan's position in parliament along with every bloc's area. Drag the clan to rewrite its stance (recorded as *Divine Will*; leadership changes and other factors still shift it afterward); **Reset** clears Divine Will and returns the clan to its natural stance, keeping its bloc. Placing it inside a bloc's area joins that bloc, moving it out leaves, and placing it beside an unaligned clan forms a new bloc with them. Click any other clan on the chart to switch the window to that clan, so every clan in the realm can be adjusted from the same tab. Clans placed in a bloc this way will not leave over low opinion for 10 years.
 
 The two axes divide parliament into four color-coded factions:
 
@@ -82,7 +82,7 @@ Enacted policies are recorded in the world log; disabling *Policy notices* in se
 
 ### Parliament and Bloc Interfaces
 
-- **Parliament Window**: The left panel shows the seat hemicycle, clan list, and stance chart (with the royal clan crowned and Royal Kin directly below); the right panel lists policies and the active bill. When blocs exist, the hemicycle displays bloc bands and names along the outer arc, with a **Show Blocs** toggle in the top right to switch between bloc and faction views.
+- **Parliament Window**: The left panel shows the seat hemicycle, clan list, and stance chart (with the royal clan crowned and Royal Kin directly below); the right panel lists policies and the active bill. When blocs exist, the hemicycle displays bloc bands and names along the outer arc, with a **Show Blocs** toggle in the top right to switch between bloc and faction views. Any clan on the stance chart can be dragged directly, following the same rules as the **Politics** tab; seats and bill votes update accordingly.
 - **Bloc Layer & List**: On the bottom *Noosphere & Life* bar, the **Bloc Layer** sits beside the Clan Layer (also accessible via Z/X cycling), coloring cities by bloc and opening the bloc window on click. Above it sits the **Bloc List**, summarizing every bloc worldwide with sorting by seats, clans, or kingdom.
 
 ### Player Controls

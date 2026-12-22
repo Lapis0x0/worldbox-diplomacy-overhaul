@@ -270,7 +270,7 @@ namespace DiplomacyOverhaul
 
         internal const float ToggleW = 39f;
 
-        const float BlocAlpha = 0.3f, BlocDim = 0.08f, BorderAlpha = 0.8f, BorderDim = 0.2f, BorderWidth = 1f;
+        const float BlocAlpha = StanceMap.BlocAlpha, BlocDim = 0.08f, BorderAlpha = StanceMap.EdgeAlpha, BorderDim = 0.2f, BorderWidth = 1f;
 
         static BlocShape Shape(RectTransform pParent, float pW, float pH, Color pColor, float pAlpha = BlocAlpha)
         {
@@ -363,31 +363,75 @@ namespace DiplomacyOverhaul
             Text(slot, LM.Get("vd_parliament_local"), 0f, pH - 9f, pW, 8f, 5, Muted, TextAnchor.MiddleCenter);
             Text(slot, LM.Get("vd_parliament_radical"), 4f, cy - 9f, 30f, 8f, 5, Muted, TextAnchor.MiddleLeft);
             Text(slot, LM.Get("vd_parliament_conservative"), pW - 34f, cy - 9f, 30f, 8f, 5, Muted, TextAnchor.MiddleRight);
-            float rx = pW / 2f - 8f, ry = pH / 2f - 12f;
+            var map = new StanceMap(slot, new Vector2(pW / 2f - 8f, pH / 2f - 12f), _kingdom, pClans, _blocs);
             foreach (Bloc b in _blocs)
             {
-                var pts = new List<Vector2>();
-                foreach (ParliamentClan m in b.members) pts.Add(new Vector2(cx - m.x * rx, cy - m.y * ry));
-                BlocShape shape = Shape(slot, pW, pH, BlocColor(b));
-                shape.Hull(pts, 6f);
-                DimShape(b, shape, BlocAlpha, BlocDim);
-                BlocShape border = Shape(slot, pW, pH, BlocColor(b), BorderAlpha);
-                border.stroke = BorderWidth;
-                border.Hull(pts, 6f);
-                DimShape(b, border, BorderAlpha, BorderDim);
+                (BlocShape fill, BlocShape edge) = map.DrawBloc(b, false);
+                DimShape(b, fill, BlocAlpha, BlocDim);
+                DimShape(b, edge, BorderAlpha, BorderDim);
             }
-            var points = new List<Vector3>();
-            var owners = new long[pClans.Count];
             foreach (ParliamentClan pc in pClans)
             {
-                float size = 3f + Mathf.Sqrt(pc.seats) * 0.45f;
-                float x = cx - pc.x * rx, y = cy - pc.y * ry;
-                owners[points.Count] = pc.Key;
-                points.Add(new Vector3(x, y));
-                Dimmable(pc, Swatch(slot, x - size / 2f, y - size / 2f, size, FactionColor(pc.faction), 1f), 0.3f);
-                if (pc.ruling) Dimmable(pc, Icon(slot, RulerTitles.CrownIcon(_kingdom), x - 5f, y - size / 2f - 10f, 10f), 0.3f);
+                (RectTransform dot, RectTransform crown) = map.DrawClan(pc);
+                Dimmable(pc, dot, 0.3f);
+                if (crown != null) Dimmable(pc, crown, 0.3f);
             }
-            PointClicks(slot, points, owners, 8f);
+            Text hint = Text(_parent, "", pX, pY + pH + 3f, pW, 30f, 6, Muted, TextAnchor.UpperCenter).GetComponent<Text>();
+            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            slot.name = "vd_stance_map";
+            slot.GetComponent<Image>().raycastTarget = true;
+            StanceDrag drag = slot.gameObject.AddComponent<StanceDrag>();
+            drag.map = map;
+            drag.grab = p =>
+            {
+                ParliamentClan pc = map.Nearest(p, GrabDist, _selected);
+                return pc?.branch != null ? pc : null;
+            };
+            drag.begin = pc =>
+            {
+                if (_selected != pc.Key) _selected = -1;
+                _dragged = pc.Key;
+                _will.root.gameObject.SetActive(false);
+                ApplySelection();
+            };
+            drag.move = (pc, p) => (hint.text, hint.color) = map.Describe(pc, map.Highlight(pc, p, true).outcome);
+            drag.drop = (pc, p) =>
+            {
+                map.Commit(pc, p);
+                _compass.key = null;
+                Refresh();
+            };
+            drag.click = p =>
+            {
+                ParliamentClan pc = map.Nearest(p, GrabDist);
+                if (pc != null) Select(pc.Key);
+            };
+            drag.cancel = () => _compass.key = null;
+        }
+
+        const float GrabDist = 8f, ResetW = 34f, ResetH = 11f;
+
+        // 坐标图下方：被拖动过的氏族与「复原」。优先取选中的氏族，未选中时取最近拖动的一家
+        static ParliamentClan WillTarget(List<ParliamentClan> pClans)
+        {
+            long key = _selected >= 0 ? _selected : _dragged;
+            ParliamentClan pc = key >= 0 ? pClans.Find(c => c.Key == key) : null;
+            return StanceMap.Moved(pc) ? pc : null;
+        }
+
+        static void Will(ParliamentClan pClan)
+        {
+            if (pClan == null) return;
+            float x = LeftX + ListW + 4f, y = ListY + CompassSize + 3f, w = CompassSize - ResetW - 3f;
+            Text(_parent, UiKit.Fit(pClan.clan.name, 6, w), x, y, w, ResetH, 6, Muted, TextAnchor.MiddleLeft);
+            RectTransform reset = Button(_parent, x + CompassSize - ResetW, y, ResetW, ResetH, "ui/special/special_buttonGray", () =>
+            {
+                StanceMap.Reset(pClan);
+                Refresh();
+            });
+            reset.name = "vd_stance_reset";
+            Text(reset, LM.Get("vd_clan_pol_reset"), 0f, 0f, ResetW, ResetH, 6, Color.white, TextAnchor.MiddleCenter);
         }
 
         static void Dimmable(ParliamentClan pClan, RectTransform pTarget, float pAlpha)
@@ -403,6 +447,5 @@ namespace DiplomacyOverhaul
         {
             _section.dims.Add(new Dim { clan = -1, bloc = pBloc.Key, shape = true, graphic = pGraphic, alpha = pDim, lit = pLit });
         }
-
     }
 }

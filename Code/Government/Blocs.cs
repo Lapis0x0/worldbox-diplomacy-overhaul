@@ -293,14 +293,28 @@ namespace DiplomacyOverhaul
             pKingdom.data.set(KeyNext, id + 1);
             list.Add((id, new List<long> { pFounder.Key, pPartner.Key }));
             Dictionary<int, string> names = LoadNames(pKingdom);
-            var taken = new Dictionary<int, string>();
-            foreach (var (bid, keys) in list)
-                if (bid != id && keys.Count >= 2 && names.TryGetValue(bid, out string n)) taken[bid] = n;
-            ParliamentClan leader = pFounder.seats >= pPartner.seats ? pFounder : pPartner;
-            names[id] = FoundingCity(taken, leader, new[] { pFounder, pPartner });
+            names[id] = NewCity(list, names, pFounder, pPartner);
             Save(pKingdom, list);
             SaveNames(pKingdom, names, list);
             return id;
+        }
+
+        // pList 须已移除两家的旧归属，其原集团因此解散时城名可沿用
+        static string NewCity(List<(int id, List<long> keys)> pList, Dictionary<int, string> pNames, ParliamentClan pFounder, ParliamentClan pPartner)
+        {
+            var taken = new Dictionary<int, string>();
+            foreach (var (id, keys) in pList)
+                if (keys.Count >= 2 && pNames.TryGetValue(id, out string n)) taken[id] = n;
+            return FoundingCity(taken, pFounder.seats >= pPartner.seats ? pFounder : pPartner, new[] { pFounder, pPartner });
+        }
+
+        // 两家此时结成集团将取的名称
+        public static string FoundName(Kingdom pKingdom, ParliamentClan pFounder, ParliamentClan pPartner)
+        {
+            var list = Load(pKingdom);
+            Remove(list, pFounder.Key);
+            Remove(list, pPartner.Key);
+            return LM.Get("vd_bloc_name").Replace("$city$", NewCity(list, LoadNames(pKingdom), pFounder, pPartner));
         }
 
         public static void Join(Kingdom pKingdom, Bloc pBloc, ParliamentClan pClan)
