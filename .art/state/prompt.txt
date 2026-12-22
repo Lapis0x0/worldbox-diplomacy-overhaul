@@ -1,0 +1,11 @@
+I am making icons for a mod of the game WorldBox, and I need one new icon that belongs to the same family.
+
+Image 1 is a sheet of original icons from the game. Image 2 is a sheet of the icons we already made for our mod: they are the closest guide, the new icon should look like the next one in that set. Study both: the shapes, the sense of humor, the amount of detail, the size of the pixels, the colors. Many of them are one plain thing, or two things put together in a funny, instantly readable way: a kingdom is a little house sitting inside a crown, loyalty is a heart wearing a crown, a king is a grumpy purple blob with a crown. They never look like polished mobile-game art.
+
+Image 3 shows the four icons that will sit right next to the new one: a parliament, a golden laurel wreath, a crown, and two rulers back to back.
+
+What the button opens: "State Affairs", the page where a kingdom is governed. It holds two sub-pages: the parliament, where noble houses argue and vote on policies, and the reforms, which the ruler pushes through the realm city by city.
+
+What to draw is entirely up to you: the idea, the object, the colors, the joke. Surprise me. It only has to be easy to tell apart from its four neighbours.
+
+Draw 6 completely different ideas in a 3x2 sheet. Use the same chunky pixels and the same level of detail as images 1 and 2: each icon about 22 pixel blocks across, no anti-aliasing, no gradients, no text. Each is centered in its own equal cell, about 40% of the cell width, on a flat uniform medium grey (#808080) background, no shadows on the background, no borders, no labels.

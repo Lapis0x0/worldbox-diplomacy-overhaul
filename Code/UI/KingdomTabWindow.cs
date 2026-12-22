@@ -25,9 +25,9 @@ namespace DiplomacyOverhaul
         public Func<bool> enabled = () => true;
         public string before, spacer;
 
-        // 同组页面：成员以 host 指向组长，共用组长的侧栏按钮，以窗口右侧的页签互相切换；sideKey 为组长侧栏按钮的名称
+        // 同组页面：成员以 host 指向组长，共用组长的侧栏按钮，以窗口右侧的页签互相切换；sideKey 与 sideIcon 为组长侧栏按钮的名称与图标
         public KingdomTabWindow host;
-        public string sideKey;
+        public string sideKey, sideIcon;
         public Action<Kingdom, GameObject> pageTip;
         KingdomTabWindow _last;
 
@@ -123,7 +123,7 @@ namespace DiplomacyOverhaul
             }
             go.GetComponent<Image>().sprite = SpriteTextureLoader.getSprite("ui/tab_button_vertical");
             Image icon = go.transform.Find("Icon")?.GetComponent<Image>();
-            if (icon != null) icon.sprite = SpriteTextureLoader.getSprite(_icon);
+            if (icon != null) icon.sprite = SpriteTextureLoader.getSprite(sideIcon ?? _icon);
             TipButton tip = go.GetComponent<TipButton>();
             if (tip != null)
             {
@@ -259,8 +259,8 @@ namespace DiplomacyOverhaul
 
         // ---- 同组页签：排在右边框外，与左侧原版页签栏同一起始高度；手机端无悬停，名称直接写在页签上 ----
 
-        const float PagesY = 88f, PagesInset = 4f, PageW = 23f, PageGap = 1f, PageIcon = 15f, PageTextY = 24f, PageChar = 9f;
-        const int PageFont = 7;
+        const float PagesY = 88f, PagesInset = 4f, PageW = 23f, PageGap = 1f, PageIcon = 15f, PageTextY = 19f, PageChar = 9f;
+        const int PageFont = 8;
 
         static RectTransform _pages;
         static int _pageCount;
@@ -294,7 +294,7 @@ namespace DiplomacyOverhaul
                 // 原版左侧页签贴图水平镜像
                 RectTransform back = UiKit.Sliced(tab, page == this ? "ui/tab_button_vertical_selected" : "ui/tab_button_vertical", PageW, 0f, PageW, height);
                 back.localScale = new Vector3(-1f, 1f, 1f);
-                UiKit.Icon(tab, page._icon, (PageW - PageIcon) / 2f, 6f, PageIcon);
+                UiKit.Icon(tab, page._icon, (PageW - PageIcon) / 2f, 4f, PageIcon);
                 PageText(tab, LM.Get(page.id), length);
                 if (page.pageTip != null) tab.gameObject.AddComponent<HoverPointer>().show = () => page.pageTip(Current, tab.gameObject);
                 y += height + PageGap;

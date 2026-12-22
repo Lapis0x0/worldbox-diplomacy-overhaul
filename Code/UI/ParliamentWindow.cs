@@ -76,7 +76,7 @@ namespace DiplomacyOverhaul
         {
             _shell = new KingdomTabWindow(WindowId, IconPath, 1, W, H, Open, Tick)
             {
-                enabled = () => Settings.ParliamentEnabled, spacer = "space (2)", sideKey = "vd_state"
+                enabled = () => Settings.ParliamentEnabled, spacer = "space (2)", sideKey = "vd_state", sideIcon = "ui/Icons/vd_state"
             };
             _shell.Init();
             foreach (RectTransform t in Resources.FindObjectsOfTypeAll<RectTransform>())
