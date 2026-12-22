@@ -24,10 +24,8 @@ namespace DiplomacyOverhaul
             Kingdom k = KingdomOn(pZone);
             if (k == null) return null;
             Kingdom root = Vassals.Root(k);
-            Alliance alliance = root.getAlliance();
-            if (alliance != null) return alliance;
-            if (root != k || Vassals.HasVassals(k)) return root;
-            return pZone.city;
+            // 未结盟的国家归为整体；原版在此按城市划分，会画出城界
+            return (IMetaObject)root.getAlliance() ?? root;
         }
 
         static Kingdom KingdomOn(TileZone pZone)
@@ -51,15 +49,13 @@ namespace DiplomacyOverhaul
             {
                 Kingdom root = Vassals.Root(k);
                 bool hasAlliance = root.getAlliance() != null;
-                bool inBloc = root != k || Vassals.HasVassals(k);
                 foreach (City city in k.getCities())
                 {
                     foreach (TileZone zone in city.zones)
                     {
                         zones.drawBegin();
                         if (hasAlliance) zones.drawZoneMeta(zone, MetaTypeLibrary.alliance, _campOnZone);
-                        else if (inBloc) zones.drawZoneMeta(zone, MetaTypeLibrary.kingdom, RootOnZone);
-                        else zones.drawZoneCity(zone);
+                        else zones.drawZoneMeta(zone, MetaTypeLibrary.kingdom, RootOnZone);
                         zones.drawEnd(zone);
                     }
                 }

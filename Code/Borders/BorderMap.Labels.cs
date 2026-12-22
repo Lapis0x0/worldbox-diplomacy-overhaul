@@ -70,7 +70,7 @@ namespace DiplomacyOverhaul.Borders
             if (_layer.id == "alliance")
             {
                 Kingdom root = kingdom == null ? null : Vassals.Root(kingdom);
-                pOuter = _isCity[m] ? root : (object)_metas[m];
+                pOuter = _metas[m];
                 pInner = (object)root ?? pOuter;
                 return;
             }
