@@ -462,35 +462,36 @@ namespace DiplomacyOverhaul.Borders
                 if (meta != null && meta.isAlive() && anchor?.city != null)
                 {
                     ColorAsset color = meta.getColor();
-                    // 拉近仅绘边时仍先按非透明填充计算颜色键与墨线深浅，再清零填充。
+                    // 颜色键取未清除填充时的底色，拉近只画边时也不变。
                     fill = color.getColorBorderInsideAlpha32();
                     Color32 edge = color.getColorMainSecond32();
                     _calc.checkFadeAndSelectionColors(anchor, ref fill, ref edge, 0f, meta, _layer, meta.isFavorite());
                     Color32 tone = fill;
                     key = tone.r << 16 | tone.g << 8 | tone.b;
-                    if (clear) fill = Clear;
-                    if (tone.r * 0.2126f + tone.g * 0.7152f + tone.b * 0.0722f >= 40f)
-                    {
-                        ink = Color32.Lerp(InkDark, edge, 0.1f);
-                        ink.a = edge.a;
-                    }
-                    else
-                    {
-                        ink = Color32.Lerp(tone, InkLight, 0.45f);
-                        ink.a = (byte)(edge.a * 0.85f);
-                    }
                     if (clear)
                     {
+                        // 原版拉近后不再调用高亮绘制，_lift 停留在最后悬停的一方，此时不得据其提亮。
+                        fill = Clear;
                         ink = Color32.Lerp(edge, InkDark, 0.3f);
                         ink.a = edge.a;
                         inner = ink;
                         inner.a = (byte)(edge.a * 0.6f);
                     }
-                    rim = Color32.Lerp(tone, edge, 0.5f);
-                    rim.a = (byte)Math.Min(edge.a, fill.a + (cities ? 80 : 60));
-                    if (_lift[m] != LiftNone && !NoLift) fill = Lift(fill, _lift[m] == LiftSelf ? _liftColor : _enemyColor, clear);
-                    if (!clear)
+                    else
                     {
+                        if (tone.r * 0.2126f + tone.g * 0.7152f + tone.b * 0.0722f >= 40f)
+                        {
+                            ink = Color32.Lerp(InkDark, edge, 0.1f);
+                            ink.a = edge.a;
+                        }
+                        else
+                        {
+                            ink = Color32.Lerp(tone, InkLight, 0.45f);
+                            ink.a = (byte)(edge.a * 0.85f);
+                        }
+                        rim = Color32.Lerp(tone, edge, 0.5f);
+                        rim.a = (byte)Math.Min(edge.a, fill.a + (cities ? 80 : 60));
+                        if (_lift[m] != LiftNone && !NoLift) fill = Lift(fill, _lift[m] == LiftSelf ? _liftColor : _enemyColor);
                         bool bright = fill.r * 0.2126f + fill.g * 0.7152f + fill.b * 0.0722f >= 40f;
                         inner = bright ? Color32.Lerp(fill, InkDark, 0.5f) : Color32.Lerp(fill, InkLight, 0.3f);
                         inner.a = (byte)(edge.a * (bright ? 1f : 0.85f));
@@ -510,13 +511,8 @@ namespace DiplomacyOverhaul.Borders
 
         static bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 
-        static Color32 Lift(Color32 pFill, Color32 pTarget, bool pClear)
+        static Color32 Lift(Color32 pFill, Color32 pTarget)
         {
-            if (pClear)
-            {
-                pTarget.a = 60;
-                return pTarget;
-            }
             byte alpha = pFill.a;
             Color32 lifted = Color32.Lerp(pFill, pTarget, 0.3f);
             lifted.a = (byte)Math.Min(255, alpha + 40);

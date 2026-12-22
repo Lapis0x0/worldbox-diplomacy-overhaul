@@ -132,7 +132,9 @@ namespace DiplomacyOverhaul.Borders
             _lastOpacity = opacity;
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
             if (geometry) BuildGeometry(pLabels, font, source);
-            Recolor(pLabels, scale, opacity);
+            // 占屏比例以此为下限：小国的字再小，也与大国在同一段镜头距离内淡出，至切换到建筑画面时恰好消失。
+            float minShare = FadeOutTo * World.world.quality_changer.getZoomRateBoundLow() / camera.orthographicSize;
+            Recolor(pLabels, scale, opacity, minShare);
             double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if (ms > RebuildMaxMs) RebuildMaxMs = ms;
             Rebuilds++;
@@ -216,7 +218,7 @@ namespace DiplomacyOverhaul.Borders
             _renderer.sortingOrder = 2;
         }
 
-        static void Recolor(List<Label> pLabels, float scale, float opacity)
+        static void Recolor(List<Label> pLabels, float scale, float opacity, float minShare)
         {
             _colors.Clear();
             for (int i = 0; i < _vertices.Count; i++) _colors.Add(default);
@@ -227,7 +229,7 @@ namespace DiplomacyOverhaul.Borders
             {
                 if (label.Own != null && !tiers) continue;
                 float px = label.Em * scale, share = px / height;
-                float fade = Step(FadeInFrom, FadeInTo, px) * (1f - Step(FadeOutFrom, FadeOutTo, share)) * opacity;
+                float fade = Step(FadeInFrom, FadeInTo, px) * (1f - Step(FadeOutFrom, FadeOutTo, Mathf.Max(share, minShare))) * opacity;
                 if (label.Own != null) fade *= 1f - Swap(label.Own);
                 if (label.Up != null && tiers) fade *= Swap(label.Up);
                 if (fade <= 0.01f || label.Color.a == 0) continue;
