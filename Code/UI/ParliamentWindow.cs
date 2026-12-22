@@ -321,7 +321,8 @@ namespace DiplomacyOverhaul
             {
                 bk.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player).Append(bill.proposer).Append('|').Append(bill.policy.Raw(_kingdom)).Append('|').Append(result.yes).Append(':').Append(result.no)
                     .Append('|').Append(Parliament.Threshold(_kingdom, bill.policy).ToString("F2"));
-                foreach (ParliamentClan pc in clans) bk.Append(result.votes.TryGetValue(pc.Key, out bool v) && v ? 'y' : 'n');
+                for (int i = 0; i < clans.Count; i++)
+                    bk.Append(result.final[i] ? 'y' : 'n').Append(result.scores[i].ToString("F2")).Append(',').Append(result.merged[i].ToString("F2"));
                 foreach (long e in _expanded) bk.Append('e').Append(e);
             }
             if (Build(_bill, bk.ToString(), () => BuildBill(clans, bill, result))) built = true;

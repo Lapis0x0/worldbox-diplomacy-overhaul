@@ -61,7 +61,8 @@ namespace DiplomacyOverhaul.Borders
                         if (x < 0 || y < 0 || x >= _zonesX || y >= _zonesY) continue;
                         int id = x + y * _zonesX;
                         if (_oldFaces.ContainsKey(id) || !InView(x, y, view)) continue;
-                        _oldFaces[id] = Face(id);
+                        // 翻牌途中的像素已压暗，取该牌当前朝上的原面
+                        _oldFaces[id] = _flips.TryGetValue(id, out Flip f) ? f.Phase <= 1 ? f.Old : f.New : Face(id);
                     }
         }
 

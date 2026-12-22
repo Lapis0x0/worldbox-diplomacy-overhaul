@@ -138,7 +138,8 @@ namespace DiplomacyOverhaul
                 get
                 {
                     foreach (Entry e in blocs)
-                        if (e.bloc.leader.Gone) return true;
+                        foreach (ParliamentClan m in e.bloc.members)
+                            if (m.Gone) return true;
                     return false;
                 }
             }
