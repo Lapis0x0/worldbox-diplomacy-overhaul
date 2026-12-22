@@ -69,7 +69,7 @@
 
 ## 地图国名
 
-位于 `BorderMap.Labels.cs`（层级与排布）与 `LabelOverlay.cs`（绘制），由 `vd_tg_map_labels`（默认开）控制，在王国与联盟图层上沿国土走向绘制国家名称，取代原版都城名牌（`NameplateLibrary.actionKingdom`、`actionAlliance` 在这两个图层上不挂名牌）。功能分为三个互相独立的部分：层级确定每格远看、拉近分别归属的名字，排布独立排定每个名字，显示按镜头远近选择绘制的层级。
+位于 `BorderMap.Labels.cs`（层级与重排）、`LabelLayout.cs`（单片排布）与 `LabelOverlay.cs`（绘制），由 `vd_tg_map_labels`（默认开）控制，在王国与联盟图层上沿国土走向绘制国家名称，取代原版都城名牌（`NameplateLibrary.actionKingdom`、`actionAlliance` 在这两个图层上不挂名牌）。功能分为三个互相独立的部分：层级确定每格远看、拉近分别归属的名字，排布独立排定每个名字，显示按镜头远近选择绘制的层级。
 
 ### 层级
 
