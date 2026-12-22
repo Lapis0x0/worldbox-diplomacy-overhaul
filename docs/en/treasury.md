@@ -53,7 +53,7 @@ Arrears are displayed in city windows for local troops and in kingdom windows fo
 | Ruler's Wealth | Personal equipment (vanilla) |
 
 - **Military Reserve**: The treasury maintains a baseline reserve equal to two years of pay for a full-strength Guard (while under strength, funds prioritize reinforcement). The reserve doubles during war; in peacetime, bordering a non-camp neighbor exceeding 1.5× own strength raises the reserve by 50% (non-stacking with wartime). Armament and public works draw only from funds above this reserve, capped by [Fiscal Priority](policies.md#fiscal-priority).
-- **Plots & Reparations**: Ruler plot costs are deducted from the treasury; war reparations draw an equal percentage from the loser's treasury and all city stockpiles into the victor's treasury.
+- **Plots & Reparations**: A ruler can only start a plot when the treasury can cover its cost; war reparations draw an equal percentage from the loser's treasury and all city stockpiles into the victor's treasury.
 
 ## Building Effects
 
