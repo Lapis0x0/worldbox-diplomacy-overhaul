@@ -118,11 +118,11 @@ namespace DiplomacyOverhaul
             mover.hidePos = new Vector3(-leftMover.hidePos.x, mover.initPos.y, 0f);
             mover.setVisible(false, true);
 
-            GameObject parliament = SideButton(template, moverRect, "Button", 0f, IconPath, () => Open(SelectedKingdom()));
-            TipButton tip = parliament.AddComponent<TipButton>();
+            GameObject state = SideButton(template, moverRect, "Button", 0f, _shell.sideIcon, () => _shell.OpenLast(SelectedKingdom()));
+            TipButton tip = state.AddComponent<TipButton>();
             tip.showOnClick = false;
-            tip.textOnClick = "vd_parliament";
-            tip.textOnClickDescription = "vd_parliament_description";
+            tip.textOnClick = _shell.sideKey;
+            tip.textOnClickDescription = _shell.sideKey + "_description";
             GameObject situations = null;
             situations = SideButton(template, moverRect, "SituationButton", SideGap, Situations.IconPath, () => SituationWindow.Open(SelectedKingdom()));
             situations.AddComponent<HoverPointer>().show = () => SituationTip(situations);

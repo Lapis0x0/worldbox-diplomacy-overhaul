@@ -138,7 +138,7 @@ namespace DiplomacyOverhaul
         }
 
         // 侧栏按钮回到组内上次停留的页面
-        void OpenLast(Kingdom pKingdom) => (_last != null && _last.enabled() ? _last : this)._open(pKingdom);
+        internal void OpenLast(Kingdom pKingdom) => (_last != null && _last.enabled() ? _last : this)._open(pKingdom);
 
         void SetButtonActive(Transform pTabs, GameObject pButton, bool pActive)
         {
