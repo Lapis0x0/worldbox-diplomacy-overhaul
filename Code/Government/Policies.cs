@@ -114,6 +114,7 @@ namespace DiplomacyOverhaul
         public const string Form = "vd_pol_form";
         public const string Office = "vd_pol_office";
         public const string Customs = "vd_pol_customs";
+        public const string Migration = "vd_pol_migration";
         public const string Army = "vd_pol_army";
         public const string Navy = "vd_pol_navy";
         public const string Arms = "vd_pol_arms";
@@ -126,6 +127,7 @@ namespace DiplomacyOverhaul
         public const int Feudal = 0, LimitedFeudal = 1, DirectRule = 2;
         public const int Hereditary = 0, RoyalFirst = 1, Merit = 2;
         public const int LocalCustoms = 0, NaturalCourse = 1, Uniformity = 2;
+        public const int RebuildProvinces = 0, FreeMovement = 1, GrowCapital = 2;
         public const int LandPower = 0, BalancedForces = 1, SeaPower = 2;
         public const int Pacifism = 0, Balance = 1, Expansion = 2;
         public const int Autonomy = 0, Contract = 1, Assimilation = 2;
@@ -220,6 +222,12 @@ namespace DiplomacyOverhaul
             {
                 id = Customs, tab = PolicyTab.Domestic, axis = PolicyAxis.Central, icon = "ui/Icons/iconCulture",
                 lean = (k, pc) => -CustomsForeign * pc.foreign + (pc.ruling ? CustomsUnify * Parliament.KingdomForeign(k) : 0f)
+            });
+            Add(new Policy
+            {
+                id = Migration, tab = PolicyTab.Domestic, axis = PolicyAxis.Central, icon = "ui/Icons/iconHoused",
+                shown = k => k.countCities() > 1,
+                lean = (k, pc) => Crown(pc) + DiplomacyOverhaul.Migration.Lean(k, pc)
             });
             Add(new Policy
             {
@@ -421,6 +429,11 @@ namespace DiplomacyOverhaul
                     if (pOption == NaturalCourse) break;
                     if (pOption == Uniformity) rows.Add(("vd_eff_uniformity", Percent(DiplomacyOverhaul.Assimilation.DomesticYearlyShare)));
                     rows.Add(("vd_eff_foreign_loyalty", Change(ForeignLoyaltyFactors[pOption])));
+                    break;
+                case Migration:
+                    if (pOption == FreeMovement) break;
+                    rows.Add(("vd_eff_migration_max", DiplomacyOverhaul.Migration.YearlyMax.ToString()));
+                    rows.Add(("vd_eff_migration_cost", Efficiency.Price(pKingdom, DiplomacyOverhaul.Migration.Cost).ToString()));
                     break;
                 case Navy:
                     rows.Add(("vd_eff_transports", TransportLimit[pOption].ToString()));

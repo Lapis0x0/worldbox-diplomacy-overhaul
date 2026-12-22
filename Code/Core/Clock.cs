@@ -78,6 +78,7 @@ namespace DiplomacyOverhaul
                     Run(Sys.Economy, "Treasury", Treasury.UpdateAll);
                     // 发完军饷后拨付改革经费，计入本年账目
                     Run(Sys.Reform, "Reforms", Reforms.UpdateAll);
+                    Run(Sys.Economy, "Migration", Migration.UpdateAll);
                     // 军饷结算后封账，使本年账目包含军饷支出
                     Run(Sys.Economy, "Ledger", Ledger.CloseYear);
                     Run(Sys.Military, "Armory", Armory.UpdateAll);

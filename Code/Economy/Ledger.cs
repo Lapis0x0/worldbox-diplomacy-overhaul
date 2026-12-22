@@ -19,7 +19,8 @@ namespace DiplomacyOverhaul
             ReparationsPaid,
             Works,
             Lost,
-            Reform
+            Reform,
+            Migration
         }
 
         static readonly int Count = System.Enum.GetValues(typeof(Flow)).Length;

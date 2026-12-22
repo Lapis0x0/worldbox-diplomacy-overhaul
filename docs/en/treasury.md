@@ -49,7 +49,7 @@ Arrears are displayed in city windows for local troops and in kingdom windows fo
 | Source | Uses |
 |---|---|
 | City Stockpile | House construction and upgrades (vanilla), local troop pay and [standard armament](military.md#standard-armament) |
-| Treasury | Guard pay and armament, public works, ruler plots, war reparations |
+| Treasury | Guard pay and armament, public works, [resettlement](policies.md#migration), ruler plots, war reparations |
 | Ruler's Wealth | Personal equipment (vanilla) |
 
 - **Military Reserve**: The treasury maintains a baseline reserve equal to two years of pay for a full-strength Guard (while under strength, funds prioritize reinforcement). The reserve doubles during war; in peacetime, bordering a non-camp neighbor exceeding 1.5× own strength raises the reserve by 50% (non-stacking with wartime). Armament and public works draw only from funds above this reserve, capped by [Fiscal Priority](policies.md#fiscal-priority).

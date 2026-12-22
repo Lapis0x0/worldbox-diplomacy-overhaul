@@ -33,6 +33,7 @@ namespace DiplomacyOverhaul
             var shown = Policies.All.FindAll(p => p.tab == _tab && p.shown(_kingdom));
             float contentH = 0f;
             foreach (Policy p in shown) contentH += RowHeight(p) + 3f;
+            _openSlot = null;
             RectTransform content = Scroll("scroll_policies", RightX, PolicyY, RightW, PolicyH, contentH);
             float y = 0f;
             foreach (Policy p in shown)
@@ -41,11 +42,14 @@ namespace DiplomacyOverhaul
                 bool open = p.id == _open;
                 float h = RowHeight(p);
                 RectTransform slot = Sliced(content, "ui/special/windowInnerSlicedRound", 0f, y, RightW - 8f, h);
+                slot.name = p.id;
+                if (open) _openSlot = slot;
                 RectTransform head = p.active
                     ? Button(slot, 0f, 0f, RightW - 8f, 22f, null, () =>
                     {
                         _open = _open == policy.id ? null : policy.id;
                         Refresh();
+                        if (_open != null && _openSlot != null) ScrollInto(_openSlot);
                     })
                     : Box(slot, 0f, 0f, RightW - 8f, 22f);
                 RectTransform icon = Icon(head, p.icon, 5f, 4f, 14f);
@@ -85,6 +89,7 @@ namespace DiplomacyOverhaul
                         }
                         RectTransform ob = Button(slot, ox, oy, ow, 15f,
                             isCurrent ? "ui/special/special_buttonRed" : "ui/special/special_buttonGray", () => Pick(policy, option));
+                        ob.name = policy.OptionKey(option);
                         bool lockable = o == lockOption && p.CanPropose(_kingdom);
                         float textW = lockable ? ow - LockW - 7f : ow;
                         Text(ob, LM.Get(p.OptionName(_kingdom, o)), 0f, 0f, textW, 15f, 6, Color.white, TextAnchor.MiddleCenter);
@@ -97,6 +102,8 @@ namespace DiplomacyOverhaul
                 y += h + 3f;
             }
         }
+
+        static RectTransform _openSlot;
 
         const float OptionGap = 4f, OptionRowH = 19f;
 

@@ -195,6 +195,7 @@
 | `treasury tabs` | 列出王国窗口页签栏 |
 | `treasury all` | 两城以上各国的国库、禁军、积欠与账簿中的欠饷记录 |
 | `treasury eff` | 两城以上各国的行政效率、城市上限与收缴损耗 |
+| `migrate [show\|run] [国家]`、`migrate empty <城名> <人数>` | 输出各城人口、容量与实际身处本城的人数；`run` 立即执行一次移民结算；`empty` 将城市人口减至指定人数 |
 | `works [国家]`、`works stats` | 各城建筑数、营建名额与增幅；`stats` 为全世界各类建筑的城数与领地格数分布 |
 | `branch stats\|list [国家]\|clan <氏族名>` | 支系总数；一国或一个氏族的支系 |
 | `branch split <国家> <氏族名> [城数]` | 一家携城自立 |

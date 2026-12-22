@@ -399,11 +399,15 @@ namespace DiplomacyOverhaul
         static void ScrollToSelected()
         {
             if (_selected < 0 || !_clans.frames.TryGetValue(_selected, out GameObject frame) || frame == null) return;
-            var row = (RectTransform)frame.transform.parent;
-            var content = (RectTransform)row.parent;
+            ScrollInto((RectTransform)frame.transform.parent);
+        }
+
+        static void ScrollInto(RectTransform pRow)
+        {
+            var content = (RectTransform)pRow.parent;
             ScrollRect scroll = content.parent.GetComponent<ScrollRect>();
             float viewH = ((RectTransform)scroll.transform).rect.height;
-            float top = -row.anchoredPosition.y, bottom = top + row.rect.height;
+            float top = -pRow.anchoredPosition.y, bottom = top + pRow.rect.height;
             float y = content.anchoredPosition.y;
             if (top < y) y = top;
             else if (bottom > y + viewH) y = bottom - viewH;
@@ -441,7 +445,7 @@ namespace DiplomacyOverhaul
         const float LeftX = 18f, LeftW = 266f;
         const float RightX = 298f, RightW = 244f;
         const float Top = 26f, RegimeY = 7f;
-        const float PolicyY = Top + 43f, PolicyH = 148f, BillY = PolicyY + PolicyH + 4f;
+        const float PolicyY = Top + 43f, PolicyH = 173f, BillY = PolicyY + PolicyH + 4f;
 
         static void Header(float pX, float pY, float pW, string pText, string pIcon) => UiKit.Header(_parent, pX, pY, pW, pText, pIcon);
 

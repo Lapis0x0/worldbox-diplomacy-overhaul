@@ -63,6 +63,18 @@ Sets how the realm treats residents of different cultures, languages, and religi
 | Natural Course | Standard vanilla behavior |
 | Uniformity | Increases those loyalty penalties, but converts a portion of residents each year; assimilation accelerates as more of the city is converted |
 
+### Migration
+
+Decides whether the realm pays households to resettle in another of its cities. Requires at least two cities.
+
+| Option | Effect |
+|---|---|
+| Rebuild the Provinces | Each year, moves residents from the most crowded cities to the single city, other than the capital, most in need of people, helping war-torn cities recover |
+| Free Movement | Standard vanilla behavior |
+| Grow the Capital | Moves residents from the most crowded cities to the capital |
+
+Migrants are civilians who can still have children, together with their underage children. At most 10 people move per year across the realm, and the treasury pays a resettlement cost for each (5 gold base). Residents only move between cities connected by land. A city stops receiving settlers once its population fills its housing, so no one moves while every city is full.
+
 ## Military Policies
 
 ### Army

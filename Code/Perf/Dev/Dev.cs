@@ -708,6 +708,7 @@ namespace DiplomacyOverhaul.Perf
                 case "arms": ArmsDev.Run(a); break;
                 case "treasury": TreasuryDev.Run(a); break;
                 case "works": WorksDev.Run(a); break;
+                case "migrate": MigrationDev.Run(a); break;
                 case "bench": BenchDev.Run(a); break;
                 case "world": WorldDev.Run(a); break;
                 case "check": CheckDev.Run(); break;
