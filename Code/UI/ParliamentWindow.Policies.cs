@@ -44,18 +44,15 @@ namespace DiplomacyOverhaul
                 RectTransform slot = Sliced(content, "ui/special/windowInnerSlicedRound", 0f, y, RightW - 8f, h);
                 slot.name = p.id;
                 if (open) _openSlot = slot;
-                RectTransform head = p.active
-                    ? Button(slot, 0f, 0f, RightW - 8f, 22f, null, () =>
-                    {
-                        _open = _open == policy.id ? null : policy.id;
-                        Refresh();
-                        if (_open != null && _openSlot != null) ScrollInto(_openSlot);
-                    })
-                    : Box(slot, 0f, 0f, RightW - 8f, 22f);
-                RectTransform icon = Icon(head, p.icon, 5f, 4f, 14f);
-                if (!p.active) icon.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.4f);
+                RectTransform head = Button(slot, 0f, 0f, RightW - 8f, 22f, null, () =>
+                {
+                    _open = _open == policy.id ? null : policy.id;
+                    Refresh();
+                    if (_open != null && _openSlot != null) ScrollInto(_openSlot);
+                });
+                Icon(head, p.icon, 5f, 4f, 14f);
                 string policyName = LM.Get(p.id);
-                Text(head, policyName, 23f, 0f, 90f, 22f, 7, p.active ? Ink : Muted, TextAnchor.MiddleLeft);
+                Text(head, policyName, 23f, 0f, 90f, 22f, 7, Ink, TextAnchor.MiddleLeft);
                 int current = p.Raw(_kingdom);
                 string currentName = LM.Get(p.OptionName(_kingdom, current));
                 bool locked = Parliament.Locked(_kingdom, p);
@@ -66,11 +63,11 @@ namespace DiplomacyOverhaul
                     Text(head, LM.Get("vd_policy_charter"), cx + 16f, 0f, 40f, 22f, 6, Gold, TextAnchor.MiddleLeft);
                 }
                 float pillW = Measure(currentName, 6) + 14f;
-                RectTransform pill = Sliced(head, p.active ? "ui/special/special_buttonRed" : "ui/special/special_buttonGray",
+                RectTransform pill = Sliced(head, "ui/special/special_buttonRed",
                     RightW - 30f - pillW, 4f, pillW, 14f);
                 if (locked) Charter(pill);
-                Text(pill, currentName, 0f, 0f, pillW, 14f, 6, p.active ? Color.white : Muted, TextAnchor.MiddleCenter);
-                if (p.active) Text(head, open ? "▲" : "▼", RightW - 24f, 0f, 12f, 22f, 6, Muted, TextAnchor.MiddleCenter);
+                Text(pill, currentName, 0f, 0f, pillW, 14f, 6, Color.white, TextAnchor.MiddleCenter);
+                Text(head, open ? "▲" : "▼", RightW - 24f, 0f, 12f, 22f, 6, Muted, TextAnchor.MiddleCenter);
                 if (open)
                 {
                     int lockOption = bill != null && bill.player && bill.policy == p ? bill.option : current;

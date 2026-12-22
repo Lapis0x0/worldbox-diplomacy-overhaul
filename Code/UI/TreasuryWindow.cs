@@ -38,15 +38,6 @@ namespace DiplomacyOverhaul
             _body = null;
             KingdomWindow window = Window();
             if (window == null) return;
-            foreach (UnityEngine.UI.Button b in window.GetComponentsInChildren<UnityEngine.UI.Button>(true))
-                if (b != null && b.name == TabName + "_button") Object.DestroyImmediate(b.gameObject);
-            if (ScrollWindow._all_windows.TryGetValue(TabName, out ScrollWindow legacy) && legacy != null)
-            {
-                if (legacy.gameObject.activeSelf) ScrollWindow.hideAllEvent(false);
-                WindowHistory.list.RemoveAll(h => h.window == legacy || h.window == null);
-                Object.Destroy(legacy.gameObject);
-                ScrollWindow._all_windows.Remove(TabName);
-            }
             WindowMetaTabButtonsContainer container = window.tabs;
             Transform tabs = window.transform.Find("Background/Tabs");
             if (RemoveMetaTab(container, tabs, TabName)) tabs.Find(Spacer)?.gameObject.SetActive(true);

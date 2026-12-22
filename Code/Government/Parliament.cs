@@ -474,7 +474,7 @@ namespace DiplomacyOverhaul
         // pOption 为 −1 时按现行档位计算
         static Regret RegretOf(Kingdom pKingdom, ParliamentClan pClan, Policy pPolicy, int pOption)
         {
-            if (!pPolicy.active || !Shown(pKingdom, pPolicy)) return default;
+            if (!Shown(pKingdom, pPolicy)) return default;
             float ideal = Ideal(pKingdom, pClan, pPolicy);
             int current = pOption >= 0 ? pOption : Current(pKingdom, pPolicy);
             int open = OpenMask(pKingdom, pPolicy);

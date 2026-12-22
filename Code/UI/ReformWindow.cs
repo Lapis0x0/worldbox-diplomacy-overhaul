@@ -32,7 +32,6 @@ namespace DiplomacyOverhaul
         static Kingdom _kingdom;
         static UiSection _body;
         static int _dom = -1, _side, _lv;
-        static float _lastCheck;
         // 两个方向当前流失的领域，无则为 −1
         static readonly int[] _waning = { -1, -1 };
 
@@ -112,8 +111,6 @@ namespace DiplomacyOverhaul
                 return;
             }
             _shell.Fit();
-            if (Time.unscaledTime - _lastCheck < 0.5f) return;
-            _lastCheck = Time.unscaledTime;
             Refresh();
         }
 
