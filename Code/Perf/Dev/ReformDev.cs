@@ -71,6 +71,38 @@ namespace DiplomacyOverhaul.Perf
                         Dev.Log($"  {c.name} cap={c.isCapitalCity()} max={c.getMaxWarriors()} quota={Guard.Quota(c)} armyF={Reforms.ArmyMaxFactor(c):F2} income={Reforms.CityIncomeFactor(c)} tribShift={Reforms.TributeShift(c)} loyalty={Reforms.CityLoyalty(c)} foreign={Reforms.ForeignPenaltyFactor(c)} speed={Reforms.SpeedFactor(k, c):F2} parlDissent={Parliament.CityLoyalty(c)}");
                     break;
                 }
+                case "settle":
+                {
+                    // reform settle <国家>：无主区块与本国地块中，原版与改革后可居住、可营建的数量
+                    Subspecies sub = (k.king ?? k.units.FirstOrDefault())?.subspecies;
+                    int zones = 0, vanilla = 0, now = 0;
+                    foreach (TileZone z in World.world.zone_calculator.zones)
+                    {
+                        if (z.hasCity() || z.tiles_with_ground == 0) continue;
+                        zones++;
+                        if (z.checkCanSettleInThisBiomes(sub)) vanilla++;
+                        if (Reforms.CanSettle(z, sub, k.king)) now++;
+                    }
+                    Dev.Log($"@reform settle {k.data.name} open={Reforms.OpensHarshLand(k)} free={zones} vanilla={vanilla} now={now}");
+                    foreach (City c in k.getCities())
+                    {
+                        Subspecies main = c.getMainSubspecies();
+                        int locked = 0, build = 0, claim = 0;
+                        var built = new System.Collections.Generic.HashSet<Building>();
+                        foreach (TileZone z in c.zones)
+                            foreach (WorldTile t in z.tiles)
+                            {
+                                string tag = t.Type.only_allowed_to_build_with_tag;
+                                if (string.IsNullOrEmpty(tag) || main == null || main.hasMetaTag(tag)) continue;
+                                locked++;
+                                if (t.building != null && t.building.asset.city_building) built.Add(t.building);
+                                if (Reforms.CanBuild(main, tag, c)) build++;
+                            }
+                        foreach (TileZone z in c.neighbour_zones) if (z.canBeClaimedByCity(c)) claim++;
+                        Dev.Log($"  {c.name} lockedTiles={locked} buildable={build} built={built.Count} claimable={claim}/{c.neighbour_zones.Count}");
+                    }
+                    break;
+                }
                 case "pick":
                 {
                     int code = Reforms.Pick(k, false, out float score);

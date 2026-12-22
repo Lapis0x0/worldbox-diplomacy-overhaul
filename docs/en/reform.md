@@ -65,7 +65,7 @@ All effects apply across the realm once a tier is enacted. Outside Military, Cen
 | Branch | Tier | Name | Summary of Effects |
 |---|---|---|---|
 | Centralize | I | Border Survey | City limit +2, vassal favor −5 |
-| Centralize | II | Standing Offices | City limit a further +3 |
+| Centralize | II | Standing Offices | Cities can be founded and built up in desert, swamp and permafrost without the matching adaptation trait; city limit a further +3 |
 | Centralize | III | Royal Inspectors | City limit a further +3, vassal integration +1/year, vassal favor −10; unlocks **United Realm** (no grants, reclaim desire doubled) |
 | Decentralize | I | Local Charters | Foreign loyalty penalties halved, no assimilation |
 | Decentralize | II | Oaths of Fealty | Vassal favor +15 |

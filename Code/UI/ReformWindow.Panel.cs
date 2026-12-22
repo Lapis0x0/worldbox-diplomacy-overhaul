@@ -113,7 +113,7 @@ namespace DiplomacyOverhaul
             { "vd_rf_e_guard_quota", "iconArmy" }, { "vd_rf_e_local_quota", "iconArmy" }, { "vd_rf_e_governance", "iconVillages" },
             { "vd_rf_e_overreach", "iconStewardship" }, { "vd_rf_e_efficiency", "iconStewardship" }, { "vd_rf_e_vassal_favor", "iconDiplomacy" },
             { "vd_rf_e_integration", "vd_integ_unity" }, { "vd_rf_e_independence", "vd_power_incite_independence" }, { "vd_rf_e_ruler_mandate", "vd_power_mandate" },
-            { "vd_rf_e_no_assimilation", "iconCulture" }, { "vd_rf_e_reform_speed", "vd_gov_wreath" }
+            { "vd_rf_e_no_assimilation", "iconCulture" }, { "vd_rf_e_reform_speed", "vd_gov_wreath" }, { "vd_rf_e_harsh_land", "iconSeedDesert" }
         };
 
         // 数值为负即为利的效果；其余效果为正即为利
