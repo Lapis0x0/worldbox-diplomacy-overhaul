@@ -70,6 +70,8 @@ namespace DiplomacyOverhaul.Borders
             _owned = false;
             _layer = null;
             _option = -1;
+            ClearFlips();
+            LabelOverlay.Hide();
         }
 
         // 原版按城取归属的图层；流体模式按单位统计，不接管。
@@ -395,9 +397,19 @@ namespace DiplomacyOverhaul.Borders
             Builds++;
         }
 
+        static MetaZoneGetMetaSimple LayerGetter =>
+            _custom.TryGetValue(_layer, out MetaZoneGetMetaSimple getter) ? getter : AssetManager.meta_type_library.getZoneDelegate(_layer);
+
+        static int AnchoredMeta(MetaZoneGetMetaSimple pGetter, TileZone pAnchor)
+        {
+            int meta = MetaOf(pGetter(pAnchor));
+            if (meta != 0 && _metaAnchor[meta] == null) _metaAnchor[meta] = pAnchor;
+            return meta;
+        }
+
         static void Remap()
         {
-            if (!_custom.TryGetValue(_layer, out MetaZoneGetMetaSimple getter)) getter = AssetManager.meta_type_library.getZoneDelegate(_layer);
+            MetaZoneGetMetaSimple getter = LayerGetter;
             Array.Clear(_metaAnchor, 0, _metaAnchor.Length);
             for (int slot = 1; slot < _slots.Count; slot++)
             {
@@ -406,10 +418,8 @@ namespace DiplomacyOverhaul.Borders
                 object kingdom = null;
                 if (city != null && !city.isRekt() && city.zones.Count > 0)
                 {
-                    TileZone anchor = city.zones[0];
-                    meta = MetaOf(getter(anchor));
+                    meta = AnchoredMeta(getter, city.zones[0]);
                     kingdom = city.kingdom;
-                    if (meta != 0 && _metaAnchor[meta] == null) _metaAnchor[meta] = anchor;
                 }
                 if (meta == _slotMeta[slot] && ReferenceEquals(kingdom, _slotKingdom[slot])) continue;
                 if (Tune.Flip.On && meta != _slotMeta[slot] && _slotMeta[slot] != 0 && meta != 0 && _slotKingdom[slot] != null && !ReferenceEquals(kingdom, _slotKingdom[slot]))
@@ -822,6 +832,12 @@ namespace DiplomacyOverhaul.Borders
         {
             yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectCity));
             yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectKingdom));
+            yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectCulture));
+            yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectReligion));
+            yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectLanguage));
+            yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectClan));
+            yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectFamily));
+            yield return AccessTools.Method(typeof(ActionLibrary), nameof(ActionLibrary.inspectSubspecies));
         }
 
         static void Prefix(ref WorldTile pTile)

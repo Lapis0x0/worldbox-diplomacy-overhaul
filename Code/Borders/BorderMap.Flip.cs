@@ -94,8 +94,16 @@ namespace DiplomacyOverhaul.Borders
         {
             foreach (int id in pPainted)
             {
-                if (_oldFaces.ContainsKey(id) || !_flips.TryGetValue(id, out Flip running)) continue;
-                running.New = Face(id);
+                if (!_flips.TryGetValue(id, out Flip running)) continue;
+                Color32[] fresh = Face(id);
+                // 翻牌期间又变回当前显示的样子：撤销该牌，否则收尾时写回过期的新面。
+                if (_oldFaces.TryGetValue(id, out Color32[] shown) && SameFace(shown, fresh))
+                {
+                    _flips.Remove(id);
+                    FlipOverlay.Done(id);
+                    continue;
+                }
+                running.New = fresh;
                 running.Phase = -1;
             }
             if (_flipCities.Count == 0) return;

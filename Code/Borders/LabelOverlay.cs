@@ -43,11 +43,7 @@ namespace DiplomacyOverhaul.Borders
             public int VStart, VMain, VEnd;
         }
 
-        static GameObject _object;
-        static MeshRenderer _renderer;
-        static Mesh _mesh;
-        static Material _material;
-        static Transform _parent;
+        static readonly OverlayNode _node = new OverlayNode("vd_map_labels", false);
         static Font _font;
         static bool _subscribed, _rebuilt;
         static float _lastScale = -1f, _lastOpacity = -1f;
@@ -104,6 +100,13 @@ namespace DiplomacyOverhaul.Borders
 
         static void OnRebuilt(Font pFont)
         {
+            // 热重载后旧程序集得不到通知：节点被新程序集销毁即退订。
+            if (!_node.Alive)
+            {
+                Font.textureRebuilt -= OnRebuilt;
+                _subscribed = false;
+                return;
+            }
             if (pFont == _font) _rebuilt = true;
         }
 
@@ -125,7 +128,7 @@ namespace DiplomacyOverhaul.Borders
             bool swapping = UpdateTiers(pLabels, scale);
             if (!geometry && !swapping && Mathf.Approximately(scale, _lastScale) && Mathf.Approximately(opacity, _lastOpacity))
             {
-                if (_visible > 0 && !_renderer.enabled) _renderer.enabled = true;
+                if (_visible > 0 && !_node.Renderer.enabled) _node.Renderer.enabled = true;
                 return;
             }
             _lastScale = scale;
@@ -208,14 +211,14 @@ namespace DiplomacyOverhaul.Borders
                 AddGlyphs(label, Vector2.zero, pivot, ppu);
                 label.VEnd = _vertices.Count;
             }
-            _mesh.Clear();
-            _mesh.SetVertices(_vertices);
-            _mesh.SetUVs(0, _uvs);
-            _mesh.SetTriangles(_triangles, 0);
-            _material.mainTexture = font.material.mainTexture;
+            _node.Mesh.Clear();
+            _node.Mesh.SetVertices(_vertices);
+            _node.Mesh.SetUVs(0, _uvs);
+            _node.Mesh.SetTriangles(_triangles, 0);
+            _node.Material.mainTexture = font.material.mainTexture;
             // 置于拉远后的单位图标（EffectsBack:1）之上、国王/军旗/船只（MapOverlay）之下。
-            _renderer.sortingLayerID = SortingLayer.NameToID("EffectsBack");
-            _renderer.sortingOrder = 2;
+            _node.Renderer.sortingLayerID = SortingLayer.NameToID("EffectsBack");
+            _node.Renderer.sortingOrder = 2;
         }
 
         static void Recolor(List<Label> pLabels, float scale, float opacity, float minShare)
@@ -242,9 +245,9 @@ namespace DiplomacyOverhaul.Borders
                 for (int i = label.VStart; i < label.VMain; i++) _colors[i] = halo;
                 for (int i = label.VMain; i < label.VEnd; i++) _colors[i] = color;
             }
-            _mesh.SetColors(_colors);
+            _node.Mesh.SetColors(_colors);
             bool show = _visible > 0;
-            if (_renderer.enabled != show) _renderer.enabled = show;
+            if (_node.Renderer.enabled != show) _node.Renderer.enabled = show;
         }
 
         // 晕边在字身下方叠满 8 层，若与本字同比例淡化，半透明的字身会透出一片晕色；使叠加后的总覆盖率按浓淡的平方衰减
@@ -293,33 +296,18 @@ namespace DiplomacyOverhaul.Borders
 
         public static void Hide()
         {
-            if (_renderer != null && _renderer.enabled) _renderer.enabled = false;
+            _node.Hide();
             _lastScale = -1f;
             _vertices.Clear();
         }
 
         static Vector3 Local(Vector2 p, Vector2 pPivot, float pPpu) => new Vector3((p.x - pPivot.x) / pPpu, (p.y - pPivot.y) / pPpu, 0f);
 
-        // 挂载于国界贴图子节点并复用字体材质；热重载时销毁旧节点重建。
+        // 挂载于国界贴图子节点并复用字体材质。
         static void Ensure(SpriteRenderer pSource)
         {
-            if (_object != null && _parent == pSource.transform && _material != null && _material.shader == _font.material.shader) return;
-            if (_object != null) Object.Destroy(_object);
-            Transform old = pSource.transform.Find("vd_map_labels");
-            if (old != null) Object.Destroy(old.gameObject);
-            _object = new GameObject("vd_map_labels") { layer = pSource.gameObject.layer };
-            _parent = pSource.transform;
-            _object.transform.SetParent(_parent, false);
-            _object.transform.localPosition = Vector3.zero;
-            _object.transform.localRotation = Quaternion.identity;
-            _object.transform.localScale = Vector3.one;
-            _mesh = new Mesh { name = "vd_map_labels" };
-            _mesh.MarkDynamic();
-            _object.AddComponent<MeshFilter>().sharedMesh = _mesh;
-            _renderer = _object.AddComponent<MeshRenderer>();
-            _material = new Material(_font.material);
-            _renderer.sharedMaterial = _material;
-            _renderer.enabled = false;
+            if (_node.AttachedTo(pSource) && _node.Material.shader == _font.material.shader) return;
+            _node.Attach(pSource, new Material(_font.material));
             _lastScale = -1f;
             _vertices.Clear();
         }

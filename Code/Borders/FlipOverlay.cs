@@ -9,11 +9,8 @@ namespace DiplomacyOverhaul.Borders
         const int Zone = BorderGeometry.ZoneSize, AtlasSize = 1024, SlotsPerRow = AtlasSize / Zone, MaxSlots = SlotsPerRow * SlotsPerRow;
         const float Perspective = 2.6f, SideShade = 0.38f;
 
-        static GameObject _object;
-        static MeshRenderer _renderer;
-        static Mesh _mesh;
+        static readonly OverlayNode _node = new OverlayNode("vd_border_flip", true);
         static Texture2D _atlas;
-        static Transform _parent;
         static bool _atlasDirty;
         static int _next;
 
@@ -179,19 +176,19 @@ namespace DiplomacyOverhaul.Borders
                 _atlas.Apply(false);
                 _atlasDirty = false;
             }
-            _mesh.Clear();
-            _mesh.SetVertices(_vertices);
-            _mesh.SetUVs(0, _uvs);
-            _mesh.SetColors(_colors);
-            _mesh.SetTriangles(_triangles, 0);
-            _renderer.sortingLayerID = source.sortingLayerID;
-            _renderer.sortingOrder = source.sortingOrder + 2;
-            if (!_renderer.enabled) _renderer.enabled = true;
+            _node.Mesh.Clear();
+            _node.Mesh.SetVertices(_vertices);
+            _node.Mesh.SetUVs(0, _uvs);
+            _node.Mesh.SetColors(_colors);
+            _node.Mesh.SetTriangles(_triangles, 0);
+            _node.Renderer.sortingLayerID = source.sortingLayerID;
+            _node.Renderer.sortingOrder = source.sortingOrder + 2;
+            if (!_node.Renderer.enabled) _node.Renderer.enabled = true;
         }
 
         public static void Hide(bool pRelease = true)
         {
-            if (_renderer != null && _renderer.enabled) _renderer.enabled = false;
+            _node.Hide();
             if (!pRelease) return;
             _entries.Clear();
             _free.Clear();
@@ -221,26 +218,12 @@ namespace DiplomacyOverhaul.Borders
 
         static Vector3 Local(float pX, float pY) => new Vector3((pX - _pivot.x) / _ppu, (pY - _pivot.y) / _ppu, 0f);
 
-        // 挂载于国界贴图子节点并复用其精灵着色器（乘顶点色）；热重载时销毁旧节点重建。
+        // 挂载于国界贴图子节点并复用其精灵着色器（乘顶点色）。
         static void Ensure(SpriteRenderer pSource)
         {
             if (_atlas == null) CreateAtlas();
-            if (_object != null && _parent == pSource.transform) return;
-            if (_object != null) Object.Destroy(_object);
-            Transform old = pSource.transform.Find("vd_border_flip");
-            if (old != null) Object.Destroy(old.gameObject);
-            _object = new GameObject("vd_border_flip") { layer = pSource.gameObject.layer };
-            _parent = pSource.transform;
-            _object.transform.SetParent(_parent, false);
-            _object.transform.localPosition = Vector3.zero;
-            _object.transform.localRotation = Quaternion.identity;
-            _object.transform.localScale = Vector3.one;
-            _mesh = new Mesh { name = "vd_border_flip", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            _mesh.MarkDynamic();
-            _object.AddComponent<MeshFilter>().sharedMesh = _mesh;
-            _renderer = _object.AddComponent<MeshRenderer>();
-            _renderer.sharedMaterial = new Material(pSource.sharedMaterial) { mainTexture = _atlas };
-            _renderer.enabled = false;
+            if (_node.AttachedTo(pSource)) return;
+            _node.Attach(pSource, new Material(pSource.sharedMaterial) { mainTexture = _atlas });
         }
     }
 }

@@ -163,6 +163,7 @@ namespace DiplomacyOverhaul.Borders
             foreach (City city in _endedSieges) EndSiege(city);
             if (!show) return;
 
+            MetaZoneGetMetaSimple getter = LayerGetter;
             foreach (City city in World.world.cities)
             {
                 if (!_slotOf.TryGetValue(city, out int slot)) continue;
@@ -188,6 +189,7 @@ namespace DiplomacyOverhaul.Borders
                     Retreat(siege, id, 0);
                     Build(siege);
                 }
+                Attribute(siege, getter);
                 int shown = Count(siege.Keys, siege.Progress);
                 if (shown != siege.Shown) Retreat(siege, id, shown);
             }
@@ -259,7 +261,6 @@ namespace DiplomacyOverhaul.Borders
         static void Build(Siege pSiege)
         {
             City city = pSiege.City;
-            Kingdom by = pSiege.By;
             pSiege.Rebuild = false;
             pSiege.Zones = city.zones.Count;
             pSiege.Shown = 0;
@@ -307,14 +308,20 @@ namespace DiplomacyOverhaul.Borders
             Array.Sort(keys, order);
             pSiege.Tiles = order;
             pSiege.Keys = keys;
+        }
 
+        // 攻方的归属方随结盟、宗藩与都城变化，且 Remap 会清空锚点，故每次上色重新取值。
+        static void Attribute(Siege pSiege, MetaZoneGetMetaSimple pGetter)
+        {
+            Kingdom by = pSiege.By;
             TileZone anchor = by.capital != null && by.capital.hasZones() ? by.capital.zones[0] : null;
             if (anchor == null)
                 foreach (City c in by.getCities())
                     if (c.hasZones()) { anchor = c.zones[0]; break; }
-            if (!_custom.TryGetValue(_layer, out MetaZoneGetMetaSimple getter)) getter = AssetManager.meta_type_library.getZoneDelegate(_layer);
-            pSiege.Meta = anchor == null ? 0 : MetaOf(getter(anchor));
-            if (pSiege.Meta != 0 && _metaAnchor[pSiege.Meta] == null) _metaAnchor[pSiege.Meta] = anchor;
+            int meta = anchor == null ? 0 : AnchoredMeta(pGetter, anchor);
+            if (meta == pSiege.Meta) return;
+            pSiege.Meta = meta;
+            if (pSiege.Shown > 0) MarkSlot(pSiege.Slot);
         }
 
         // 推进场深度（越大越晚陷落）：随可信度 c 从城中心（c=0）移向守方后侧（c=0.5）直至无穷远（c=1，直线推进），等深线为圆弧。
