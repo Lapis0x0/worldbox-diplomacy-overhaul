@@ -50,11 +50,11 @@ fi
 echo
 echo "== 最卡的帧（每段 30 秒）"
 grep "^@result soak" "$out" | sed -E 's/.*avg=([0-9.]+ms).*p99=([0-9.]+).*max=([0-9]+).*spikes=([^ ]*).*/  平均 \1  p99 \2ms  最大 \3ms  卡顿 \4/; s/.*avg=([0-9.]+ms).*p99=([0-9.]+).*max=([0-9]+).*/  平均 \1  p99 \2ms  最大 \3ms/'
-spikes=$(grep "^@spike" "$out" | sort -k3 -t' ' -rn | head -10 || true)
+spikes=$(grep "^@spike" "$out" | awk '{ print $NF + 0, $0 }' | sort -rn | cut -d' ' -f2- | head -10 || true)
 if [ -n "$spikes" ]; then
   echo
   echo "== 超过一帧的定期结算"
-  grep "^@spike" "$out" | awk '{ n[$2]++; if ($3 + 0 > m[$2]) m[$2] = $3 + 0 } END { for (k in n) printf "  %-24s %d 次，最长 %.1fms\n", k, n[k], m[k] }' | sort
+  grep "^@spike" "$out" | awk '{ n[$2]++; if ($NF + 0 > m[$2]) m[$2] = $NF + 0 } END { for (k in n) printf "  %-24s %d 次，最长 %.1fms\n", k, n[k], m[k] }' | sort
 fi
 echo
 echo "完整输出：$out"
