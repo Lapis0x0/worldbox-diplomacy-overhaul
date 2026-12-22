@@ -24,12 +24,14 @@ namespace DiplomacyOverhaul
             public float f;
             public CityMark mark;
             public float stance;
+            // 该城反对者过半被统治者压制
+            public bool held;
             public string who;
             public ParliamentClan owner;
         }
 
-        static readonly Color[] BandColors = { Hex("#e0a22a"), Hex("#5a4416"), Hex("#3a3628"), Hex("#6a3418"), Hex("#7a2e22"), Hex("#6b6d68") };
-        static readonly Color[] BandLit = { Hex("#ffe08a"), Hex("#9a7428"), Hex("#6a6552"), Hex("#a8582c"), Hex("#c0503a"), Hex("#a0a29c") };
+        static readonly Color[] BandColors = { Hex("#e0a22a"), Hex("#5a4416"), Hex("#3a3628"), Hex("#8e3528"), Hex("#6b6d68") };
+        static readonly Color[] BandLit = { Hex("#ffe08a"), Hex("#9a7428"), Hex("#6a6552"), Hex("#c85a45"), Hex("#a0a29c") };
         static readonly Color GridBack = Hex("#1a1c17"), HalfLine = Hex("#b8a878");
 
         static readonly List<CityRow> _rows = new List<CityRow>();
@@ -81,7 +83,7 @@ namespace DiplomacyOverhaul
             Icon(frame, Reforms.DomainIcons[_dom], 3f, 3f, 16f);
             Text(_body, LM.Get(level.Name), LeftX + 28f, PanelY + 4f, 200f, 14f, 10, Gold, TextAnchor.MiddleLeft);
             Text(_body, Fit(LM.Get(level.Desc), 6, LeftW - 150f), LeftX + 28f, PanelY + 18f, LeftW - 150f, 10f, 6, Muted, TextAnchor.MiddleLeft);
-            Legend(st, LeftX + 28f + Measure(LM.Get(level.Name), 10) + 8f);
+            Resistance(st, LeftX + 28f + Measure(LM.Get(level.Name), 10) + 8f);
             (string verdict, Color vc) = Verdict(st);
             float right = LeftX + LeftW;
             if (verdict.Length > 0) Text(_body, verdict, right - 160f, PanelY + 4f, 160f, 14f, 8, vc, TextAnchor.MiddleRight);
@@ -159,28 +161,17 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 仍在反对的人口与被统治者压制的人口，占比为 0 的一项不写；后者以灰色块对应方格中的灰格
-        static void Legend(ReformState pState, float pX)
+        // 反对的人口比例，以及其中被统治者压制的部分；无人反对时不写
+        static void Resistance(ReformState pState, float pX)
         {
             if (pState == ReformState.Locked || !Reforms.Eligible(_kingdom)) return;
-            float oppose = Reforms.Opposition(_kingdom, _side), held = Mathf.Min(oppose, Reforms.Subdue(_kingdom, _dom));
-            pX = LegendItem(pX, "vd_rf_oppose", oppose - held, null, Bad);
-            LegendItem(pX, Government.IsRepublic(_kingdom) ? "vd_rf_subdue_republic" : "vd_rf_subdue", held, BandColors[SubduedBand], BandLit[SubduedBand]);
-        }
-
-        static float LegendItem(float pX, string pKey, float pShare, Color? pSwatch, Color pInk)
-        {
-            int n = Mathf.RoundToInt(pShare * 100f);
-            if (n <= 0) return pX;
-            string text = LM.Get(pKey).Replace("$n$", n.ToString());
-            float w = Measure(text, 6);
-            if (pSwatch.HasValue)
-            {
-                Rect(_body, pX, PanelY + 9.5f, 5f, 5f, pSwatch.Value);
-                pX += 7f;
-            }
-            Text(_body, text, pX, PanelY + 5f, w + 4f, 14f, 6, pInk, TextAnchor.MiddleLeft);
-            return pX + w + 7f;
+            float share = Reforms.Opposition(_kingdom, _side);
+            int oppose = Mathf.RoundToInt(share * 100f), held = Mathf.RoundToInt(Mathf.Min(share, Reforms.Subdue(_kingdom, _dom)) * 100f);
+            if (oppose <= 0) return;
+            string text = LM.Get("vd_rf_oppose").Replace("$n$", oppose.ToString()), rest = "";
+            if (held > 0)
+                rest = LM.Get((held >= oppose ? "vd_rf_subdue_all" : "vd_rf_subdue") + (Government.IsRepublic(_kingdom) ? "_republic" : "")).Replace("$n$", held.ToString());
+            Text(_body, text + rest, pX, PanelY + 5f, Measure(text + rest, 6) + 6f, 14f, 6, Muted, TextAnchor.MiddleLeft);
         }
 
         // ---- 结论与按钮 ----
@@ -243,12 +234,15 @@ namespace DiplomacyOverhaul
 
         static int Band(CityMark pMark) =>
             pMark == CityMark.Active || pMark == CityMark.Support ? 1 : pMark == CityMark.Unreached ? 2
-            : pMark == CityMark.Dissent ? 3 : pMark == CityMark.Resist ? 4 : 0;
+            : pMark == CityMark.Dissent || pMark == CityMark.Resist ? OpposedBand : 0;
 
-        const int SubduedBand = 5;
+        const int OpposedBand = 3, SubduedBand = 4;
 
-        // 格数对应全国人口，按状态连续排列：已推满、推行中、未推及，反对者（推满与未推满）排在末尾，
-        // 其中被统治者压制的部分改涂灰色并排在最前，红色与中线对照即知净反对是否过半
+        // 反对者排在最末
+        static int Rank(int pBand) => pBand == OpposedBand ? SubduedBand + 1 : pBand;
+
+        // 格数对应全国人口，按状态连续排列：已推满、推行中、未推及、被压制、反对。
+        // 被压制者推行到之前为灰，推行后与其他人一样转金；仍在反对者不论进度一律为红，与中线对照即知净反对是否过半
         static void Layout()
         {
             int total = 0;
@@ -276,24 +270,27 @@ namespace DiplomacyOverhaul
                 used--;
             }
             var seq = new List<(int band, int order, CityRow row)>(Cells);
+            int subdued = Mathf.RoundToInt(Reforms.Subdue(_kingdom, _dom) * Cells);
             for (int i = 0; i < n; i++)
             {
                 CityRow r = order[i];
-                // 反对者不按进度点亮，否则红色带短于实际反对比例
-                int lit = r.mark == CityMark.Dissent || r.mark == CityMark.Resist ? 0 : Mathf.RoundToInt(counts[i] * r.f);
-                for (int m = 0; m < counts[i]; m++) seq.Add((m < lit ? 0 : r.mark == CityMark.Done ? 2 : Band(r.mark), seq.Count, r));
+                bool against = Band(r.mark) == OpposedBand;
+                int held = against ? Mathf.Min(subdued, counts[i]) : 0;
+                subdued -= held;
+                r.held = held * 2 > counts[i];
+                int calm = against ? held : counts[i], lit = Mathf.RoundToInt(calm * r.f);
+                int idle = against ? SubduedBand : r.mark == CityMark.Done ? 2 : Band(r.mark);
+                for (int m = 0; m < counts[i]; m++) seq.Add((m < lit ? 0 : m < calm ? idle : OpposedBand, seq.Count, r));
             }
             // List.Sort 不稳定：同一色带内按原次序排，保证一城的格子连成一片
-            seq.Sort((a, b) => a.band != b.band ? a.band.CompareTo(b.band) : a.order.CompareTo(b.order));
-            int against = seq.FindIndex(x => x.band >= 3), subdued = Mathf.RoundToInt(Reforms.Subdue(_kingdom, _dom) * Cells);
-            for (int i = against; against >= 0 && i < seq.Count && i < against + subdued; i++) seq[i] = (SubduedBand, seq[i].order, seq[i].row);
+            seq.Sort((a, b) => a.band != b.band ? Rank(a.band).CompareTo(Rank(b.band)) : a.order.CompareTo(b.order));
             for (int i = 0; i < Cells; i++)
             {
                 int c = i / GridRows, rr = i % GridRows;
                 int row = c % 2 == 1 ? GridRows - 1 - rr : rr;
                 int cell = row * GridCols + c;
                 _cellOwner[cell] = i < seq.Count ? seq[i].row : null;
-                _cellBand[cell] = i < seq.Count ? seq[i].band : 3;
+                _cellBand[cell] = i < seq.Count ? seq[i].band : 2;
             }
         }
 
@@ -359,7 +356,7 @@ namespace DiplomacyOverhaul
             bool blank = r.mark == CityMark.Support || r.mark == CityMark.Unreached
                 || r.mark == CityMark.Resist && r.f <= 0f && SelState != ReformState.Active;
             string big = blank ? "—" : Mathf.RoundToInt(r.f * 100f) + "%";
-            Color bigC = r.mark == CityMark.Resist || r.mark == CityMark.Dissent ? Bad : r.mark == CityMark.Done || r.mark == CityMark.Active ? Gold : Muted;
+            Color bigC = !r.held && (r.mark == CityMark.Resist || r.mark == CityMark.Dissent) ? Bad : r.held && r.f > 0f ? Gold : r.mark == CityMark.Done || r.mark == CityMark.Active ? Gold : Muted;
             Text(back, big, LeftW - 96f, 2f, 90f, 18f, 12, bigC, TextAnchor.MiddleRight);
             Text(back, StatusText(r), LeftW - 160f, 22f, 154f, 10f, 6, Muted, TextAnchor.MiddleRight);
         }

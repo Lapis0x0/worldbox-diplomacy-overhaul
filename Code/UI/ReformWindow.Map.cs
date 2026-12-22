@@ -22,12 +22,13 @@ namespace DiplomacyOverhaul
 
         static Color MarkColor(CityRow r)
         {
+            if (r.held) return Mix(BandLit[SubduedBand], DoneGold, r.f);
             switch (r.mark)
             {
                 case CityMark.Done: return Mix(Hex("#3a3e33"), DoneGold, r.f);
                 case CityMark.Active: return Mix(Hex("#4a4433"), Hex("#c08a26"), r.f);
-                case CityMark.Dissent: return Hex("#9a5a2a");
-                case CityMark.Resist: return Mix(Hex("#7a3b30"), Hex("#b8452e"), r.f);
+                case CityMark.Dissent: return Hex("#96402f");
+                case CityMark.Resist: return Hex("#96402f");
                 case CityMark.Support: return Hex("#8a6a26");
                 default: return Hex("#3a3e33");
             }
