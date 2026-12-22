@@ -196,7 +196,7 @@ namespace DiplomacyOverhaul
                 best = army;
                 bestDist = d;
             }
-            if (best != null) pActor.setArmy(best);
+            if (best != null) Join(pActor, best);
             else NewGroup(pActor);
         }
 
@@ -206,7 +206,7 @@ namespace DiplomacyOverhaul
             army.createArmy(pActor, pActor.city);
             army.clearCity();
             army.data.addFlag(FlagGuard);
-            pActor.setArmy(army);
+            Join(pActor, army);
             Name(army);
         }
 
@@ -247,10 +247,15 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 原版 setArmy 只置脏，军队名单待下次整理才重建；调动时同步名单，使同一调用内的 countUnits 正确
         static void Move(Actor pActor, Army pInto)
         {
             Remove(pActor);
+            Join(pActor, pInto);
+        }
+
+        // 原版 setArmy 只置脏，军队名单待下次整理才重建；入队与离队时同步名单，使同帧内的 countUnits 正确
+        static void Join(Actor pActor, Army pInto)
+        {
             pActor.setArmy(pInto);
             pInto.units.Add(pActor);
         }
