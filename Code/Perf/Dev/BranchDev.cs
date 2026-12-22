@@ -66,7 +66,7 @@ namespace DiplomacyOverhaul.Perf
         }
 
         static string Dump() => string.Join("\n", Branches.All().OrderBy(b => b.id).Select(b =>
-            $"{b.id} {b.kingdom} {b.cadet} {b.parent} {b.dormant} {b.voice} {b.x:F2} {b.y:F2} {b.voiceSince} {b.memories.Count}"));
+            $"{b.id} {b.kingdom} {b.cadet} {b.parent} {b.dormant} {b.voice} {b.x:F4} {b.y:F4} {b.voiceSince} {b.memories.Count}"));
 
         static void Stats()
         {
