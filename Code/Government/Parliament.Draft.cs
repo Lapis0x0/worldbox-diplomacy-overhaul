@@ -137,10 +137,6 @@ namespace DiplomacyOverhaul
             return drafts[drafts.Count - 1].bill;
         }
 
-        public static Bill DraftBy(Kingdom pKingdom, List<ParliamentClan> pClans, ParliamentClan pProposer) =>
-            Best(pKingdom, pClans, Ballots(pKingdom, pClans), pClans.FindIndex(c => c.Key == pProposer.Key), Relations.Matrix(pClans),
-                Blocs.Of(pKingdom, pClans), Rejected(pKingdom), Date.getCurrentYear()).bill;
-
         static string RejectedKey(Bill pBill) => pBill.policy.id + "=" + pBill.option;
 
         static Dictionary<string, int> Rejected(Kingdom pKingdom)

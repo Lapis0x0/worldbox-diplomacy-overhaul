@@ -542,6 +542,7 @@ namespace DiplomacyOverhaul
 
         public static void SaveVoice(Branch pBranch)
         {
+            Reforms.ForgetStances(pBranch.kingdom);
             if (pBranch.Live) Save(pBranch.clan, Load(pBranch.clan));
         }
 

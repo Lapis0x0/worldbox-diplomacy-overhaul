@@ -229,10 +229,12 @@ namespace DiplomacyOverhaul
 
         // ---- 城市忠诚 ----
 
-        // 各城对集权方向的立场，按国家缓存至下次年结或等级变化
+        // 各城对集权方向的立场
         static readonly Dictionary<long, Dictionary<City, float>> _clanStance = WorldCache.Map<long, Dictionary<City, float>>();
 
-        // 立场按国家缓存，年结与等级变化时失效；密谋判定与忠诚计算共用，避免反复重算议会
+        internal static void ForgetStances(long pKingdom) => _clanStance.Remove(pKingdom);
+
+        // 立场按国家缓存，年结、等级变化与支系立场或集团归属改写时失效；密谋判定与忠诚计算共用，避免反复重算议会
         internal static Dictionary<City, float> CachedStances(Kingdom pKingdom)
         {
             if (!_clanStance.TryGetValue(pKingdom.id, out Dictionary<City, float> map))

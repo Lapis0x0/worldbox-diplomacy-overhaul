@@ -54,8 +54,6 @@ namespace DiplomacyOverhaul
         // 以原样存储字符串引用作缓存键，名单变更时才重建索引
         static readonly Dictionary<long, (string raw, Dictionary<long, int> ids)> _membership = WorldCache.Map<long, (string, Dictionary<long, int>)>();
 
-        public static bool Rivals(ParliamentClan pA, ParliamentClan pB) => Relation(pA, pB) < 0;
-
         public static int Relation(ParliamentClan pA, ParliamentClan pB)
         {
             if (!Tune.Blocs.On || pA.cities.Count == 0 || pB.cities.Count == 0) return 0;
@@ -341,20 +339,26 @@ namespace DiplomacyOverhaul
         {
             Join(pKingdom, pBloc, pClan);
             Protect(pKingdom, pClan.Key);
-            _snapshots.Remove(pKingdom.id);
+            MembershipMoved(pKingdom);
         }
 
         public static void GodFound(Kingdom pKingdom, ParliamentClan pClan, ParliamentClan pPartner)
         {
             Found(pKingdom, pClan, pPartner);
             Protect(pKingdom, pClan.Key, pPartner.Key);
-            _snapshots.Remove(pKingdom.id);
+            MembershipMoved(pKingdom);
         }
 
         public static void GodLeave(Kingdom pKingdom, ParliamentClan pClan)
         {
             Leave(pKingdom, pClan);
+            MembershipMoved(pKingdom);
+        }
+
+        static void MembershipMoved(Kingdom pKingdom)
+        {
             _snapshots.Remove(pKingdom.id);
+            Reforms.ForgetStances(pKingdom.id);
         }
 
         static Dictionary<long, int> LoadProtect(Kingdom pKingdom)
@@ -426,6 +430,12 @@ namespace DiplomacyOverhaul
                 else keys[at] = pNew;
             }
             if (changed) Save(pKingdom, list);
+            Dictionary<long, int> protect = LoadProtect(pKingdom);
+            if (!protect.TryGetValue(pOld, out int until)) return;
+            protect.Remove(pOld);
+            protect.TryGetValue(pNew, out int own);
+            protect[pNew] = Mathf.Max(own, until);
+            SaveProtect(pKingdom, protect);
         }
 
         internal static void Drop(Kingdom pKingdom, long pKey)
