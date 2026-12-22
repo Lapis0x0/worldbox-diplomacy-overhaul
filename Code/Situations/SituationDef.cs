@@ -48,6 +48,7 @@ namespace DiplomacyOverhaul
         public Action<Kingdom, ParliamentClan> onLeft, onRight;
         public Func<Kingdom, string> desc;
         public SituationOutcome[] leftOutcomes, rightOutcomes;
+        // 先于发起方消亡判定，by 可能为 null
         public Func<Kingdom, ParliamentClan, bool> moot;
         public Func<Kingdom, ParliamentClan, bool> fail;
         // 暂停本轮推进（不判 fail 与结局）；前提校验统一放在 moot/fail/hold，结局回调仅负责执行

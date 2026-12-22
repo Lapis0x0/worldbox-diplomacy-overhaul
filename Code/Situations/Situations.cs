@@ -386,20 +386,21 @@ namespace DiplomacyOverhaul
         static bool Advance(Kingdom pKingdom, SituationDef pDef, List<ParliamentClan> pClans)
         {
             ParliamentClan by = Initiator(pKingdom, pDef, pClans);
-            if (by == null)
+            // 动态发起方返回 null 视为前提失效，直接清理而非走左端结局
+            if (by == null && pDef.current != null)
             {
-                // 动态发起方返回 null 视为前提失效，直接清理而非走左端结局
-                if (pDef.current != null)
-                {
-                    DevNote(pKingdom, pDef, "moot");
-                    Clear(pKingdom, pDef);
-                }
-                else End(pKingdom, pDef, null, null, false);
+                DevNote(pKingdom, pDef, "moot");
+                Clear(pKingdom, pDef);
                 return true;
             }
             if (pDef.moot != null && pDef.moot(pKingdom, by))
             {
                 Clear(pKingdom, pDef);
+                return true;
+            }
+            if (by == null)
+            {
+                End(pKingdom, pDef, null, null, false);
                 return true;
             }
             if (pDef.hold != null && pDef.hold(pKingdom)) return false;

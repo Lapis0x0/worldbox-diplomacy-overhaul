@@ -6,21 +6,13 @@ namespace DiplomacyOverhaul
         const string KeyLoyalty = "vd_sit_loyalty", KeyDamage = "vd_sit_damage";
         const string KeyEfficiency = "vd_sit_efficiency", KeyThreshold = "vd_sit_threshold";
 
-        public static int EfficiencyShift(Kingdom pKingdom)
-        {
-            pKingdom.data.get(KeyEfficiency, out int value, 0);
-            return value;
-        }
+        public static int EfficiencyShift(Kingdom pKingdom) => Effect(pKingdom, KeyEfficiency);
 
-        public static float ThresholdShift(Kingdom pKingdom)
-        {
-            pKingdom.data.get(KeyThreshold, out int value, 0);
-            return value / 100f;
-        }
+        public static float ThresholdShift(Kingdom pKingdom) => Effect(pKingdom, KeyThreshold) / 100f;
 
         public static int EfficiencyOf(Kingdom pKingdom, SituationDef pDef)
         {
-            if (!IsActive(pKingdom, pDef)) return 0;
+            if (!Safety.On(Sys.Situation) || !IsActive(pKingdom, pDef)) return 0;
             int sum = 0;
             for (int s = 0; s < StageCount; s++) sum += Picked(pKingdom, pDef, s)?.efficiency ?? 0;
             return sum;
@@ -29,15 +21,18 @@ namespace DiplomacyOverhaul
         public static int Loyalty(City pCity)
         {
             Kingdom k = pCity.kingdom;
-            if (k == null) return 0;
-            k.data.get(KeyLoyalty, out int loyalty, 0);
-            return loyalty;
+            return k == null ? 0 : Effect(k, KeyLoyalty);
         }
 
-        public static int DamagePercent(Kingdom pKingdom)
+        public static int DamagePercent(Kingdom pKingdom) => Effect(pKingdom, KeyDamage);
+
+        // 熔断后累加值仍留在 kingdom.data，对外一律按 0
+        static int Effect(Kingdom pKingdom, string pKey) => Safety.On(Sys.Situation) ? Stored(pKingdom, pKey) : 0;
+
+        static int Stored(Kingdom pKingdom, string pKey)
         {
-            pKingdom.data.get(KeyDamage, out int damage, 0);
-            return damage;
+            pKingdom.data.get(pKey, out int value, 0);
+            return value;
         }
 
         static void Store(Kingdom pKingdom, string pKey, int pValue)
@@ -65,7 +60,7 @@ namespace DiplomacyOverhaul
             Store(pKingdom, KeyLoyalty, loyalty);
             Store(pKingdom, KeyEfficiency, efficiency);
             Store(pKingdom, KeyThreshold, threshold);
-            if (damage == DamagePercent(pKingdom)) return;
+            if (damage == Stored(pKingdom, KeyDamage)) return;
             Store(pKingdom, KeyDamage, damage);
             foreach (Actor a in pKingdom.units) a.setStatsDirty();
         }

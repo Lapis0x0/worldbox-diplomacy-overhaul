@@ -32,7 +32,7 @@ namespace DiplomacyOverhaul
             desc = k => IsUnpaid(k) ? "vd_sit_mutiny_desc_unpaid" : "vd_sit_mutiny_desc",
             format = (k, text) => text.Replace("$leader$", LeaderName(k)),
             fail = (k, by) => Leader(k) == null || Motive(k) <= 0f,
-            moot = (k, by) => by.ruling || by.cadet,
+            moot = (k, by) => by != null && (by.ruling || by.cadet),
             leftOutcomes = new[]
             {
                 new SituationOutcome { id = "vd_sit_mutiny_calm", score = (k, by, t) => 1f - Guard.Disarray(k), apply = Calm },
