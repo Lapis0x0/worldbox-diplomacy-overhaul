@@ -60,13 +60,11 @@ namespace DiplomacyOverhaul
                 warriors.TryGetValue(Camp.Of(k), out int theirs);
                 if (theirs > own * pRatio || !pInitiator.capital.reachableFrom(k.capital)) continue;
                 if (Date.getYearsSince(World.world.diplomacy.getRelation(pInitiator, k).data.timestamp_last_war_ended) < SimGlobals.m.minimum_years_between_wars) continue;
-                if (pInitiator.isOpinionTowardsKingdomGood(k)) continue;
+                // 好感重算代价高，仅对距离更近的候选判断
                 float d = Kingdom.distanceBetweenKingdom(pInitiator, k);
-                if (d < best)
-                {
-                    best = d;
-                    result = k;
-                }
+                if (d >= best || pInitiator.isOpinionTowardsKingdomGood(k)) continue;
+                best = d;
+                result = k;
             }
             return result;
         }
