@@ -91,7 +91,7 @@ namespace DiplomacyOverhaul
         {
             float integration = Integration.Get(pRebel);
             Vassals.Release(pRebel);
-            War war = World.world.diplomacy.startWar(pRebel, pLord, WarTypeLibrary.normal);
+            War war = World.world.diplomacy.startWar(pRebel, pLord, WarTypeLibrary.normal, false);
             if (war == null)
             {
                 Vassals.MakeVassal(pLord, pRebel, integration);
@@ -100,6 +100,7 @@ namespace DiplomacyOverhaul
             war.data.set(Vassals.KeyWarLord, pLord.id);
             war.data.set(Vassals.KeyWarRebel, pRebel.id);
             LeaveLordWars(pRebel, pLord, war);
+            Report(WorldLogs.VassalRevolt, pRebel, pLord);
             return war;
         }
 
@@ -110,7 +111,7 @@ namespace DiplomacyOverhaul
             // 先退出随宗主参加的战争，避免附庸仍位于同一场叛乱战争的攻方
             LeaveLordWars(pRebel, pLord, null);
             if (pWar != null && !pWar.hasEnded()) pWar.joinDefenders(pRebel);
-            else pWar = World.world.diplomacy.startWar(pLord, pRebel, WarTypeLibrary.rebellion);
+            else pWar = World.world.diplomacy.startWar(pLord, pRebel, WarTypeLibrary.rebellion, false);
             if (pWar == null || !pWar.isDefender(pRebel))
             {
                 Vassals.MakeVassal(pLord, pRebel, integration);
@@ -137,7 +138,9 @@ namespace DiplomacyOverhaul
             pWar.data.get(Vassals.KeyWarLord, out long lordId, -1L);
             if (lordId < 0) return;
             // 经和谈结束的独立战争由和约决定归属，避免此处重复触发战败称臣
-            if (PeaceTalks.TreatyOf(pWar) != Treaty.None) pWinner = WarWinner.Nobody;
+            Treaty treaty = PeaceTalks.TreatyOf(pWar);
+            bool submitted = treaty == Treaty.Submission && pWinner == WarWinner.Defenders;
+            if (treaty != Treaty.None) pWinner = WarWinner.Nobody;
             pWar.data.get(Vassals.KeyWarRebel, out long rebelId, -1L);
             pWar.data.removeLong(Vassals.KeyWarLord);
             pWar.data.removeLong(Vassals.KeyWarRebel);
@@ -145,10 +148,23 @@ namespace DiplomacyOverhaul
             Kingdom lord = Vassals.Find(lordId);
             Kingdom rebel = Vassals.Find(rebelId);
             if (lord == null || rebel == null) return;
-            if (pWinner == WarWinner.Defenders && !Vassals.IsVassal(lord) && !Vassals.HasVassals(rebel))
-            {
-                Vassals.MakeVassal(lord, rebel, Integration.Conquered);
-            }
+            // 无和约的议和不记日志：玩家重新册封附庸时即以此结束战争；和约使其重新称臣时由和谈记录
+            if (pWinner == WarWinner.Attackers || (treaty != Treaty.None && !submitted)) Report(WorldLogs.VassalFreed, rebel, lord);
+            if (pWinner == WarWinner.Defenders && !Vassals.IsVassal(lord) && !Vassals.HasVassals(rebel)
+                && Vassals.MakeVassal(lord, rebel, Integration.Conquered) == null) Report(WorldLogs.VassalCrushed, rebel, lord);
         }
+
+        const int NamedBreaks = 2;
+
+        // 大叛乱中脱离的附庸：不超过 NamedBreaks 个时逐一播报，更多时合并播报，各条仍写入历史
+        internal static void ReportBreaks(List<Kingdom> pRebels, Kingdom pLord)
+        {
+            bool named = pRebels.Count <= NamedBreaks;
+            foreach (Kingdom k in pRebels) Report(WorldLogs.VassalBroke, k, pLord, named);
+            if (!named) WorldLogs.Add(WorldLogs.VassalsBroke, Regime.Location(pLord), pLord.king, new[] { pLord.data.name, pRebels.Count.ToString() }, new[] { pLord });
+        }
+
+        static void Report(string pLog, Kingdom pRebel, Kingdom pLord, bool pPopup = true) =>
+            WorldLogs.Add(pLog, Regime.Location(pRebel), pRebel.king, new[] { pRebel.data.name, pLord.data.name }, new[] { pRebel, pLord }, pPopup);
     }
 }

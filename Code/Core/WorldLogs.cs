@@ -48,6 +48,12 @@ namespace DiplomacyOverhaul
         public const string PolicyEnacted = "vd_log_policy";
         public const string Charter = "vd_log_charter";
         public const string CapitalMoved = "vd_log_capital_moved";
+        public const string GreatRebellion = "vd_log_great_rebellion";
+        public const string VassalRevolt = "vd_log_vassal_revolt";
+        public const string VassalBroke = "vd_log_vassal_broke";
+        public const string VassalsBroke = "vd_log_vassals_broke";
+        public const string VassalFreed = "vd_log_vassal_freed";
+        public const string VassalCrushed = "vd_log_vassal_crushed";
         public const string Works = "vd_log_works";
         public const string StrifeBegan = "vd_log_strife_began";
         public const string StrifeSettled = "vd_log_strife_settled";
@@ -115,6 +121,12 @@ namespace DiplomacyOverhaul
             Register(Enthroned, "ui/Icons/iconKings", Toolbox.color_log_good, "$ruler$", "$kingdom$");
             Register(PolicyEnacted, ParliamentWindow.IconPath, Toolbox.color_log_neutral, "$kingdom$", "$policy$");
             Register(Charter, ParliamentWindow.IconPath, Toolbox.color_log_good, "$kingdom$", "$policy$");
+            Register(GreatRebellion, "ui/Icons/iconFireSkull", Toolbox.color_log_warning, "$kingdom$");
+            Register(VassalRevolt, "ui/Icons/vd_power_incite_independence", Toolbox.color_log_warning, "$vassal$", "$lord$");
+            Register(VassalBroke, "ui/Icons/vd_power_incite_independence", Toolbox.color_log_warning, "$vassal$", "$lord$");
+            Register(VassalsBroke, "ui/Icons/vd_power_incite_independence", Toolbox.color_log_warning, "$lord$", "$count$");
+            Register(VassalFreed, "ui/Icons/vd_power_incite_independence", Toolbox.color_log_good, "$vassal$", "$lord$");
+            Register(VassalCrushed, "ui/Icons/vd_power_make_vassal", Toolbox.color_log_neutral, "$vassal$", "$lord$");
             Register(CapitalMoved, "ui/Icons/vd_power_move_capital", Toolbox.color_log_neutral, "$kingdom$", "$city$");
             Register(Works, "ui/Icons/iconMoney", Toolbox.color_log_neutral, "$kingdom$", "$city$", "$building$");
             Register(StrifeBegan, Situations.IconPath, Toolbox.color_log_warning, "$bloc$", "$partner$", "$kingdom$");

@@ -261,7 +261,7 @@ namespace DiplomacyOverhaul
             return (Treaty)t;
         }
 
-        static void Settle(War pWar, Kingdom winner, Kingdom loser, Treaty pTreaty)
+        internal static void Settle(War pWar, Kingdom winner, Kingdom loser, Treaty pTreaty)
         {
             bool whole = IsMain(pWar, winner) && IsMain(pWar, loser);
             bool attackersWin = pWar.isAttacker(winner);

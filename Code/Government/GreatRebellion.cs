@@ -24,6 +24,7 @@ namespace DiplomacyOverhaul
             }
 
             War war = RebellionWar(pKingdom);
+            var broke = new List<Kingdom>();
             foreach (Kingdom vassal in Tune.RiseVassals.On ? Vassals.GetVassals(pKingdom) : new List<Kingdom>())
             {
                 float chance = Mathf.Clamp(90f - Integration.Get(vassal), 10f, 90f) / 100f;
@@ -31,12 +32,15 @@ namespace DiplomacyOverhaul
                 War joined = Independence.JoinRebellion(vassal, pKingdom, war);
                 if (joined == null) continue;
                 war = joined;
+                broke.Add(vassal);
                 count++;
             }
 
             if (count > 0)
             {
                 Cycle.OnGreatRebellion(pKingdom);
+                WorldLogs.Add(WorldLogs.GreatRebellion, Regime.Location(pKingdom), pKingdom.king, new[] { pKingdom.data.name }, new[] { pKingdom });
+                Independence.ReportBreaks(broke, pKingdom);
                 WorldTip.showNow(LM.Get("vd_tip_great_rebellion").Replace("$kingdom$", pKingdom.data.name), false, "top");
             }
             // 大叛乱打断改革：当前议程中止、停止拨款，各城进度保留
@@ -152,7 +156,8 @@ namespace DiplomacyOverhaul
 
             War war = RebellionWar(pOld);
             if (war != null) war.joinDefenders(rebel);
-            else World.world.diplomacy.startWar(pOld, rebel, WarTypeLibrary.rebellion);
+            // 原版会播报「宗主向叛军宣战」，起事另有日志，此处不播报
+            else World.world.diplomacy.startWar(pOld, rebel, WarTypeLibrary.rebellion, false);
             return rebel;
         }
 

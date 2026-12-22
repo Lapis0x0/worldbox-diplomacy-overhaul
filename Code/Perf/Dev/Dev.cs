@@ -513,6 +513,22 @@ namespace DiplomacyOverhaul.Perf
                         Log($"  {held.id} at {at.name}({at.kingdom?.name}) done={done} tip={WorldTip.instance.text.text.Replace("\n", " | ")}");
                     }
                     break;
+                case "endwar":
+                    {
+                        Kingdom wk = FindKingdom(a[1]);
+                        foreach (War w in new List<War>(wk.getWars()))
+                        {
+                            if (w.hasEnded() || !w.isMainAttacker(wk)) continue;
+                            string foe = w.main_defender?.name;
+                            if (a.Length > 3) PeaceTalks.Settle(w, a[2] == "win" ? wk : w.main_defender, a[2] == "win" ? w.main_defender : wk, (Treaty)int.Parse(a[3]));
+                            else World.world.wars.endWar(w, a[2] == "win" ? WarWinner.Attackers : a[2] == "lose" ? WarWinner.Defenders : WarWinner.Peace);
+                            Log($"  {wk.name} vs {foe}: {a[2]} overlord={Vassals.GetOverlord(wk)?.name ?? "-"}");
+                        }
+                    }
+                    break;
+                case "integration":
+                    foreach (Kingdom v in Vassals.GetVassals(FindKingdom(a[1]))) Integration.Set(v, F(a[2]));
+                    break;
                 case "mapclick":
                     {
                         Kingdom mk = FindKingdom(a.Length > 1 ? a[1] : null);
