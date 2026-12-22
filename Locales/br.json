@@ -1131,6 +1131,8 @@
   "vd_clan_pol_hint": "Arraste o clã para ajustar sua posição",
   "vd_clan_pol_join": "Entrar em $bloc$",
   "vd_clan_pol_leave": "Sair de $bloc$",
+  "vd_clan_pol_dissolve": "Dissolver $bloc$",
+  "vd_clan_pol_count": "$count$ clãs",
   "vd_clan_pol_found": "Formar um novo bloco com $clan$",
   "vd_clan_pol_none": "Nenhum",
   "vd_stance_lineage": "Linhagem",

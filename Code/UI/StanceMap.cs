@@ -32,12 +32,12 @@ namespace DiplomacyOverhaul
         // 抓住氏族期间两处界面均暂停刷新，以免重建时中断拖动
         public static bool Dragging;
 
-        struct Area
+        public class Area
         {
-            public Bloc bloc;
-            public List<Vector2> hull;
-            public BlocShape fill;
-            public Text label;
+            internal Bloc bloc;
+            internal List<Vector2> hull;
+            internal BlocShape fill, edge;
+            internal Text label;
         }
 
         public readonly Kingdom kingdom;
@@ -47,7 +47,7 @@ namespace DiplomacyOverhaul
         readonly Vector2 _center, _radius;
         readonly List<Area> _areas = new List<Area>();
         readonly Dictionary<long, List<GameObject>> _dots = new Dictionary<long, List<GameObject>>();
-        RectTransform _live;
+        RectTransform _live, _marks;
 
         public StanceMap(RectTransform pMap, Vector2 pRadius, Kingdom pKingdom, List<ParliamentClan> pClans, List<Bloc> pBlocs)
         {
@@ -93,7 +93,7 @@ namespace DiplomacyOverhaul
             Text label = pLabel
                 ? Text(_map, Blocs.Name(pBloc), cx - 40f, Mathf.Max(0f, top - HullPad - 9f), 80f, 8f, 5, color, TextAnchor.MiddleCenter).GetComponent<Text>()
                 : null;
-            _areas.Add(new Area { bloc = pBloc, hull = BlocShape.ConvexHull(points), fill = fill, label = label });
+            _areas.Add(new Area { bloc = pBloc, hull = BlocShape.ConvexHull(points), fill = fill, edge = edge, label = label });
             return (fill, edge);
         }
 
@@ -114,15 +114,20 @@ namespace DiplomacyOverhaul
             return (dot, pClan.ruling ? Icon(pParent, RulerTitles.CrownIcon(kingdom), pAt.x - 5f, pAt.y - size / 2f - 10f - pCrownGap, 10f) : null);
         }
 
+        RectTransform NewLayer(ref RectTransform pLayer, string pName)
+        {
+            if (pLayer != null)
+            {
+                pLayer.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(pLayer.gameObject);
+            }
+            return pLayer = Box(_map, 0f, 0f, _map.sizeDelta.x, _map.sizeDelta.y, pName);
+        }
+
         // 以金边突出 pClan；pDragging 时按拖动目标 pTarget（政见特质约束前的立场）绘制预览。返回约束后的立场与松手结果
         public (float x, float y, Outcome outcome) Highlight(ParliamentClan pClan, Vector2 pTarget, bool pDragging)
         {
-            if (_live != null)
-            {
-                _live.gameObject.SetActive(false);
-                UnityEngine.Object.Destroy(_live.gameObject);
-            }
-            _live = Box(_map, 0f, 0f, _map.sizeDelta.x, _map.sizeDelta.y, "live");
+            NewLayer(ref _live, "live");
             if (_dots.TryGetValue(pClan.Key, out List<GameObject> own))
                 foreach (GameObject g in own) g.SetActive(false);
 
@@ -155,22 +160,30 @@ namespace DiplomacyOverhaul
             return (x, y, o);
         }
 
-        static bool Inside(List<Vector2> pHull, Vector2 pPoint)
+        static bool Inside(List<Vector2> pHull, Vector2 pPoint) => Distance(pHull, pPoint, out _) <= HullPad;
+
+        // 至凸包的距离，内部为 0；pNear 为边界上的最近点
+        static float Distance(List<Vector2> pHull, Vector2 pPoint, out Vector2 pNear)
         {
             int n = pHull.Count;
-            if (n == 0) return false;
+            pNear = pPoint;
             float best = float.MaxValue;
             int pos = 0, neg = 0;
             for (int i = 0; i < n; i++)
             {
                 Vector2 a = pHull[i], ab = pHull[(i + 1) % n] - a, ap = pPoint - a;
                 float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(ap, ab) / ab.sqrMagnitude) : 0f;
-                best = Mathf.Min(best, Vector2.Distance(ap, ab * t));
+                float d = Vector2.Distance(ap, ab * t);
+                if (d < best)
+                {
+                    best = d;
+                    pNear = a + ab * t;
+                }
                 float c = ab.x * ap.y - ab.y * ap.x;
                 if (c > 0f) pos++;
                 else if (c < 0f) neg++;
             }
-            return best <= HullPad || (n >= 3 && (pos == 0 || neg == 0));
+            return n >= 3 && (pos == 0 || neg == 0) ? 0f : best;
         }
 
         // 玩家改动不受派系之争锁定与集团数量上限约束。
@@ -223,6 +236,137 @@ namespace DiplomacyOverhaul
             }
         }
 
+        // ---- 拖动集团边线 ----
+
+        const float LineRange = 2.5f;
+        Area _line;
+        Vector2 _lineNormal;
+        readonly List<ParliamentClan> _joining = new List<ParliamentClan>(), _leaving = new List<ParliamentClan>();
+        BlocShape _hover;
+
+        public bool OnDot(ParliamentClan pClan, Vector2 pAt) => Vector2.Distance(At(pClan), pAt) <= DotSize(pClan) / 2f + 1.5f;
+
+        // pAt 处的集团边线；多条重叠时优先 pPrefer，其次最近者
+        public Area LineAt(Vector2 pAt, long pPrefer = -1)
+        {
+            Area best = null;
+            float dist = LineRange;
+            foreach (Area a in _areas)
+            {
+                float d = Mathf.Abs(Distance(a.hull, pAt, out _) - HullPad);
+                if (d > LineRange) continue;
+                if (a.bloc.Key == pPrefer) return a;
+                if (d > dist) continue;
+                dist = d;
+                best = a;
+            }
+            return best;
+        }
+
+        public static long KeyOf(Area pArea) => pArea.bloc.Key;
+
+        // 鼠标停在边线上时提亮；pArea 为空时取消
+        public void HoverLine(Area pArea)
+        {
+            if (pArea == null)
+            {
+                if (_hover != null) _hover.gameObject.SetActive(false);
+                return;
+            }
+            if (_hover == null)
+            {
+                _hover = Shape(_map, Color.white, 1f);
+                _hover.stroke = 1.5f;
+            }
+            _hover.gameObject.SetActive(true);
+            _hover.color = Color.Lerp(ParliamentWindow.BlocColor(pArea.bloc), Color.white, 0.5f);
+            _hover.Hull(pArea.hull, HullPad);
+        }
+
+        public void GrabLine(Area pArea, Vector2 pAt)
+        {
+            _line = pArea;
+            Distance(pArea.hull, pAt, out Vector2 near);
+            _lineNormal = (pAt - near).normalized;
+        }
+
+        // 边线随指针外拉或内推并重绘；返回松手结果的说明，无变动时为空
+        public (string text, Color color) MoveLine(Vector2 pAt)
+        {
+            _joining.Clear();
+            _leaving.Clear();
+            List<Vector2> hull = _line.hull;
+            float d = Distance(hull, pAt, out Vector2 near);
+            Vector2 direction = d > 0f ? (pAt - near) / d : -_lineNormal;
+            var points = new List<Vector2>();
+            // 从抓取处一侧移出为外拉；由内部穿过对侧移出仍视为内推
+            if (d > HullPad && Vector2.Dot(direction, _lineNormal) > -0.5f)
+            {
+                points.AddRange(hull);
+                points.Add(pAt - direction * HullPad);
+                List<Vector2> grown = BlocShape.ConvexHull(points);
+                // 原本就在色块内的他家不计入，否则重叠的集团一拉即被整个并入
+                foreach (ParliamentClan pc in _clans)
+                    if (pc.branch != null && !_line.bloc.Has(pc) && Inside(grown, At(pc)) && !Inside(hull, At(pc))) _joining.Add(pc);
+            }
+            else
+            {
+                foreach (ParliamentClan pc in _line.bloc.members)
+                    if (Vector2.Dot(At(pc) - pAt, _lineNormal) > 0f) _leaving.Add(pc);
+                points = Clip(hull, pAt - _lineNormal * HullPad, _lineNormal);
+            }
+            _line.fill.Hull(points, HullPad);
+            _line.edge.Hull(points, HullPad);
+
+            RectTransform layer = NewLayer(ref _marks, "marks");
+            foreach (ParliamentClan pc in _joining)
+            {
+                float rim = DotSize(pc) + 3f;
+                Vector2 at = At(pc);
+                Swatch(layer, at.x - rim / 2f, at.y - rim / 2f, rim, GodColor, 1f);
+                Dot(layer, pc, at, pc.faction);
+            }
+            foreach (ParliamentClan pc in _leaving)
+            {
+                float size = DotSize(pc) + 1f;
+                Vector2 at = At(pc);
+                Rect(layer, at.x - size / 2f, at.y - size / 2f, size, size, new Color(0.15f, 0.15f, 0.13f, 0.7f));
+            }
+
+            string name = Blocs.Name(_line.bloc);
+            if (_leaving.Count > 0 && _line.bloc.members.Count - _leaving.Count < 2) return (LM.Get("vd_clan_pol_dissolve").Replace("$bloc$", name), Lost);
+            List<ParliamentClan> changed = _joining.Count > 0 ? _joining : _leaving;
+            if (changed.Count == 0) return (null, Color.white);
+            string who = changed.Count == 1 ? changed[0].clan.name : LM.Get("vd_clan_pol_count").Replace("$count$", changed.Count.ToString());
+            return (LM.Get(_joining.Count > 0 ? "vd_clan_pol_join" : "vd_clan_pol_leave").Replace("$bloc$", name) + " · " + who, _joining.Count > 0 ? GodColor : Lost);
+        }
+
+        // 凸多边形裁去 pNormal 一侧；整体被裁去时留下最内侧的一点
+        static List<Vector2> Clip(List<Vector2> pHull, Vector2 pOn, Vector2 pNormal)
+        {
+            var kept = new List<Vector2>();
+            Vector2 last = pHull[0];
+            for (int i = 0; i < pHull.Count; i++)
+            {
+                Vector2 a = pHull[i], b = pHull[(i + 1) % pHull.Count];
+                float da = Vector2.Dot(a - pOn, pNormal), db = Vector2.Dot(b - pOn, pNormal);
+                if (Vector2.Dot(a - last, pNormal) < 0f) last = a;
+                if (da <= 0f) kept.Add(a);
+                if (da < 0f && db > 0f || da > 0f && db < 0f) kept.Add(Vector2.Lerp(a, b, da / (da - db)));
+            }
+            if (kept.Count == 0) kept.Add(last);
+            return kept;
+        }
+
+        // 只改集团成员，各家立场不变
+        public void CommitLine()
+        {
+            if (!kingdom.isAlive()) return;
+            foreach (ParliamentClan pc in _joining)
+                if (ParliamentClan.Live(pc.clan)) Blocs.GodJoin(kingdom, _line.bloc, pc);
+            foreach (ParliamentClan pc in _leaving) Blocs.GodLeave(kingdom, pc);
+        }
+
         // 松手后的集团变动；无变动时返回空
         public (string text, Color color) Describe(ParliamentClan pClan, Outcome pOutcome)
         {
@@ -252,25 +396,36 @@ namespace DiplomacyOverhaul
         }
     }
 
-    public class StanceDrag : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+    // 拖动方块改写该氏族的立场，拖动集团边线增减该集团的成员
+    public class StanceDrag : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler,
+        IPointerMoveHandler, IPointerExitHandler
     {
         public StanceMap map;
         // 按下处可拖动的氏族，无则返回空
         public Func<Vector2, ParliamentClan> grab;
-        public Action<ParliamentClan> begin;
-        public Action<ParliamentClan, Vector2> move, drop;
+        // 边线重叠时优先的集团
+        public Func<long> prefer;
+        // 开始移动时传入氏族或集团的键
+        public Action<long> begin;
+        public Action<ParliamentClan, Vector2> move;
+        public Action<string, Color> caption;
+        public Action done;
         public Action<Vector2> click;
         // 拖动途中界面关闭：落点作废，下次打开须重绘
         public Action cancel;
 
         ParliamentClan _clan;
+        StanceMap.Area _line;
         Vector2 _offset, _down;
         bool _moved, _passed;
         ScrollRect _scroll;
 
+        bool Holding => _clan != null || _line != null;
+
+        // 未按下时 pressEventCamera 为空，改取射线命中所用的相机
         Vector2 Local(PointerEventData pEvent)
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, pEvent.position, pEvent.pressEventCamera, out Vector2 v);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, pEvent.position, pEvent.pressEventCamera ?? pEvent.enterEventCamera, out Vector2 v);
             return new Vector2(v.x, -v.y);
         }
 
@@ -280,11 +435,29 @@ namespace DiplomacyOverhaul
             try { pAction(); }
             catch (Exception e)
             {
-                StanceMap.Dragging = false;
-                _clan = null;
+                Release();
                 Safety.Fail(Sys.Interface, "立场坐标图拖动", e);
             }
         }
+
+        void Release()
+        {
+            StanceMap.Dragging = false;
+            _clan = null;
+            _line = null;
+        }
+
+        // 方块上按方块处理，其次边线，再次方块附近
+        StanceMap.Area LineUnder(Vector2 pAt, ParliamentClan pClan) =>
+            pClan != null && map.OnDot(pClan, pAt) ? null : map.LineAt(pAt, prefer?.Invoke() ?? -1);
+
+        public void OnPointerMove(PointerEventData pEvent) => Guard(() =>
+        {
+            Vector2 at = Local(pEvent);
+            map.HoverLine(Holding ? null : LineUnder(at, grab(at)));
+        });
+
+        public void OnPointerExit(PointerEventData pEvent) => Guard(() => map.HoverLine(null));
 
         public void OnPointerDown(PointerEventData pEvent)
         {
@@ -292,24 +465,31 @@ namespace DiplomacyOverhaul
             _moved = _passed = false;
             _down = Local(pEvent);
             _clan = null;
+            _line = null;
             Guard(() =>
             {
-                _clan = map.kingdom.isAlive() ? grab(_down) : null;
-                if (_clan == null) return;
-                _offset = map.At(_clan) - _down;
-                StanceMap.Dragging = true;
+                if (!map.kingdom.isAlive()) return;
+                _clan = grab(_down);
+                _line = LineUnder(_down, _clan);
+                if (_line != null)
+                {
+                    _clan = null;
+                    map.GrabLine(_line, _down);
+                }
+                else if (_clan != null) _offset = map.At(_clan) - _down;
+                if (Holding) StanceMap.Dragging = true;
+                map.HoverLine(null);
             });
         }
 
         public void OnPointerUp(PointerEventData pEvent)
         {
             if (pEvent.button != PointerEventData.InputButton.Left || _moved || _passed) return;
-            if (_clan != null) StanceMap.Dragging = false;
-            _clan = null;
+            if (Holding) Release();
             Guard(() => click(Local(pEvent)));
         }
 
-        // 未抓住氏族时把拖动交还给窗口滚动
+        // 未抓住氏族或边线时把拖动交还给窗口滚动
         public void OnInitializePotentialDrag(PointerEventData pEvent)
         {
             _scroll = GetComponentInParent<ScrollRect>();
@@ -318,7 +498,7 @@ namespace DiplomacyOverhaul
 
         public void OnBeginDrag(PointerEventData pEvent)
         {
-            if (_clan != null) return;
+            if (Holding) return;
             _passed = true;
             if (_scroll == null) return;
             pEvent.pointerDrag = _scroll.gameObject;
@@ -327,32 +507,52 @@ namespace DiplomacyOverhaul
 
         public void OnDrag(PointerEventData pEvent)
         {
-            if (_clan == null) return;
+            if (!Holding) return;
             Vector2 at = Local(pEvent);
             if (!_moved)
             {
                 if (Vector2.Distance(at, _down) <= StanceMap.Still) return;
                 _moved = true;
-                Guard(() => begin?.Invoke(_clan));
-                if (_clan == null) return;
+                Guard(() => begin?.Invoke(_clan?.Key ?? StanceMap.KeyOf(_line)));
+                if (!Holding) return;
             }
-            Guard(() => move(_clan, map.ToStance(at + _offset)));
+            Guard(() => Follow(at));
+        }
+
+        void Follow(Vector2 pAt)
+        {
+            if (_clan != null)
+            {
+                move(_clan, map.ToStance(pAt + _offset));
+                return;
+            }
+            (string text, Color color) = map.MoveLine(pAt);
+            caption(text, color);
         }
 
         public void OnEndDrag(PointerEventData pEvent)
         {
-            if (_clan == null) return;
+            if (!Holding) return;
             ParliamentClan clan = _clan;
-            _clan = null;
-            StanceMap.Dragging = false;
-            if (_moved) Guard(() => drop(clan, map.ToStance(Local(pEvent) + _offset)));
+            Vector2 at = Local(pEvent);
+            Release();
+            if (!_moved) return;
+            Guard(() =>
+            {
+                if (clan != null) map.Commit(clan, map.ToStance(at + _offset));
+                else
+                {
+                    map.MoveLine(at);
+                    map.CommitLine();
+                }
+            });
+            Guard(done);
         }
 
         void OnDisable()
         {
-            if (_clan == null) return;
-            _clan = null;
-            StanceMap.Dragging = false;
+            if (!Holding) return;
+            Release();
             Guard(() => cancel());
         }
     }

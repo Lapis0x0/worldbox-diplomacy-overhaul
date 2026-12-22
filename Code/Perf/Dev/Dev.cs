@@ -407,6 +407,23 @@ namespace DiplomacyOverhaul.Perf
                     }
                     else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
                     break;
+                case "uimove":
+                    if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow mw) && mw != null && FindDeep(mw.transform, a[2]) is RectTransform pointed)
+                    {
+                        Canvas canvas = pointed.GetComponentInParent<Canvas>()?.rootCanvas;
+                        Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+                        var ped = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+                        {
+                            position = RectTransformUtility.WorldToScreenPoint(cam, pointed.TransformPoint(new Vector3(pointed.rect.xMin + F(a[3]), pointed.rect.yMax - F(a[4]))))
+                        };
+                        var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+                        UnityEngine.EventSystems.EventSystem.current.RaycastAll(ped, hits);
+                        if (hits.Count == 0) { Log("  ! no hit"); break; }
+                        ped.pointerCurrentRaycast = hits[0];
+                        UnityEngine.EventSystems.ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, ped, UnityEngine.EventSystems.ExecuteEvents.pointerMoveHandler);
+                    }
+                    else Log("  ! no node " + a[1] + " " + a[2]);
+                    break;
                 case "uidrop":
                     if (_held != null) Release(_held);
                     _held = null;

@@ -263,11 +263,8 @@ namespace DiplomacyOverhaul
             drag.map = _map;
             drag.grab = p => _self.branch != null && Vector2.Distance(_map.At(_self), p) <= GrabDist ? _self : null;
             drag.move = (_, p) => Live(p, true);
-            drag.drop = (pc, p) =>
-            {
-                _map.Commit(pc, p);
-                Rebuild();
-            };
+            drag.caption = Hint;
+            drag.done = Rebuild;
             drag.click = Pick;
             drag.cancel = () => _key = null;
 
@@ -298,8 +295,13 @@ namespace DiplomacyOverhaul
             (float x, float y, StanceMap.Outcome o) = _map.Highlight(_self, pTarget, pDragging);
             Side(x, y, Parliament.FactionOf(x, y), o);
             (string text, Color color) = _map.Describe(_self, o);
-            _hint.text = text ?? LM.Get("vd_clan_pol_hint");
-            _hint.color = text != null ? color : Muted;
+            Hint(text, color);
+        }
+
+        static void Hint(string pText, Color pColor)
+        {
+            _hint.text = pText ?? LM.Get("vd_clan_pol_hint");
+            _hint.color = pText != null ? pColor : Muted;
         }
 
         // 拖动时集团一行显示松手后的归属，以金色标出

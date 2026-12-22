@@ -388,15 +388,16 @@ namespace DiplomacyOverhaul
                 ParliamentClan pc = map.Nearest(p, GrabDist, _selected);
                 return pc?.branch != null ? pc : null;
             };
-            drag.begin = pc =>
+            drag.prefer = () => _selected;
+            drag.begin = key =>
             {
-                if (_selected != pc.Key) _selected = -1;
+                if (_selected != key) _selected = -1;
                 ApplySelection();
             };
             drag.move = (pc, p) => (hint.text, hint.color) = map.Describe(pc, map.Highlight(pc, p, true).outcome);
-            drag.drop = (pc, p) =>
+            drag.caption = (text, color) => (hint.text, hint.color) = (text?.Replace(" · ", "\n"), color);
+            drag.done = () =>
             {
-                map.Commit(pc, p);
                 _compass.key = null;
                 Refresh();
             };
