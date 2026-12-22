@@ -51,6 +51,7 @@
 | 命令 | 说明 |
 |---|---|
 | `power <神力 id>` | 模拟点击神力栏按钮（如 `power vd_bloc_layer` 打开集团地图视图） |
+| `powerat <城名\|国家>` | 以当前选中的神力点击该城或该国首都所在地块，如 `power vd_annex`、`powerat 佛林林` |
 | `tab <页签 id>` | 切换神力栏页签（如 `tab noosphere`） |
 | `zones <1\|-1\|图层 id>` | 等同按 X / Z 轮换地图图层，或轮换至指定图层（如 `zones kingdom`），输出切换后的图层 |
 | `mapclick <国家>` | 按当前地图视图点击该国首都所在地块 |

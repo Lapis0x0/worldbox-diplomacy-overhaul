@@ -68,8 +68,7 @@ namespace DiplomacyOverhaul
                 AddPower(tab, Powers.ReleaseArmy, "ui/Icons/vd_power_release_army");
             }
             AddSeparator(tab);
-            AddPower(tab, Powers.TransferCity, "ui/Icons/vd_power_transfer_city");
-            AddPower(tab, Powers.Annex, "ui/Icons/vd_power_annex");
+            Annexation.AddDots(AddPower(tab, Annexation.PowerId, "ui/Icons/vd_power_annex"));
 
             // PowersTab 仅在激活子节点数变化时重排；置 -1 强制热重载后重排
             tab._children = -1;
@@ -86,10 +85,11 @@ namespace DiplomacyOverhaul
             line.transform.localScale = new Vector3(1f, 48.3f, 1f);
         }
 
-        static void AddPower(PowersTab pTab, string pPowerId, string pIcon)
+        static PowerButton AddPower(PowersTab pTab, string pPowerId, string pIcon)
         {
-            PowerButtonCreator.AddButtonToTab(
-                PowerButtonCreator.CreateGodPowerButton(pPowerId, SpriteTextureLoader.getSprite(pIcon)), pTab);
+            PowerButton button = PowerButtonCreator.CreateGodPowerButton(pPowerId, SpriteTextureLoader.getSprite(pIcon));
+            PowerButtonCreator.AddButtonToTab(button, pTab);
+            return button;
         }
     }
 }

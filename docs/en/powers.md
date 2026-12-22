@@ -28,8 +28,7 @@ For quick box-select commands without switching powers, see [Guard, Local Armies
 
 | Power | Usage | Effect |
 |---|---|---|
-| Transfer City | Click a city, then receiving kingdom | Transfers any non-capital city to the receiving kingdom |
-| Annex Kingdom | Click annexer, then target kingdom | Absorbs all cities and vassals of the target (if the annexer is itself a vassal, the target's vassals go free) |
+| Annex | Click the annexer, then one target after another; click the button again to switch from cities to kingdoms, and a third time to deselect | City: takes the clicked city; a kingdom that loses its capital picks a new one. Kingdom: absorbs all cities and vassals of the target (if the annexer is itself a vassal, the target's vassals go free) |
 
 ## Mod Plots and Motives
 

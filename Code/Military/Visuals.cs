@@ -117,7 +117,7 @@ namespace DiplomacyOverhaul
         static bool AnyOwnPowerSelected() =>
             Selected(Powers.MakeVassal) || Selected(Powers.InciteIndependence) || Selected(Powers.GreatRebellion) || Selected(Powers.Mandate) || Selected(Powers.ReleaseCity)
             || Selected(Powers.CommandArmy) || Selected(Powers.OrderKingdomAttack) || Selected(Powers.ReleaseArmy)
-            || Selected(Powers.TransferCity) || Selected(Powers.Annex);
+            || Selected(Annexation.PowerId);
 
         static Kingdom Alive(Kingdom k) => k != null && !k.isRekt() && !k.isNeutral() ? k : null;
         static City Alive(City c) => c != null && !c.isRekt() ? c : null;
@@ -156,13 +156,9 @@ namespace DiplomacyOverhaul
             {
                 foreach (City city in Powers._lord.getCities()) Arrow(pAsset, city, mouse);
             }
-            else if (Selected(Powers.TransferCity) && Alive(Powers._transferCity) != null)
+            else if (Selected(Annexation.PowerId) && Alive(Annexation._annexer) != null)
             {
-                Arrow(pAsset, Powers._transferCity, mouse);
-            }
-            else if (Selected(Powers.Annex) && Alive(Powers._annexer) != null)
-            {
-                foreach (City city in Powers._annexer.getCities()) Arrow(pAsset, city, mouse);
+                foreach (City city in Annexation._annexer.getCities()) Arrow(pAsset, city, mouse);
             }
         }
 
@@ -232,19 +228,14 @@ namespace DiplomacyOverhaul
             {
                 if (hovered != null) Kingdom(pAsset, hovered.kingdom, ColorSource);
             }
-            else if (Selected(Powers.TransferCity))
+            else if (Selected(Annexation.PowerId))
             {
-                City moving = Alive(Powers._transferCity);
-                if (moving != null) Zones(pAsset, moving.zones, ColorSource);
-                if (hovered == null) return;
-                if (moving == null) Zones(pAsset, hovered.zones, ColorSource);
-                else if (hovered.kingdom != moving.kingdom) Kingdom(pAsset, hovered.kingdom, ColorRally);
-            }
-            else if (Selected(Powers.Annex))
-            {
-                Kingdom annexer = Alive(Powers._annexer);
+                Kingdom annexer = Alive(Annexation._annexer);
                 if (annexer != null) Kingdom(pAsset, annexer, ColorSource);
-                if (hovered != null && hovered.kingdom != annexer) Kingdom(pAsset, hovered.kingdom, annexer != null ? ColorTarget : ColorSource);
+                if (hovered == null || hovered.kingdom == annexer) return;
+                if (annexer == null) Kingdom(pAsset, hovered.kingdom, ColorSource);
+                else if (Annexation._whole) Kingdom(pAsset, hovered.kingdom, ColorTarget);
+                else Zones(pAsset, hovered.zones, ColorTarget);
             }
             else if (Selected(Powers.ReleaseArmy))
             {

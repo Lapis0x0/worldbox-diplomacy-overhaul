@@ -8,8 +8,9 @@ namespace DiplomacyOverhaul
         {
             if (pCity == null || pCity.isRekt() || pTarget == null || pTarget.isRekt() || pTarget.isNeutral()) return "vd_tip_invalid";
             if (pCity.kingdom == pTarget) return "vd_tip_same_kingdom";
-            if (pCity.isCapitalCity()) return "vd_tip_transfer_capital";
             Kingdom from = pCity.kingdom;
+            // 失去最后一座城即亡国，按整国吞并处理以保留其附庸
+            if (from.countCities() <= 1) return Annex(pTarget, from);
             pCity.joinAnotherKingdom(pTarget);
             AfterChange(from, pTarget);
             return null;

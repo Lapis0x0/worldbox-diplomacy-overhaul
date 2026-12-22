@@ -465,8 +465,23 @@ namespace DiplomacyOverhaul.Perf
                     else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
                     break;
                 case "power":
-                    if (PowerButton.get(a[1]) is PowerButton pb) pb.clickSpecial();
+                    if (PowerButton.get(a[1]) is PowerButton pb)
+                    {
+                        if (pb.type == PowerButtonType.Active) pb.clickButton();
+                        else pb.clickSpecial();
+                        Log($"  selected={World.world.selected_power?.id ?? "none"} tip={WorldTip.instance.text.text.Replace("\n", " | ")}");
+                    }
                     else Log("  ! no button " + a[1]);
+                    break;
+                case "powerat":
+                    {
+                        // powerat <城名|国家>：以当前选中的神力点击该城（国家取首都）所在地块
+                        City at = World.world.cities.FirstOrDefault(c => c.isAlive() && c.name == a[1]) ?? FindKingdom(a[1])?.capital;
+                        GodPower held = World.world.selected_power;
+                        if (at == null || held?.click_special_action == null) { Log("  ! no city or power"); break; }
+                        bool done = held.click_special_action(at.getTile(), held.id);
+                        Log($"  {held.id} at {at.name}({at.kingdom?.name}) done={done} tip={WorldTip.instance.text.text.Replace("\n", " | ")}");
+                    }
                     break;
                 case "mapclick":
                     {
