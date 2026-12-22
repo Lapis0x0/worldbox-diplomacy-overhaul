@@ -265,6 +265,21 @@ namespace DiplomacyOverhaul
 
         public static long KeyOf(Area pArea) => pArea.bloc.Key;
 
+        // 色块覆盖 pAt 的集团，无则返回 -1；重叠时取边线最近者
+        public long BlocAt(Vector2 pAt)
+        {
+            long best = -1;
+            float depth = float.MaxValue;
+            foreach (Area a in _areas)
+            {
+                float d = Distance(a.hull, pAt, out _);
+                if (d > HullPad || HullPad - d >= depth) continue;
+                depth = HullPad - d;
+                best = a.bloc.Key;
+            }
+            return best;
+        }
+
         // 鼠标停在边线上时提亮；pArea 为空时取消
         public void HoverLine(Area pArea)
         {
@@ -411,6 +426,8 @@ namespace DiplomacyOverhaul
         public Action<string, Color> caption;
         public Action done;
         public Action<Vector2> click;
+        // 点击集团边线，可为空
+        public Action<long> clickBloc;
         // 拖动途中界面关闭：落点作废，下次打开须重绘
         public Action cancel;
 
@@ -485,8 +502,13 @@ namespace DiplomacyOverhaul
         public void OnPointerUp(PointerEventData pEvent)
         {
             if (pEvent.button != PointerEventData.InputButton.Left || _moved || _passed) return;
+            StanceMap.Area line = _line;
             if (Holding) Release();
-            Guard(() => click(Local(pEvent)));
+            Guard(() =>
+            {
+                if (line == null) click(Local(pEvent));
+                else clickBloc?.Invoke(StanceMap.KeyOf(line));
+            });
         }
 
         // 未抓住氏族或边线时把拖动交还给窗口滚动

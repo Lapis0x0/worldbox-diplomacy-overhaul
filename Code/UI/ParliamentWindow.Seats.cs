@@ -404,8 +404,10 @@ namespace DiplomacyOverhaul
             drag.click = p =>
             {
                 ParliamentClan pc = map.Nearest(p, GrabDist);
-                if (pc != null) Select(pc.Key);
+                long key = pc?.Key ?? map.BlocAt(p);
+                if (key >= 0) Select(key);
             };
+            drag.clickBloc = Select;
             drag.cancel = () => _compass.key = null;
         }
 
