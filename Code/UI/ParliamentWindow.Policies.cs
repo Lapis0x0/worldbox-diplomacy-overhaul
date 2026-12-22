@@ -137,7 +137,7 @@ namespace DiplomacyOverhaul
             Text(b, LM.Get(pPolicy.OptionName(_kingdom, pOption)), 0f, 0f, pW, 15f, 6, Color.white, TextAnchor.MiddleCenter);
             b.name = pPolicy.OptionKey(pOption);
             b.gameObject.AddComponent<CanvasGroup>().alpha = 0.45f;
-            LockedTip(b, pPolicy, pOption, Reforms.Level(dom, side, 3).Name);
+            TierTip(b, _kingdom, pPolicy, pOption, false);
         }
 
         const string LockIcon = "ui/Icons/vd_lock";
@@ -248,10 +248,10 @@ namespace DiplomacyOverhaul
             return (pKey, v > 0 ? "+" + v : v.ToString(), v > 0 ? "#8FE07A" : v < 0 ? "#FF8F7A" : null);
         }
 
-        static string DescriptionKey(Policy pPolicy, int pOption)
+        static string DescriptionKey(Kingdom pKingdom, Policy pPolicy, int pOption)
         {
             string key = pPolicy.OptionKey(pOption) + "_info";
-            if (Government.IsRepublic(_kingdom) && LocalizedTextManager.stringExists(key + "_republic")) key += "_republic";
+            if (Government.IsRepublic(pKingdom) && LocalizedTextManager.stringExists(key + "_republic")) key += "_republic";
             return key;
         }
 

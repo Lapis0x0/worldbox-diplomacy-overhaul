@@ -219,6 +219,7 @@ namespace DiplomacyOverhaul
         static void Row(int pDom, float pY)
         {
             RectTransform row = Rect(_body, PadX, pY, RowW, RowH, RowBack);
+            row.name = "row_" + pDom;
             row.gameObject.AddComponent<Outline>().effectColor = Edge;
             float mid = RowH / 2f;
             // 轴线：从端点菱形经各卡片至领域方框，每段颜色取其外侧一级的状态
@@ -240,6 +241,9 @@ namespace DiplomacyOverhaul
                 Diamond(row, cx, mid, 4f, tier ? LineDone : TierOff);
                 ReformBranch br = Reforms.Branches[pDom, s];
                 Text(row, Fit(LM.Get(br.tierKey), 5, EndW + 6f), dx - 3f, mid + 5f, EndW + 6f, 8f, 5, tier ? TierLabelOn : TierLabelOff, TextAnchor.MiddleCenter);
+                RectTransform hover = Rect(row, dx, mid - 9f, EndW, 24f, new Color(0f, 0f, 0f, 0f));
+                hover.name = "tier_" + pDom + s;
+                ParliamentWindow.TierTip(hover, _kingdom, Policies.Get(br.policy), br.tierOption, true);
             }
             float domX = PadX + RowW / 2f - DomW / 2f - PadX;
             RectTransform dom = Rect(row, domX, mid - 12f, DomW, 24f, DomBack);

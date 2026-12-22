@@ -433,17 +433,22 @@ namespace DiplomacyOverhaul
         internal static Bill TipBill;
         internal static VoteResult TipVote;
 
-        // 未解锁的新增档：说明效果与所需改革，不计算表决预测
-        static void LockedTip(RectTransform pTarget, Policy pPolicy, int pOption, string pReform)
+        // 新增档：说明效果，不计算表决预测。议会页补充所需改革；改革页的轴线已表明解锁关系，补充所属政策
+        internal static void TierTip(RectTransform pTarget, Kingdom pKingdom, Policy pPolicy, int pOption, bool pReformPage)
         {
             HoverTip(pTarget, () =>
             {
-                TipName = pPolicy.OptionName(_kingdom, pOption);
-                TipEffects = Policies.Effects(_kingdom, pPolicy, pOption);
-                TipLines = new List<(string, string, string)> { ("vd_policy_need_reform", LM.Get(pReform), UiKit.Tag(Gold)) };
+                TipName = pPolicy.OptionName(pKingdom, pOption);
+                TipEffects = Policies.Effects(pKingdom, pPolicy, pOption);
+                int side = pOption == pPolicy.count ? Reforms.L : Reforms.R;
+                TipLines = new List<(string, string, string)>
+                {
+                    pReformPage ? ("vd_rf_tier_policy", LM.Get(pPolicy.id), UiKit.Tag(Ink))
+                        : ("vd_policy_need_reform", LM.Get(Reforms.Level(Reforms.TierDomain(pPolicy, side), side, 3).Name), UiKit.Tag(Gold))
+                };
                 TipBill = null;
                 TipVote = null;
-                Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = TipName, tip_description = DescriptionKey(pPolicy, pOption) });
+                Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = TipName, tip_description = DescriptionKey(pKingdom, pPolicy, pOption) });
             });
         }
 
@@ -456,7 +461,7 @@ namespace DiplomacyOverhaul
                 TipLines = null;
                 TipBill = pPolicy.Raw(_kingdom) != pOption ? new Bill { policy = pPolicy, option = pOption } : null;
                 TipVote = TipBill != null ? Parliament.Vote(_kingdom, TipBill, Parliament.Clans(_kingdom)) : null;
-                Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = TipName, tip_description = DescriptionKey(pPolicy, pOption) });
+                Tooltip.show(pTarget.gameObject, "tip", new TooltipData { tip_name = TipName, tip_description = DescriptionKey(_kingdom, pPolicy, pOption) });
             });
         }
     }
