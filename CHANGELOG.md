@@ -2,6 +2,60 @@
 
 每个版本的中文、英文说明。GitHub Release 和创意工坊的更新说明都从这里取。
 
+## 0.17.0
+
+### 中文
+
+1. 引入「改革」系统，与议会合并为「国政」页签
+2. 新增移民政策，国家可出资迁移居民，重建战后人口流失的城市或扩充首都
+3. 新增立场图拖动操作，拖动家族可改写其立场，拖动集团边线可增减其成员
+4. 新增「收回神意」神力，可清除拖动对国家、家族或集团留下的影响
+5. 新增「迁都」神力，可将任一城市设为所属国家的首都
+6. 新增附庸起兵、独立、兵败与大叛乱的世界日志播报
+7. 合并「移交城市」与「吞并王国」为「吞并」神力
+8. 合并「举国进攻」与「指挥军队」，重复点击按钮即可切换指挥单支或全国军队
+9. 优化派系之争的结局，解散议会可能引发内战
+10. 优化已有的局势内战逻辑，现在附庸国可能会选择加入宗主国的内战
+11. 优化政权更换的天命规则，新政权将承接旧政权的部分积弊
+12. 优化国政与局势快捷按钮，悬停即可查看待决议案、改革与局势的去向和剩余时间
+13. 优化设置面板，同一功能的开关与数值归入一处，并新增攻城推进线、战线、省界与易手翻牌的单独开关
+14. 优化联盟视图，未结盟的国家不再显示内部城界
+15. 优化部分国家的天命周期退出判断逻辑
+16. 优化议会与军械系统结算的性能消耗
+17. 优化外交大修的报错拦截与异常归因逻辑
+18. 修复战败附庸时败方行省随之独立的问题，行省改为先并入本土，再随败方整体变为附庸
+19. 修复盟友对新附庸宣战时，宗主国被卷入攻守两方、附庸与行省集体独立的问题
+20. 修复家族「政治」页无法拖动宗室的问题，王室与宗室现可分别调整立场
+21. 修复偶发的地图国名只剩发光轮廓的 bug
+22. 修复拉近地图后国名以半透明大幅字体停留在画面上的问题
+23. 修复荒废城市在地图上被标注为 NEUTRAL 的问题
+
+### English
+
+1. Introduced the Reforms system, merged with Parliament into the State Affairs tab
+2. Added a Migration policy: kingdoms can fund resettlement to rebuild cities depopulated by war or to grow the capital
+3. Added dragging on the stance chart: drag a clan to change its stance, or drag a bloc's outline to add or remove members
+4. Added the Withdraw Divine Will power, which clears the effects of dragging on a kingdom, clan or bloc
+5. Added the Move Capital power, which makes any city the capital of its kingdom
+6. Added world log entries for vassal uprisings, independence, defeats and great rebellions
+7. Merged Transfer City and Annex Kingdom into a single Annex power
+8. Merged Kingdom Offensive into Command Army: click the button again to switch between commanding a single army and all of a kingdom's armies
+9. Improved the outcomes of Factional Strife: dissolving parliament may now trigger a civil war
+10. Improved civil wars from situations: vassals may now choose to join their overlord's civil war
+11. Improved Mandate rules for regime changes: the new regime inherits part of the old one's Decay
+12. Improved the State Affairs and Situations shortcut buttons: hover to see where pending bills, reforms and situations are heading and the time remaining
+13. Improved the settings panel: switches and values of the same feature are now grouped together, with new separate switches for siege fronts, war fronts, province borders and flip on capture
+14. Improved the alliance view: kingdoms without an alliance no longer show internal city borders
+15. Improved how some kingdoms are judged to have left the Mandate cycle
+16. Improved the performance of parliament and armament settlement
+17. Improved Diplomacy Overhaul's error interception and attribution
+18. Fixed the loser's provinces becoming independent when it was vassalized in defeat; provinces now merge into its homeland first, then become part of the vassal
+19. Fixed an ally declaring war on a new vassal dragging the overlord onto both sides and freeing its vassals and provinces all at once
+20. Fixed cadet branches not being draggable on the clan Politics tab; royal and cadet branches can now be adjusted separately
+21. Fixed country names on the map occasionally showing only a glowing outline
+22. Fixed country names lingering on screen as huge translucent text after zooming in
+23. Fixed ruined cities being labeled NEUTRAL on the map
+
 ## 0.16.0
 
 ### 中文
