@@ -11,7 +11,6 @@ namespace DiplomacyOverhaul
     {
         const string FlagGuard = "vd_guard";
         const string FlagMember = "vd_guard_member";
-        const string KeyTarget = "vd_guard_target";
         const string KeyArrears = "vd_guard_arrears";
         const string KeyDisarray = "vd_guard_disarray";
         public static int GroupCap => Tune.GroupCap.Int;
@@ -147,52 +146,6 @@ namespace DiplomacyOverhaul
             else pActor.data.removeFlag(FlagMember);
         }
 
-        // 仅持久化目标城市 ID，落点区块于读档后按需重选
-        static readonly Dictionary<long, (long city, TileZone zone)> _targets = WorldCache.Map<long, (long, TileZone)>();
-
-        static TileZone PickZone(City pCity) =>
-            pCity.buildings.Count > 0 ? pCity.buildings.GetRandom().current_tile.zone
-            : pCity.zones.Count > 0 ? pCity.zones.GetRandom() : null;
-
-        public static City Target(Army pArmy)
-        {
-            pArmy.data.get(KeyTarget, out long id, -1L);
-            City city = id < 0 ? null : World.world.cities.get(id);
-            return city.isRekt() ? null : city;
-        }
-
-        static City Target(Army pArmy, out TileZone pZone)
-        {
-            pZone = null;
-            City city = Target(pArmy);
-            if (city == null) return null;
-            if (_targets.TryGetValue(pArmy.id, out var t) && t.city == city.id && t.zone != null) pZone = t.zone;
-            else
-            {
-                pZone = PickZone(city);
-                _targets[pArmy.id] = (city.id, pZone);
-            }
-            return city;
-        }
-
-        public static TileZone Zone(Army pArmy)
-        {
-            Target(pArmy, out TileZone zone);
-            return zone;
-        }
-
-        public static void SetTarget(Army pArmy, City pCity, TileZone pZone)
-        {
-            if (pCity == null)
-            {
-                pArmy.data.removeLong(KeyTarget);
-                _targets.Remove(pArmy.id);
-                return;
-            }
-            pArmy.data.set(KeyTarget, pCity.id);
-            _targets[pArmy.id] = (pCity.id, pZone);
-        }
-
         // 原版军队 AI 读取户籍城进攻目标；禁军士兵执行 AI 期间临时替换户籍城目标并立即还原
         public struct Swap
         {
@@ -211,7 +164,7 @@ namespace DiplomacyOverhaul
             if (city == null) return default;
             var swap = new Swap { city = city, target = city.target_attack_city, zone = city.target_attack_zone };
             // 原版以 target_attack_zone 判空并据此读取目标城市，两字段须保持同步
-            City target = Target(army, out TileZone zone);
+            City target = Orders.Target(army, out TileZone zone);
             city.target_attack_city = zone == null ? null : target;
             city.target_attack_zone = zone;
             Acting = pActor;
@@ -328,15 +281,7 @@ namespace DiplomacyOverhaul
                     continue;
                 }
                 if (army.countUnits() == 0) continue;
-                if (Orders.HasStation(army)) Orders.KeepStation(army);
-                else
-                {
-                    City target = Target(army);
-                    if (target != null && (target.kingdom == null || !target.kingdom.isAlive() || !target.kingdom.isEnemy(kingdom))) SetTarget(army, null, null);
-                }
-                Orders.CheckForced(army);
-                army.data.get(KeyTask, out int task, TaskNone);
-                if (task == TaskPlayer && !Orders.IsForced(army) && !Orders.HasStation(army)) army.data.set(KeyTask, TaskNone);
+                Orders.Apply(army);
             }
         }
 
@@ -431,7 +376,6 @@ namespace DiplomacyOverhaul
                     foreach (Actor a in warriors) a.data.removeFlag(FlagMember);
                 }
             }
-            _targets.Clear();
             _members.Clear();
             Acting = null;
         }

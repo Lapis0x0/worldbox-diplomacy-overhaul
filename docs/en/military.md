@@ -67,7 +67,7 @@ Players may issue persistent orders to any army of any kingdom; troops follow or
 
 | Target Clicked | Order | Behavior & Persistence |
 |---|---|---|
-| Foreign city | **Attack** | Declares war if not yet at war (vassals cannot declare war externally; attacking an overlord severs vassalage). Departs immediately without waiting to rally; clears upon capture or peace. *Does not persist across reloads.* |
+| Foreign city | **Attack** | Declares war if not yet at war (vassals cannot declare war externally; attacking an overlord severs vassalage). Departs immediately without waiting to rally; clears upon capture or peace. *Saved with the world.* |
 | Domestic or friendly city (overlord, vassal, ally) | **Garrison** | Marches to the city center and holds position to defend against attackers. *Saved with the world*; clears if the city is lost or ceases to be friendly. |
 | Open ground | **Camp** | Holds position at the chosen field location. *Saved with the world*; clears if the terrain turns to water or mountains. |
 | Current garrison or camp | **Clear Order** | Cancels manual orders and restores automatic control. |

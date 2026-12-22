@@ -17,9 +17,6 @@ namespace DiplomacyOverhaul
 
         static void SetTask(Army a, int pTask) => a.data.set(Guard.KeyTask, pTask);
 
-        // 保守地方军仅在 LocalAI 指派进攻且目标有效时出兵，阻止原版自动选目标
-        public static bool Sends(City pCity) => Task(pCity.army) == TaskAttack && pCity.target_attack_city != null;
-
         public static void UpdateAll(List<Army> pAll)
         {
             var byKingdom = new Dictionary<Kingdom, List<Army>>();
@@ -32,7 +29,7 @@ namespace DiplomacyOverhaul
                     int task = Task(a);
                     if (task == TaskStation || task == TaskAttack)
                     {
-                        Orders.ClearStation(a);
+                        Orders.Clear(a);
                         SetTask(a, Guard.TaskNone);
                     }
                     continue;
@@ -52,17 +49,13 @@ namespace DiplomacyOverhaul
             foreach (Army a in pArmies)
             {
                 int task = Task(a);
-                if (task == Guard.TaskPlayer)
-                {
-                    if (!Orders.IsForced(a) && !Orders.HasStation(a)) SetTask(a, Guard.TaskNone);
-                    continue;
-                }
+                if (task == Guard.TaskPlayer) continue;
                 Actor lead = a.getCaptain();
                 if (lead == null || lead.isRekt() || lead.isInsideSomething()) continue;
 
                 if (!war)
                 {
-                    if (task != Guard.TaskNone) Orders.ClearStation(a);
+                    if (task != Guard.TaskNone) Orders.Clear(a);
                     SetTask(a, Guard.TaskNone);
                     continue;
                 }
@@ -74,7 +67,7 @@ namespace DiplomacyOverhaul
                     SetTask(a, TaskStation);
                     continue;
                 }
-                if (task == TaskAttack && Orders.AttackTarget(a) != null) continue;
+                if (task == TaskAttack && Orders.Target(a) != null) continue;
 
                 City station = frontier.Count > 0
                     ? GuardAI.NearestCity(frontier, GuardAI.Position(a), GuardAI.Tile(a))

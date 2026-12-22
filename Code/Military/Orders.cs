@@ -6,9 +6,19 @@ namespace DiplomacyOverhaul
 {
     public static class Orders
     {
-        static readonly Dictionary<long, long> _forced = WorldCache.Map<long, long>();
+        // 进攻指令以军队数据为唯一存储，禁军与地方军共用；地方军的 city.target_attack_* 仅为其投影。
+        // 键名沿用仅禁军使用时期的名称，以兼容旧存档
+        const string KeyTarget = "vd_guard_target";
+        static readonly Dictionary<long, (long city, TileZone zone)> _zones = WorldCache.Map<long, (long, TileZone)>();
 
-        public static bool IsForced(Army pArmy) => pArmy != null && _forced.ContainsKey(pArmy.id);
+        static bool PlayerOwned(Army pArmy)
+        {
+            pArmy.data.get(Guard.KeyTask, out int task, Guard.TaskNone);
+            return task == Guard.TaskPlayer;
+        }
+
+        // 玩家下达的进攻指令
+        public static bool IsForced(Army pArmy) => pArmy?.data != null && PlayerOwned(pArmy) && Target(pArmy) != null;
 
         // 原版仅在存在进攻目标时触发跟随队长；驻扎/扎营需额外放行，防止士兵脱队
         public static void Init()
@@ -24,27 +34,54 @@ namespace DiplomacyOverhaul
             return pActor.city.hasAttackZoneOrder() || HasStation(pActor.army);
         }
 
-        public static void CheckForced(Army pArmy)
+        public static City Target(Army pArmy)
         {
-            if (pArmy == null || !_forced.TryGetValue(pArmy.id, out long targetId)) return;
-            City target = AttackTarget(pArmy);
-            if (target == null || target.id != targetId) _forced.Remove(pArmy.id);
+            pArmy.data.get(KeyTarget, out long id, -1L);
+            City city = id < 0 ? null : World.world.cities.get(id);
+            return city.isRekt() ? null : city;
         }
 
-        public static City AttackTarget(Army pArmy) =>
-            Guard.Is(pArmy) ? Guard.Target(pArmy) : pArmy?.getCity()?.target_attack_city;
-
-        static void SetAttack(Army pArmy, City pTarget, TileZone pZone)
+        // 落点区块不持久化，读档后或区块易主时重选
+        internal static City Target(Army pArmy, out TileZone pZone)
         {
-            if (Guard.Is(pArmy))
-            {
-                Guard.SetTarget(pArmy, pTarget, pZone);
-                return;
-            }
+            pZone = null;
+            City city = Target(pArmy);
+            if (city == null) return null;
+            if (_zones.TryGetValue(pArmy.id, out var t) && t.city == city.id && t.zone?.city == city) pZone = t.zone;
+            else _zones[pArmy.id] = (city.id, pZone = PickZone(city));
+            return city;
+        }
+
+        // 原版在目标城市无建筑时会误设落点为己方城市，此处直接从目标区块选取
+        static TileZone PickZone(City pCity) =>
+            pCity.buildings.Count > 0 ? pCity.buildings.GetRandom().current_tile.zone
+            : pCity.zones.Count > 0 ? pCity.zones.GetRandom() : null;
+
+        static void SetTarget(Army pArmy, City pTarget)
+        {
+            _zones.Remove(pArmy.id);
+            if (pTarget == null) pArmy.data.removeLong(KeyTarget);
+            else pArmy.data.set(KeyTarget, pTarget.id);
+            if (!Guard.Is(pArmy)) Project(pArmy);
+        }
+
+        // 原版地方军 AI 读取所属城的进攻目标
+        static void Project(Army pArmy)
+        {
             City city = pArmy.getCity();
             if (city == null) return;
-            city.target_attack_city = pTarget;
-            city.target_attack_zone = pZone;
+            City target = Target(pArmy, out TileZone zone);
+            city.target_attack_city = zone == null ? null : target;
+            city.target_attack_zone = zone;
+        }
+
+        // 撤销已失效的进攻指令，玩家指令全部结束后交还自动控制
+        internal static void Validate(Army pArmy)
+        {
+            City target = Target(pArmy);
+            Kingdom kingdom = KingdomOf(pArmy);
+            if (target != null && (kingdom == null || target.kingdom.isRekt() || !target.kingdom.isEnemy(kingdom))) SetTarget(pArmy, null);
+            if (PlayerOwned(pArmy) && Target(pArmy) == null && !HasStation(pArmy)) Guard.OnPlayerRelease(pArmy);
         }
 
         public static string EnsureWar(Kingdom pAttacker, Kingdom pTarget)
@@ -138,16 +175,19 @@ namespace DiplomacyOverhaul
 
         public static bool HasStation(Army pArmy) => GetGarrison(pArmy) != null || GetHold(pArmy) != null;
 
-        internal static void ClearStation(Army pArmy) => SetStation(pArmy, null, null);
+        internal static void Clear(Army pArmy)
+        {
+            SetTarget(pArmy, null);
+            SetStation(pArmy, null, null);
+        }
 
         internal static void ClearAll()
         {
-            _forced.Clear();
             _rally.Clear();
             foreach (Army army in World.world.armies)
             {
                 if (army?.data == null) continue;
-                ClearStation(army);
+                Clear(army);
                 army.data.removeInt(Guard.KeyTask);
             }
         }
@@ -240,27 +280,16 @@ namespace DiplomacyOverhaul
 
         public static bool IsCommanded(Army pArmy)
         {
-            if (!HasUnits(pArmy)) return false;
-            if (IsForced(pArmy)) return true;
-            pArmy.data.get(Guard.KeyTask, out int task, Guard.TaskNone);
-            return task == Guard.TaskPlayer && HasStation(pArmy);
+            return HasUnits(pArmy) && PlayerOwned(pArmy) && (Target(pArmy) != null || HasStation(pArmy));
         }
 
-        public static WorldTile Destination(Army pArmy)
-        {
-            if (IsForced(pArmy)) return AttackTarget(pArmy)?.getTile();
-            return GetGarrison(pArmy)?.getTile() ?? GetHold(pArmy);
-        }
+        public static WorldTile Destination(Army pArmy) =>
+            Target(pArmy)?.getTile() ?? GetGarrison(pArmy)?.getTile() ?? GetHold(pArmy);
 
         public static bool ReleaseCommand(Army pArmy)
         {
             if (!IsCommanded(pArmy)) return false;
-            if (IsForced(pArmy))
-            {
-                SetAttack(pArmy, null, null);
-                _forced.Remove(pArmy.id);
-            }
-            SetStation(pArmy, null, null);
+            Clear(pArmy);
             Guard.OnPlayerRelease(pArmy);
             return true;
         }
@@ -311,8 +340,7 @@ namespace DiplomacyOverhaul
 
         internal static void MoveArmy(Army pArmy, City pDest, WorldTile pHold = null)
         {
-            SetAttack(pArmy, null, null);
-            _forced.Remove(pArmy.id);
+            SetTarget(pArmy, null);
             SetStation(pArmy, pDest, pHold);
 
             Actor captain = pArmy.getCaptain();
@@ -367,7 +395,6 @@ namespace DiplomacyOverhaul
             string error = EnsureWar(KingdomOf(pArmy), pTarget.kingdom);
             if (error != null) return error;
             Order(pArmy, pTarget);
-            _forced[pArmy.id] = pTarget.id;
             return null;
         }
 
@@ -379,7 +406,6 @@ namespace DiplomacyOverhaul
             foreach (Army army in armies)
             {
                 Order(army, pTarget);
-                _forced[army.id] = pTarget.id;
                 Guard.OnPlayerOrder(army);
             }
             if (armies.Count == 0) pError = "vd_tip_no_army";
@@ -389,11 +415,9 @@ namespace DiplomacyOverhaul
         internal static void Order(Army pArmy, City pTarget)
         {
             SetStation(pArmy, null, null);
-            // 原版在目标城市无建筑时会误设落点为己方城市，此处直接从目标区块选取
-            TileZone zone = pTarget.buildings.Count > 0
-                ? pTarget.buildings.GetRandom().current_tile.zone
-                : pTarget.zones.GetRandom();
-            SetAttack(pArmy, pTarget, zone);
+            SetTarget(pArmy, pTarget);
+            Target(pArmy, out TileZone zone);
+            if (zone == null) return;
 
             Actor captain = pArmy.getCaptain();
             WorldTile from = (captain ?? pArmy.units[0]).current_tile;
@@ -410,10 +434,24 @@ namespace DiplomacyOverhaul
             }
         }
 
-        public static void KeepStation(Army pArmy)
+        // 执行军队现有指令；无指令时返回 false，由原版选取目标
+        internal static bool Apply(Army pArmy)
+        {
+            Validate(pArmy);
+            if (HasStation(pArmy))
+            {
+                KeepStation(pArmy);
+                return true;
+            }
+            if (Target(pArmy) == null) return false;
+            if (!Guard.Is(pArmy)) Project(pArmy);
+            return true;
+        }
+
+        static void KeepStation(Army pArmy)
         {
             PushToStation(pArmy);
-            SetAttack(pArmy, null, null);
+            SetTarget(pArmy, null);
         }
     }
 
@@ -481,13 +519,9 @@ namespace DiplomacyOverhaul
             try
             {
                 if (!Military.On) return true;
-                if (Guard.Acting != null || (__instance.hasArmy() && Orders.IsForced(__instance.army)))
-                {
-                    __result = true;
-                    return false;
-                }
-                if (!__instance.hasArmy() || !LocalAI.Conservative(__instance.kingdom)) return true;
-                __result = LocalAI.Sends(__instance);
+                bool ordered = Guard.Acting != null || (__instance.hasArmy() && Orders.Target(__instance.army) != null);
+                if (!ordered && (!__instance.hasArmy() || !LocalAI.Conservative(__instance.kingdom))) return true;
+                __result = ordered;
                 return false;
             }
             catch (Exception e) { Safety.Fail(Sys.Military, "出兵门槛", e); return true; }
@@ -502,22 +536,11 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return true;
             try
             {
-                if (!Military.On || !pCity.hasArmy() || !Orders.HasStation(pCity.army)) return true;
-                Orders.KeepStation(pCity.army);
+                if (!Military.On || !pCity.hasArmy() || !Orders.Apply(pCity.army)) return true;
                 __result = ai.behaviours.BehResult.Continue;
                 return false;
             }
-            catch (Exception e) { Safety.Fail(Sys.Military, "驻扎选目标", e); return true; }
-        }
-
-        static void Postfix(City pCity)
-        {
-            if (!Safety.On(Sys.Military)) return;
-            try
-            {
-                if (Military.On && pCity.hasArmy()) Orders.CheckForced(pCity.army);
-            }
-            catch (Exception e) { Safety.Fail(Sys.Military, "进攻命令解除", e); }
+            catch (Exception e) { Safety.Fail(Sys.Military, "军队指令", e); return true; }
         }
     }
 }

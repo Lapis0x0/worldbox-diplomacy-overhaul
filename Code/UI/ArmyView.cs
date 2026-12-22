@@ -22,7 +22,7 @@ namespace DiplomacyOverhaul
             if (Orders.IsForced(pArmy))
             {
                 pColor = "#FF7366";
-                return LM.Get("vd_army_order_attack").Replace("$city$", Orders.AttackTarget(pArmy)?.name);
+                return LM.Get("vd_army_order_attack").Replace("$city$", Orders.Target(pArmy)?.name);
             }
             City garrison = Orders.GetGarrison(pArmy);
             if (garrison != null) return LM.Get("vd_army_order_garrison").Replace("$city$", garrison.name);

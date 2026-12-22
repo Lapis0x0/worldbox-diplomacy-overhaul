@@ -250,7 +250,7 @@ namespace DiplomacyOverhaul
                 case Guard.TaskPlayer:
                     return true;
                 case TaskAttack:
-                    if (Orders.AttackTarget(g) == null) return false;
+                    if (Orders.Target(g) == null) return false;
                     if (g.countUnits() < Start(g) * BrokenShare) return Rest(pKingdom, g);
                     return true;
                 case TaskRescue:
@@ -315,7 +315,7 @@ namespace DiplomacyOverhaul
             foreach (Army g in pGroups)
             {
                 if (Task(g) != TaskAttack) continue;
-                City t = Orders.AttackTarget(g);
+                City t = Orders.Target(g);
                 if (t == null) continue;
                 committed.TryGetValue(t, out int n);
                 committed[t] = n + g.countUnits();
