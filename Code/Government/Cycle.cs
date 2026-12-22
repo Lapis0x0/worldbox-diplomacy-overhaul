@@ -60,6 +60,7 @@ namespace DiplomacyOverhaul
         // 阶段特质仅作为 KeyPhase 的 UI 镜像；玩家在特质编辑器中更改特质视为手动设定阶段
         public static void Init()
         {
+            WorldCache.OnClear(() => _sessionStart = -1);
             Tune.CycleDamage.changed = () =>
             {
                 if (World.world?.kingdoms == null) return;
@@ -117,13 +118,7 @@ namespace DiplomacyOverhaul
 
         // 读档或切换世界后，对既有大国首次结算按鼎盛并随机初始化积弊；因年结算按国错开，需逐国记录首次判定状态
         static double _sessionStart = -1;
-        static readonly HashSet<long> _judged = new HashSet<long>();
-
-        public static void ResetSession()
-        {
-            _sessionStart = -1;
-            _judged.Clear();
-        }
+        static readonly HashSet<long> _judged = WorldCache.Set<long>();
 
         public static CyclePhase Get(Kingdom pKingdom)
         {

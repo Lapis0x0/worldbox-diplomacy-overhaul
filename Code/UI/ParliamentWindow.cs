@@ -239,6 +239,8 @@ namespace DiplomacyOverhaul
                 _sections = new[] { _frame = NewSection("frame"), _regime = NewSection("regime"), _seats = NewSection("seats"), _clans = NewSection("clans"), _compass = NewSection("compass"),
                     _policies = NewSection("policies"), _bill = NewSection("bill") };
             }
+            // 区块内容含直接写入的译文与按钮闭包持有的氏族，重新打开时一律重建
+            foreach (Section s in _sections) s.key = null;
             _shell.Show(pKingdom);
             Refresh();
         }

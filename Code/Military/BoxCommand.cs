@@ -8,7 +8,7 @@ namespace DiplomacyOverhaul
 {
     public static class BoxCommand
     {
-        static readonly List<Army> _armies = new List<Army>();
+        static readonly List<Army> _armies = WorldCache.List<Army>();
 
         public static void Clear() => _armies.Clear();
 

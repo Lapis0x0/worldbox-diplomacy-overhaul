@@ -52,7 +52,7 @@ namespace DiplomacyOverhaul
         public static float JoinLineUnder(float pThreat) => JoinLine - ThreatPull * pThreat;
 
         // 以原样存储字符串引用作缓存键，名单变更时才重建索引
-        static readonly Dictionary<long, (string raw, Dictionary<long, int> ids)> _membership = new Dictionary<long, (string, Dictionary<long, int>)>();
+        static readonly Dictionary<long, (string raw, Dictionary<long, int> ids)> _membership = WorldCache.Map<long, (string, Dictionary<long, int>)>();
 
         public static bool Rivals(ParliamentClan pA, ParliamentClan pB) => Relation(pA, pB) < 0;
 

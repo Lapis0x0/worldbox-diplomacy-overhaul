@@ -60,4 +60,9 @@
 
 异常隔离仅阻断故障扩散，根因仍须修复。最常见根因是持有已销毁对象引用（如城市丢失后原版 `Army.getKingdom` 返回已销毁旧国）；模组中读取军队所属国家一律使用 `Orders.KingdomOf`（已销毁返回 `null`）。
 
+**原版复用已销毁的实例**（`SystemManager.putForRecycle` / `getNextObject`）：城市、国家、军队、单位、氏族销毁或读档后，同一实例会成为另一个对象，`isRekt()` 与 `data` 判空均不能证明旧引用仍指向原对象（基准档读档后，34 个旧城市引用中有 33 个指向其他城市）。缓存遵循以下规则：
+
+- 与当前世界绑定的静态缓存一律由 `WorldCache.Map` / `Set` / `List` 创建，单值状态以 `WorldCache.OnClear` 登记；`MapBox.clearWorld` 时统一清空，`Hooks.cs` 不再逐个列出系统。
+- 跨帧缓存存 id，使用时经 `World.world.<管理器>.get(id)` 查取；必须保存引用时同时比对 id（如 `Branch.Live`）。
+
 `tools/perf-check.sh` 校验运行期异常计数为 0；`check` 开发命令与 `tools/soak.sh` 长跑巡检用于发现不抛异常的引用一致性破坏（如失效宗主、孤立单位）。

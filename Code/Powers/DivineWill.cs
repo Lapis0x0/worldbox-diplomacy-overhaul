@@ -21,6 +21,7 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
+            WorldCache.OnClear(() => _hovered = null);
             _mode = ModePower.Register(new ModePower
             {
                 id = PowerId,

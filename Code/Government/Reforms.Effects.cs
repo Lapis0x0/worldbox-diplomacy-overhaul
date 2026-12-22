@@ -42,13 +42,7 @@ namespace DiplomacyOverhaul
                 }, vanilla);
             }
             _clanStance.Clear();
-        }
-
-        // 换档时清空按王国 id 缓存的立场：不同存档的王国 id 可能重复
-        public static void ResetSession()
-        {
-            _clanStance.Clear();
-            _abilityYear = int.MinValue;
+            WorldCache.OnClear(() => _abilityYear = int.MinValue);
         }
 
         // 已推行等级变化：清除议会忠诚缓存，国家级伤害变化时令单位重算属性
@@ -236,7 +230,7 @@ namespace DiplomacyOverhaul
         // ---- 城市忠诚 ----
 
         // 各城对集权方向的立场，按国家缓存至下次年结或等级变化
-        static readonly Dictionary<long, Dictionary<City, float>> _clanStance = new Dictionary<long, Dictionary<City, float>>();
+        static readonly Dictionary<long, Dictionary<City, float>> _clanStance = WorldCache.Map<long, Dictionary<City, float>>();
 
         // 立场按国家缓存，年结与等级变化时失效；密谋判定与忠诚计算共用，避免反复重算议会
         internal static Dictionary<City, float> CachedStances(Kingdom pKingdom)

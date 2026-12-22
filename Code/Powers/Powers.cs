@@ -18,6 +18,11 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
+            WorldCache.OnClear(() =>
+            {
+                _lord = _source = null;
+                _army = null;
+            });
             Core.Upsert(AssetManager.powers, new GodPower
             {
                 id = MakeVassal,

@@ -132,9 +132,19 @@ namespace DiplomacyOverhaul
             public int year;
             public readonly Dictionary<City, Entry> cities = new Dictionary<City, Entry>();
             public readonly List<Entry> blocs = new List<Entry>();
+
+            public bool Gone
+            {
+                get
+                {
+                    foreach (Entry e in blocs)
+                        if (e.bloc.leader.Gone) return true;
+                    return false;
+                }
+            }
         }
 
-        static readonly Dictionary<long, Cache> _caches = new Dictionary<long, Cache>();
+        static readonly Dictionary<long, Cache> _caches = WorldCache.Map<long, Cache>();
         static int _refreshed = -1;
 
         // 每帧至多重建一个国家的集团缓存，错峰分散年初全图议会重算开销。
@@ -151,7 +161,7 @@ namespace DiplomacyOverhaul
                 string raw = Blocs.Raw(k);
                 if (raw.Length == 0) continue;
                 _alive.Add(k.id);
-                if (rebuilt || _caches.TryGetValue(k.id, out Cache c) && c.raw == raw && c.year == year) continue;
+                if (rebuilt || _caches.TryGetValue(k.id, out Cache c) && c.raw == raw && c.year == year && !c.Gone) continue;
                 rebuilt = true;
                 c = new Cache { raw = raw, year = year };
                 foreach (Bloc b in Blocs.Of(k, Parliament.Clans(k)))
@@ -288,7 +298,7 @@ namespace DiplomacyOverhaul
             return true;
         });
 
-        internal static readonly Dictionary<NameplateText, Entry> _plates = new Dictionary<NameplateText, Entry>();
+        internal static readonly Dictionary<NameplateText, Entry> _plates = WorldCache.Map<NameplateText, Entry>();
 
         internal static Entry PlateUnderCursor()
         {

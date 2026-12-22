@@ -93,7 +93,7 @@ namespace DiplomacyOverhaul
             return false;
         }
 
-        static readonly Dictionary<long, (int year, float share)> _foreign = new Dictionary<long, (int, float)>();
+        static readonly Dictionary<long, (int year, float share)> _foreign = WorldCache.Map<long, (int, float)>();
 
         public static float Foreign(City pCity)
         {

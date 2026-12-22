@@ -78,7 +78,7 @@ namespace DiplomacyOverhaul
             return lead.current_tile;
         }
 
-        static readonly Dictionary<Kingdom, Dictionary<City, int>> _defenders = new Dictionary<Kingdom, Dictionary<City, int>>();
+        static readonly Dictionary<Kingdom, Dictionary<City, int>> _defenders = WorldCache.Map<Kingdom, Dictionary<City, int>>();
 
         internal static int Defenders(City pCity)
         {
@@ -101,7 +101,7 @@ namespace DiplomacyOverhaul
         }
 
         // 每月开头按队长当前及邻近区块建立城市索引；本轮结算内队长位置不变（合并保留原队长）
-        static readonly Dictionary<City, List<Army>> _near = new Dictionary<City, List<Army>>();
+        static readonly Dictionary<City, List<Army>> _near = WorldCache.Map<City, List<Army>>();
 
         static void IndexNear(List<Army> pAll)
         {
@@ -596,7 +596,7 @@ namespace DiplomacyOverhaul
 
         // 按阵营缓存防区路线，年份或阵营城市总数变化时重算
         static readonly Dictionary<NanoObject, (int cities, List<Kingdom> members, Dictionary<long, List<WorldTile>> sectors)> _sectors =
-            new Dictionary<NanoObject, (int, List<Kingdom>, Dictionary<long, List<WorldTile>>)>();
+            WorldCache.Map<NanoObject, (int, List<Kingdom>, Dictionary<long, List<WorldTile>>)>();
         static int _sectorsYear = -1;
 
         static Dictionary<long, List<WorldTile>> Sectors(Kingdom pKingdom)

@@ -55,7 +55,7 @@ namespace DiplomacyOverhaul.Perf
                     Branches.Settle(false);
                     List<string> bad = Branches.Check(a.Length > 2 ? int.Parse(a[2]) : 20, new System.Random(1));
                     if (Dump() != before) bad.Add("连着认两次，结果不一样");
-                    Branches.ResetSession();
+                    Branches.Reload();
                     string[] x = before.Split('\n'), y = Dump().Split('\n');
                     foreach (string s in x.Except(y).Concat(y.Except(x))) bad.Add("重新读取后不一样：" + s);
                     Dev.Log($"@branch check {(bad.Count == 0 ? "ok" : "✗ " + bad.Count)}");

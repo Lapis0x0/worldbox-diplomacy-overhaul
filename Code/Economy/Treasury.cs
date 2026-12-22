@@ -72,7 +72,7 @@ namespace DiplomacyOverhaul
         static OpinionAsset _taxOpinion;
 
         // 按帧缓存各宗主的贡赋风险，避免议会同帧内多次为不同氏族重复计算全部附庸好感
-        static readonly Dictionary<long, (int frame, float[] risk)> _tributeRisk = new Dictionary<long, (int, float[])>();
+        static readonly Dictionary<long, (int frame, float[] risk)> _tributeRisk = WorldCache.Map<long, (int, float[])>();
 
         public static int TributeBest(Kingdom pLord, Actor pVoice)
         {

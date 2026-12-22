@@ -61,7 +61,7 @@
 
 | 目录 | 职责 |
 |---|---|
-| `Code/Core/` | 启动与热重载、设置管理、年月调度（`Clock.cs`）、跨系统共用挂点（`Hooks.cs`）、密谋动机、世界日志、异常隔离（`Isolation.cs`）、原版已知缺陷修复（`Compat.cs`） |
+| `Code/Core/` | 启动与热重载、设置管理、年月调度（`Clock.cs`）、跨系统共用挂点（`Hooks.cs`）、世界缓存登记（`WorldCache.cs`）、密谋动机、世界日志、异常隔离（`Isolation.cs`）、原版已知缺陷修复（`Compat.cs`） |
 | `Code/Diplomacy/` | 附庸、阵营、分封、整合度、独立、和谈与联盟地图视图 |
 | `Code/Government/` | 政体、王朝周期、议会与政策、氏族传承与选官制度 |
 | `Code/Economy/` | 国库、军饷、行政效率、建筑增幅、国家营建与账簿 |

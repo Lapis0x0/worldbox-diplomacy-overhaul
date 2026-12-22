@@ -21,14 +21,9 @@ namespace DiplomacyOverhaul
     {
         static void Postfix()
         {
-            Cycle.ResetSession();
-            Parliament.ResetSession();
-            Blocs.ResetSession();
-            Branches.ResetSession();
-            Reforms.ResetSession();
             Safety.Reset();
             Isolation.Reset();
-            Borders.BorderMap.Reset();
+            WorldCache.Clear();
         }
     }
 

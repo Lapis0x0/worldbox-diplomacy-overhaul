@@ -23,6 +23,8 @@ namespace DiplomacyOverhaul
         public readonly Dictionary<long, Relations.Memory> memories = new Dictionary<long, Relations.Memory>();
 
         public bool Active => dormant < 0;
+        // 氏族消亡后实例可能被新氏族复用，须比对 id
+        public bool Live => ParliamentClan.Live(clan) && clan.id == (id & ((1L << Branches.SeqShift) - 1));
         internal int Seq => (int)(id >> Branches.SeqShift);
     }
 
@@ -52,11 +54,14 @@ namespace DiplomacyOverhaul
             public Branch branch;
         }
 
-        static readonly Dictionary<long, Record> _records = new Dictionary<long, Record>();
-        static readonly Dictionary<long, Branch> _byId = new Dictionary<long, Branch>();
+        static readonly Dictionary<long, Record> _records = WorldCache.Map<long, Record>();
+        static readonly Dictionary<long, Branch> _byId = WorldCache.Map<long, Branch>();
         static bool _loaded, _settling;
 
-        public static void ResetSession()
+        static Branches() => WorldCache.OnClear(() => _loaded = false);
+
+        // 丢弃内存状态并从存档数据重新读取，供开发命令校验持久化
+        internal static void Reload()
         {
             _records.Clear();
             _byId.Clear();
@@ -67,7 +72,7 @@ namespace DiplomacyOverhaul
         {
             if (pId < 0) return null;
             if (!_loaded) LoadAll();
-            return _byId.TryGetValue(pId, out Branch b) && ParliamentClan.Live(b.clan) ? b : null;
+            return _byId.TryGetValue(pId, out Branch b) && b.Live ? b : null;
         }
 
         public static Branch Of(Clan pClan, Kingdom pKingdom, bool pCadet)
@@ -519,7 +524,7 @@ namespace DiplomacyOverhaul
 
         public static void SaveMemories(Branch pBranch)
         {
-            if (!ParliamentClan.Live(pBranch.clan)) return;
+            if (!pBranch.Live) return;
             string raw = Relations.Write(pBranch.memories);
             if (raw.Length > 0) pBranch.clan.data.set(KeyMemories + pBranch.Seq, raw);
             else pBranch.clan.data.removeString(KeyMemories + pBranch.Seq);
@@ -531,13 +536,13 @@ namespace DiplomacyOverhaul
             LoadAll();
             var list = new List<Branch>();
             foreach (Branch b in _byId.Values)
-                if (ParliamentClan.Live(b.clan) && pMatch(b)) list.Add(b);
+                if (b.Live && pMatch(b)) list.Add(b);
             return list;
         }
 
         public static void SaveVoice(Branch pBranch)
         {
-            if (ParliamentClan.Live(pBranch.clan)) Save(pBranch.clan, Load(pBranch.clan));
+            if (pBranch.Live) Save(pBranch.clan, Load(pBranch.clan));
         }
 
         static class Legacy

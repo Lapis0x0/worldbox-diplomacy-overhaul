@@ -29,7 +29,7 @@ namespace DiplomacyOverhaul
         // 无支系时退化为高位临时键，仅用于当次议会内区分，不参与持久化
         public long Key => branch != null ? branch.id : (1L << 59) + clan.id * 2 + (cadet ? 1 : 0);
         // 原版氏族消亡后会释放并将 data 置空，使用前需校验存活状态
-        public bool Gone => !Live(clan);
+        public bool Gone => branch != null ? !branch.Live : !Live(clan);
         public static bool Live(Clan pClan) => pClan != null && pClan.data != null && pClan.isAlive();
         public bool Local => !ruling;
     }
@@ -501,14 +501,7 @@ namespace DiplomacyOverhaul
         }
 
         static readonly Dictionary<long, (int year, Dictionary<long, (int dissent, int grievance)> cities)> _modifiers =
-            new Dictionary<long, (int, Dictionary<long, (int, int)>)>();
-
-        // 缓存以实体 id 与年份为键，切换世界或读档时必须清空以防跨存档键碰撞
-        public static void ResetSession()
-        {
-            _modifiers.Clear();
-            _foreign.Clear();
-        }
+            WorldCache.Map<long, (int, Dictionary<long, (int, int)>)>();
 
         public static int CityLoyalty(City pCity)
         {

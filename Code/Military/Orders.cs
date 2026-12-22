@@ -6,7 +6,7 @@ namespace DiplomacyOverhaul
 {
     public static class Orders
     {
-        static readonly Dictionary<long, long> _forced = new Dictionary<long, long>();
+        static readonly Dictionary<long, long> _forced = WorldCache.Map<long, long>();
 
         public static bool IsForced(Army pArmy) => pArmy != null && _forced.ContainsKey(pArmy.id);
 
@@ -278,7 +278,7 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        static readonly Dictionary<Actor, WorldTile> _rally = new Dictionary<Actor, WorldTile>();
+        static readonly Dictionary<Actor, WorldTile> _rally = WorldCache.Map<Actor, WorldTile>();
 
         public static bool TakeRallyTile(Actor pActor, out WorldTile pTile)
         {

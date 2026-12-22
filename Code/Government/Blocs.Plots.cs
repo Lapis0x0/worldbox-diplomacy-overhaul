@@ -133,21 +133,23 @@ namespace DiplomacyOverhaul
             }
         }
 
-        static readonly Dictionary<long, Snapshot> _snapshots = new Dictionary<long, Snapshot>();
+        static readonly Dictionary<long, Snapshot> _snapshots = WorldCache.Map<long, Snapshot>();
 
-        public static void ResetSession() => _snapshots.Clear();
-
-        static bool Stale(List<ParliamentClan> pClans)
+        static bool Stale(Kingdom pKingdom, List<ParliamentClan> pClans)
         {
             for (int i = 0; i < pClans.Count; i++)
+            {
                 if (pClans[i].Gone) return true;
+                foreach (City city in pClans[i].cities)
+                    if (city.isRekt() || city.kingdom != pKingdom) return true;
+            }
             return false;
         }
 
         static Snapshot SnapshotOf(Kingdom pKingdom)
         {
             int year = Date.getCurrentYear();
-            if (!_snapshots.TryGetValue(pKingdom.id, out Snapshot s) || s.year != year || Stale(s.clans))
+            if (!_snapshots.TryGetValue(pKingdom.id, out Snapshot s) || s.year != year || Stale(pKingdom, s.clans))
             {
                 List<ParliamentClan> clans = Parliament.Clans(pKingdom);
                 s = new Snapshot { year = year, clans = clans, opinions = Relations.Matrix(clans), total = Parliament.TotalSeats(clans) };

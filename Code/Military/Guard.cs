@@ -89,7 +89,7 @@ namespace DiplomacyOverhaul
         }
 
         // 按 60 帧缓存全国禁军总数，避免征兵热点路径频繁遍历全城
-        static readonly Dictionary<long, (int frame, int count)> _members = new Dictionary<long, (int, int)>();
+        static readonly Dictionary<long, (int frame, int count)> _members = WorldCache.Map<long, (int, int)>();
 
         internal static int KingdomMembers(Kingdom pKingdom)
         {
@@ -148,18 +148,7 @@ namespace DiplomacyOverhaul
         }
 
         // 仅持久化目标城市 ID，落点区块于读档后按需重选
-        static readonly Dictionary<long, (long id, City city, TileZone zone)> _targets =
-            new Dictionary<long, (long, City, TileZone)>();
-
-        static (long id, City city, TileZone zone) TargetEntry(Army pArmy)
-        {
-            pArmy.data.get(KeyTarget, out long id, -1L);
-            if (_targets.TryGetValue(pArmy.id, out var t) && t.id == id) return t;
-            City city = id < 0 ? null : World.world.cities.get(id);
-            t = (id, city, city == null ? null : PickZone(city));
-            _targets[pArmy.id] = t;
-            return t;
-        }
+        static readonly Dictionary<long, (long city, TileZone zone)> _targets = WorldCache.Map<long, (long, TileZone)>();
 
         static TileZone PickZone(City pCity) =>
             pCity.buildings.Count > 0 ? pCity.buildings.GetRandom().current_tile.zone
@@ -167,17 +156,41 @@ namespace DiplomacyOverhaul
 
         public static City Target(Army pArmy)
         {
-            City city = TargetEntry(pArmy).city;
-            return city == null || city.isRekt() ? null : city;
+            pArmy.data.get(KeyTarget, out long id, -1L);
+            City city = id < 0 ? null : World.world.cities.get(id);
+            return city.isRekt() ? null : city;
         }
 
-        public static TileZone Zone(Army pArmy) => Target(pArmy) == null ? null : TargetEntry(pArmy).zone;
+        static City Target(Army pArmy, out TileZone pZone)
+        {
+            pZone = null;
+            City city = Target(pArmy);
+            if (city == null) return null;
+            if (_targets.TryGetValue(pArmy.id, out var t) && t.city == city.id && t.zone != null) pZone = t.zone;
+            else
+            {
+                pZone = PickZone(city);
+                _targets[pArmy.id] = (city.id, pZone);
+            }
+            return city;
+        }
+
+        public static TileZone Zone(Army pArmy)
+        {
+            Target(pArmy, out TileZone zone);
+            return zone;
+        }
 
         public static void SetTarget(Army pArmy, City pCity, TileZone pZone)
         {
-            if (pCity == null) pArmy.data.removeLong(KeyTarget);
-            else pArmy.data.set(KeyTarget, pCity.id);
-            _targets[pArmy.id] = (pCity?.id ?? -1L, pCity, pZone);
+            if (pCity == null)
+            {
+                pArmy.data.removeLong(KeyTarget);
+                _targets.Remove(pArmy.id);
+                return;
+            }
+            pArmy.data.set(KeyTarget, pCity.id);
+            _targets[pArmy.id] = (pCity.id, pZone);
         }
 
         // 原版军队 AI 读取户籍城进攻目标；禁军士兵执行 AI 期间临时替换户籍城目标并立即还原
@@ -198,8 +211,8 @@ namespace DiplomacyOverhaul
             if (city == null) return default;
             var swap = new Swap { city = city, target = city.target_attack_city, zone = city.target_attack_zone };
             // 原版以 target_attack_zone 判空并据此读取目标城市，两字段须保持同步
-            TileZone zone = Zone(army);
-            city.target_attack_city = zone == null ? null : Target(army);
+            City target = Target(army, out TileZone zone);
+            city.target_attack_city = zone == null ? null : target;
             city.target_attack_zone = zone;
             Acting = pActor;
             return swap;
@@ -310,7 +323,6 @@ namespace DiplomacyOverhaul
                 {
                     City target = Target(army);
                     if (target != null && (target.kingdom == null || !target.kingdom.isAlive() || !target.kingdom.isEnemy(kingdom))) SetTarget(army, null, null);
-                    else if (target != null && TargetEntry(army).zone == null) SetTarget(army, target, PickZone(target));
                 }
                 Orders.CheckForced(army);
                 army.data.get(KeyTask, out int task, TaskNone);

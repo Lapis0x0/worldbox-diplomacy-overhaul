@@ -57,6 +57,7 @@ namespace DiplomacyOverhaul.Borders
 
         public static void Init()
         {
+            WorldCache.OnClear(Reset);
             Tune.Warp.changed = Reset;
             Tune.LabelSplit.changed = () => _labelsChanged = true;
             Tune.SiegeLine.changed = Tune.FrontLine.changed = Tune.ProvinceLine.changed = () => _whole = true;

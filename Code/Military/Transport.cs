@@ -50,7 +50,7 @@ namespace DiplomacyOverhaul
         }
 
         // 原版仅在有进攻目标时让士兵上船；此处为跨海驻扎/扎营代为触发登船，单支军队每月最多重派一次
-        static readonly Dictionary<long, double> _boarded = new Dictionary<long, double>();
+        static readonly Dictionary<long, double> _boarded = WorldCache.Map<long, double>();
 
         internal static void Board(Army pArmy, WorldTile pTarget)
         {

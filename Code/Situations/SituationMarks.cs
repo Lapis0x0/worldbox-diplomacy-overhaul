@@ -16,7 +16,7 @@ namespace DiplomacyOverhaul
             public float since;
         }
 
-        static readonly List<Mark> _marks = new List<Mark>();
+        static readonly List<Mark> _marks = WorldCache.List<Mark>();
 
         public static void Init()
         {
