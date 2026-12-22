@@ -311,7 +311,7 @@ namespace DiplomacyOverhaul
             var ok = new System.Text.StringBuilder(k).Append((int)_tab).Append('|').Append(_open).Append('|').Append(republic).Append('|');
             foreach (Policy p in Policies.All)
             {
-                ok.Append(p.shown(_kingdom) ? p.Raw(_kingdom) : -1).Append(Parliament.Locked(_kingdom, p) ? 'L' : ',');
+                ok.Append(p.shown(_kingdom) ? p.Raw(_kingdom) : -1).Append(Parliament.Locked(_kingdom, p) ? 'L' : ',').Append(p.CanPropose(_kingdom) ? 'P' : '-');
                 if (p.lo) ok.Append(p.Unlocked(_kingdom, p.count) ? '+' : '-');
                 if (p.hi) ok.Append(p.Unlocked(_kingdom, p.count + 1) ? '+' : '-');
             }

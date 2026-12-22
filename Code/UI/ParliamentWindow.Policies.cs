@@ -177,6 +177,7 @@ namespace DiplomacyOverhaul
             bool enact = pPolicy.Raw(_kingdom) != pOptionIndex;
             RectTransform lb = Button(pOption, pW - LockW - 9f, 0f, LockW + 9f, 15f, null, () =>
             {
+                if (!pPolicy.CanPropose(_kingdom)) return;
                 if (enact) Parliament.Enact(_kingdom, new Bill { policy = pPolicy, option = pOptionIndex, player = true });
                 Parliament.SetLocked(_kingdom, pPolicy, !pLocked);
                 Tooltip.hideTooltip();
