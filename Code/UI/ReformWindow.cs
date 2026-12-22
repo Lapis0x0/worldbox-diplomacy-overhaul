@@ -34,6 +34,8 @@ namespace DiplomacyOverhaul
         static string _key;
         static int _dom = -1, _side, _lv;
         static float _lastCheck;
+        // 两个方向当前流失的领域，无则为 −1
+        static readonly int[] _waning = { -1, -1 };
 
         public static void Init()
         {
@@ -141,7 +143,13 @@ namespace DiplomacyOverhaul
                 Reforms.Decode(agenda, out int ad, out int asd, out int al);
                 sb.Append('|').Append(Mathf.RoundToInt(Reforms.Coverage(_kingdom, ad, asd, al) * 1000f));
             }
-            for (int s = 0; s < 2; s++) sb.Append('|').Append(Reforms.Opposed(_kingdom, s));
+            // 反对与压制随城主、统治者更替即时变化，不等年结
+            for (int s = 0; s < 2; s++) sb.Append('|').Append(Mathf.RoundToInt(Reforms.Opposition(_kingdom, s) * 1000f));
+            for (int d = 0; d < Reforms.DomainCount; d++)
+            {
+                sb.Append('|').Append(Mathf.RoundToInt(Reforms.Subdue(_kingdom, d) * 1000f));
+                for (int s = 0; s < 2; s++) sb.Append(',').Append(Mathf.RoundToInt(Reforms.Erosion(_kingdom, d, s) * 1000f));
+            }
             return sb.ToString();
         }
 
@@ -184,6 +192,7 @@ namespace DiplomacyOverhaul
             Header(_body, PadX, Top, RowW, LM.Get("vd_reform"), Reforms.Icon);
             Text(_body, "◂ " + LM.Get(Reforms.SideKeys[Reforms.L]), PadX + 24f, Top, 80f, 18f, 8, LocalColor, TextAnchor.MiddleLeft);
             Text(_body, LM.Get(Reforms.SideKeys[Reforms.R]) + " ▸", PadX + RowW - 104f, Top, 80f, 18f, 8, CentralColor, TextAnchor.MiddleRight);
+            for (int s = 0; s < 2; s++) _waning[s] = Reforms.Eligible(_kingdom) ? Reforms.WaneTarget(_kingdom, s) : -1;
             for (int d = 0; d < Reforms.DomainCount; d++) Row(d, RowY + d * (RowH + RowGap));
             Panel();
         }
@@ -268,14 +277,15 @@ namespace DiplomacyOverhaul
             RectTransform wm = Icon(content, Reforms.DomainIcons[pDom], CardW - 20f, CardH - 20f, 22f);
             wm.GetComponent<Image>().color = new Color(1f, 1f, 1f, st == ReformState.Done || st == ReformState.Active ? 0.3f : 0.15f);
             Text(content, Fit(LM.Get(level.Name), 7, CardW - 6f), 4f, 2f, CardW - 6f, 12f, 7, Color.white, TextAnchor.MiddleLeft);
-            bool waning = st == ReformState.Done && Reforms.Opposed(_kingdom, pSide);
+            float lost = st == ReformState.Done && Reforms.Level(_kingdom, pDom, pSide) == pLv ? Reforms.Erosion(_kingdom, pDom, pSide) : 0f;
+            bool waning = st == ReformState.Done && Reforms.Level(_kingdom, pDom, pSide) == pLv && _waning[pSide] == pDom;
             string label = st == ReformState.Active ? LM.Get("vd_rf_active") : waning ? LM.Get("vd_rf_waning") : null;
             // 状态语占用取舍标签一行，避免与较长的名称重叠
             Text(content, label ?? Tags(level), 4f, 17f, CardW - 6f, 10f, 5, label == null ? Muted : waning ? Bad : Gold, TextAnchor.MiddleLeft);
 
-            // 边框即推行进度：推行中与中止后留有进度的一级按进度点亮，已推行描满
-            float cov = st == ReformState.Locked ? 0f : Reforms.Coverage(_kingdom, pDom, pSide, pLv);
-            if (st == ReformState.Done)
+            // 边框即推行进度：推行中、流失中与中止后留有进度的一级按进度点亮，已推行描满
+            float cov = st == ReformState.Locked ? 0f : Reforms.Coverage(_kingdom, pDom, pSide, pLv) * (1f - lost);
+            if (st == ReformState.Done && lost <= 0f)
             {
                 if (selected) Frame(card, -2f);
                 else Straight(card, 1f, 1f);

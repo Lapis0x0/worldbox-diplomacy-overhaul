@@ -39,7 +39,10 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 }
                 case "enact": Reforms.Enact(k); Show(k); break;
-                case "wane": Reforms.Wane(k, 1f); Show(k); break;
+                case "wane":
+                    for (int i = a.Length > 3 ? int.Parse(a[3]) : 1; i > 0; i--) Reforms.Wane(k);
+                    Show(k);
+                    break;
                 case "halt": Reforms.Halt(k); Show(k); break;
                 case "abolish":
                     Reforms.Abolish(k, int.Parse(a[3]), int.Parse(a[4]), int.Parse(a[5]));
@@ -128,6 +131,7 @@ namespace DiplomacyOverhaul.Perf
             sb.Append($"eff={Efficiency.Value(k):F0} decay={Cycle.DecayOf(k):F1} treasury={Treasury.Get(k)} tax={Ledger.ThisYear(k, Ledger.Flow.Tax)}/{Ledger.LastYear(k, Ledger.Flow.Tax)} reformPaid={Ledger.LastYear(k, Ledger.Flow.Reform)}");
             k.data.get("vd_rf_agenda_short", out int sh, 0);
             sb.Append(" opp=").Append(Mathf.RoundToInt(Reforms.Opposition(k, 0) * 100f)).Append('/').Append(Mathf.RoundToInt(Reforms.Opposition(k, 1) * 100f));
+            sb.Append(" subdue=").Append(string.Join("/", new[] { 0, 1, 2, 3 }.Select(d => Mathf.RoundToInt(Reforms.Subdue(k, d) * 100f))));
             int fl = Reforms.Level(k, 0, 1) + 1;
             if (fl <= 3) sb.Append(" forecast=").Append(Reforms.ForecastYears(k, 0, 1, fl));
             sb.Append(" short=").Append(sh).Append(" phase=").Append(Cycle.Get(k)).Append(" eligible=").Append(Reforms.Eligible(k)).Append(" off=").Append(Reforms.Suspended(k));
@@ -141,13 +145,13 @@ namespace DiplomacyOverhaul.Perf
             if (agenda >= 0)
             {
                 Reforms.Decode(agenda, out int d, out int s, out int lv);
-                Dev.Log($"@reform agenda {d}{s}{lv} since={Reforms.AgendaYear(k)} cov={Reforms.Coverage(k, d, s, lv):P0} forecast={Reforms.ForecastYears(k, d, s, lv)} ruler={Reforms.RulerFactor(k):F2} eff={Reforms.EfficiencyFactor(k):F2} treasury={Treasury.Get(k)}");
+                Dev.Log($"@reform agenda {d}{s}{lv} since={Reforms.AgendaYear(k)} cov={Reforms.Coverage(k, d, s, lv):P0} forecast={Reforms.ForecastYears(k, d, s, lv)} momentum={Reforms.Momentum(k, d, s):F2} eff={Reforms.EfficiencyFactor(k):F2} treasury={Treasury.Get(k)}");
                 var stances = Reforms.Stances(k, out var who);
                 var reach = Reforms.Reachable(k, d, s, lv);
                 foreach (City c in k.getCities())
                 {
                     float st = Reforms.StanceToward(stances.TryGetValue(c, out float v) ? v : 0f, s);
-                    Dev.Log($"  {c.name} pop={Reforms.Population(c)} a={Reforms.Adoption(c, d, s):F2} reach={reach.Contains(c)} stance={st:F2} rate={Reforms.Rate(k, c):F3} who={(who.TryGetValue(c, out string w) ? w : "")} reform_loyalty={Reforms.CityLoyalty(c)} resist={Reforms.ResistLoyaltyOf(c)}");
+                    Dev.Log($"  {c.name} pop={Reforms.Population(c)} a={Reforms.Adoption(c, d, s):F2} reach={reach.Contains(c)} stance={st:F2} rate={Reforms.Rate(k, c, Reforms.Pace(k, d, s, lv)):F3} who={(who.TryGetValue(c, out string w) ? w : "")} reform_loyalty={Reforms.CityLoyalty(c)} resist={Reforms.ResistLoyaltyOf(c)}");
                 }
             }
             for (int d = 0; d < Reforms.DomainCount; d++)
@@ -156,7 +160,7 @@ namespace DiplomacyOverhaul.Perf
                     {
                         float cov = Reforms.Coverage(k, d, s, l);
                         if (cov <= 0f && Reforms.Level(k, d, s) < l) continue;
-                        Dev.Log($"  {d}{s}{l} {LM(d, s, l)} {Reforms.State(k, d, s, l)} cov={cov:P0}");
+                        Dev.Log($"  {d}{s}{l} {LM(d, s, l)} {Reforms.State(k, d, s, l)} cov={cov:P0}" + (Reforms.Level(k, d, s) == l && Reforms.Erosion(k, d, s) > 0f ? $" lost={Reforms.Erosion(k, d, s):P0}" : ""));
                     }
         }
 

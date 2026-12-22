@@ -28,8 +28,8 @@ namespace DiplomacyOverhaul
             public ParliamentClan owner;
         }
 
-        static readonly Color[] BandColors = { Hex("#e0a22a"), Hex("#5a4416"), Hex("#3a3628"), Hex("#6a3418"), Hex("#7a2e22") };
-        static readonly Color[] BandLit = { Hex("#ffe08a"), Hex("#9a7428"), Hex("#6a6552"), Hex("#a8582c"), Hex("#c0503a") };
+        static readonly Color[] BandColors = { Hex("#e0a22a"), Hex("#5a4416"), Hex("#3a3628"), Hex("#6a3418"), Hex("#7a2e22"), Hex("#6b6d68") };
+        static readonly Color[] BandLit = { Hex("#ffe08a"), Hex("#9a7428"), Hex("#6a6552"), Hex("#a8582c"), Hex("#c0503a"), Hex("#a0a29c") };
         static readonly Color GridBack = Hex("#1a1c17"), HalfLine = Hex("#b8a878");
 
         static readonly List<CityRow> _rows = new List<CityRow>();
@@ -51,6 +51,7 @@ namespace DiplomacyOverhaul
             Dictionary<City, float> stances = Reforms.Stances(_kingdom, out Dictionary<City, string> who, owners);
             _stances = stances;
             List<City> reach = st == ReformState.Active ? Reforms.Reachable(_kingdom, _dom, _side, _lv) : null;
+            float lost = st == ReformState.Done && Reforms.Level(_kingdom, _dom, _side) == _lv ? Reforms.Erosion(_kingdom, _dom, _side) : 0f;
             foreach (City c in _kingdom.getCities())
             {
                 var r = new CityRow { city = c, pop = Reforms.Population(c), f = Reforms.CityProgress(c, _dom, _side, _lv), owner = owners.TryGetValue(c, out ParliamentClan pc) ? pc : null };
@@ -62,6 +63,7 @@ namespace DiplomacyOverhaul
                 else if (st == ReformState.Active) r.mark = reach.Contains(c) ? CityMark.Active : CityMark.Unreached;
                 // 已推行一级里没推满的城（多为新征服的城）视为未推及
                 else r.mark = st == ReformState.Done ? CityMark.Unreached : CityMark.Support;
+                r.f *= 1f - lost;
                 _rows.Add(r);
             }
         }
@@ -79,6 +81,7 @@ namespace DiplomacyOverhaul
             Icon(frame, Reforms.DomainIcons[_dom], 3f, 3f, 16f);
             Text(_body, LM.Get(level.Name), LeftX + 28f, PanelY + 4f, 200f, 14f, 10, Gold, TextAnchor.MiddleLeft);
             Text(_body, Fit(LM.Get(level.Desc), 6, LeftW - 150f), LeftX + 28f, PanelY + 18f, LeftW - 150f, 10f, 6, Muted, TextAnchor.MiddleLeft);
+            Legend(st, LeftX + 28f + Measure(LM.Get(level.Name), 10) + 8f);
             (string verdict, Color vc) = Verdict(st);
             float right = LeftX + LeftW;
             if (verdict.Length > 0) Text(_body, verdict, right - 160f, PanelY + 4f, 160f, 14f, 8, vc, TextAnchor.MiddleRight);
@@ -156,15 +159,46 @@ namespace DiplomacyOverhaul
             }
         }
 
+        // 仍在反对的人口与被统治者压制的人口，占比为 0 的一项不写；后者以灰色块对应方格中的灰格
+        static void Legend(ReformState pState, float pX)
+        {
+            if (pState == ReformState.Locked || !Reforms.Eligible(_kingdom)) return;
+            float oppose = Reforms.Opposition(_kingdom, _side), held = Mathf.Min(oppose, Reforms.Subdue(_kingdom, _dom));
+            pX = LegendItem(pX, "vd_rf_oppose", oppose - held, null, Bad);
+            LegendItem(pX, Government.IsRepublic(_kingdom) ? "vd_rf_subdue_republic" : "vd_rf_subdue", held, BandColors[SubduedBand], BandLit[SubduedBand]);
+        }
+
+        static float LegendItem(float pX, string pKey, float pShare, Color? pSwatch, Color pInk)
+        {
+            int n = Mathf.RoundToInt(pShare * 100f);
+            if (n <= 0) return pX;
+            string text = LM.Get(pKey).Replace("$n$", n.ToString());
+            float w = Measure(text, 6);
+            if (pSwatch.HasValue)
+            {
+                Rect(_body, pX, PanelY + 9.5f, 5f, 5f, pSwatch.Value);
+                pX += 7f;
+            }
+            Text(_body, text, pX, PanelY + 5f, w + 4f, 14f, 6, pInk, TextAnchor.MiddleLeft);
+            return pX + w + 7f;
+        }
+
         // ---- 结论与按钮 ----
 
         static (string, Color) Verdict(ReformState pState)
         {
             if (!Reforms.Eligible(_kingdom)) return (LM.Get("vd_rf_verdict_paused"), Bad);
             if (pState == ReformState.Locked) return ("", Muted);
-            bool opposed = Reforms.Opposed(_kingdom, _side);
-            if (pState == ReformState.Done) return opposed ? (LM.Get("vd_rf_verdict_waning"), Bad) : (LM.Get("vd_rf_verdict_done"), Gold);
-            if (pState == ReformState.Open && opposed) return (LM.Get("vd_rf_verdict_opposed"), Bad);
+            bool opposed = Reforms.Opposed(_kingdom, _dom, _side);
+            if (pState == ReformState.Done)
+            {
+                if (Reforms.Level(_kingdom, _dom, _side) != _lv) return (LM.Get("vd_rf_verdict_done"), Gold);
+                if (_waning[_side] == _dom) return (LM.Get("vd_rf_verdict_waning_in").Replace("$years$", Reforms.WaneYears(_kingdom, _dom, _side).ToString()), Bad);
+                if (opposed) return (LM.Get("vd_rf_verdict_waning"), Bad);
+                return (LM.Get(Reforms.Erosion(_kingdom, _dom, _side) > 0f ? "vd_rf_verdict_recovering" : "vd_rf_verdict_done"), Gold);
+            }
+            if (opposed) return (LM.Get(pState == ReformState.Active ? "vd_rf_verdict_receding" : "vd_rf_verdict_opposed"), Bad);
+            if (Reforms.Stalled(_kingdom, _dom, _side)) return (LM.Get("vd_rf_verdict_stalled"), Bad);
             string years = Reforms.ForecastYears(_kingdom, _dom, _side, _lv).ToString();
             return (LM.Get("vd_rf_verdict_years").Replace("$years$", years), pState == ReformState.Active ? Gold : Muted);
         }
@@ -176,7 +210,7 @@ namespace DiplomacyOverhaul
         {
             var list = new List<(string key, string sprite, System.Action act)>();
             // 反对过半的结论旁给出议会入口，便于查看反对者
-            if ((pState == ReformState.Open || pState == ReformState.Done) && Reforms.Eligible(_kingdom) && Reforms.Opposed(_kingdom, _side))
+            if (pState != ReformState.Locked && Reforms.Eligible(_kingdom) && Reforms.Opposed(_kingdom, _dom, _side))
                 list.Add(("vd_parliament", "ui/special/special_buttonGray", () => ParliamentWindow.Open(_kingdom)));
             if (pState == ReformState.Open && Reforms.CanStart(_kingdom, _dom, _side, _lv))
                 list.Add(("vd_rf_btn_start", "ui/special/special_buttonRed", () => Reforms.Start(_kingdom, _dom, _side, _lv)));
@@ -211,7 +245,10 @@ namespace DiplomacyOverhaul
             pMark == CityMark.Active || pMark == CityMark.Support ? 1 : pMark == CityMark.Unreached ? 2
             : pMark == CityMark.Dissent ? 3 : pMark == CityMark.Resist ? 4 : 0;
 
-        // 格数对应全国人口，按状态连续排列：已推满、推行中、未推及，反对者（推满与未推满）排在末尾，与中线对照即知反对是否过半
+        const int SubduedBand = 5;
+
+        // 格数对应全国人口，按状态连续排列：已推满、推行中、未推及，反对者（推满与未推满）排在末尾，
+        // 其中被统治者压制的部分改涂灰色并排在最前，红色与中线对照即知净反对是否过半
         static void Layout()
         {
             int total = 0;
@@ -242,11 +279,14 @@ namespace DiplomacyOverhaul
             for (int i = 0; i < n; i++)
             {
                 CityRow r = order[i];
-                int lit = r.mark == CityMark.Dissent ? 0 : Mathf.RoundToInt(counts[i] * r.f);
-                for (int m = 0; m < counts[i]; m++) seq.Add((m < lit ? 0 : Band(r.mark), seq.Count, r));
+                // 反对者不按进度点亮，否则红色带短于实际反对比例
+                int lit = r.mark == CityMark.Dissent || r.mark == CityMark.Resist ? 0 : Mathf.RoundToInt(counts[i] * r.f);
+                for (int m = 0; m < counts[i]; m++) seq.Add((m < lit ? 0 : r.mark == CityMark.Done ? 2 : Band(r.mark), seq.Count, r));
             }
             // List.Sort 不稳定：同一色带内按原次序排，保证一城的格子连成一片
             seq.Sort((a, b) => a.band != b.band ? a.band.CompareTo(b.band) : a.order.CompareTo(b.order));
+            int against = seq.FindIndex(x => x.band >= 3), subdued = Mathf.RoundToInt(Reforms.Subdue(_kingdom, _dom) * Cells);
+            for (int i = against; against >= 0 && i < seq.Count && i < against + subdued; i++) seq[i] = (SubduedBand, seq[i].order, seq[i].row);
             for (int i = 0; i < Cells; i++)
             {
                 int c = i / GridRows, rr = i % GridRows;
@@ -302,11 +342,12 @@ namespace DiplomacyOverhaul
             if (r == null) return;
             RectTransform back = Sliced(_strip, "ui/special/windowInnerSliced", 0f, 0f, LeftW, StripH);
             float av = StripH - 8f;
-            Avatar(back, c.leader, 4f, 4f, av);
+            // 首都城主未必是统治者
+            Actor leader = c.isCapitalCity() && _kingdom.king != null ? _kingdom.king : c.leader;
+            Avatar(back, leader, 4f, 4f, av);
             float x = av + 10f;
             string line = c.name + (c.isCapitalCity() ? " · " + LM.Get("vd_rf_capital") : "") + " · " + LM.Get("vd_rf_people").Replace("$count$", r.pop.ToString());
             Text(back, line, x, 3f, LeftW - x - 90f, 11f, 7, Ink, TextAnchor.MiddleLeft);
-            Actor leader = c.leader;
             string owner = leader != null ? LM.Get(c.isCapitalCity() ? (Government.IsRepublic(_kingdom) ? "vd_rf_city_consul" : "vd_rf_city_monarch") : "vd_rf_city_lord") + " " + leader.getName() : "";
             Text(back, owner, x, 14f, LeftW - x - 90f, 10f, 6, Muted, TextAnchor.MiddleLeft);
             Clan clan = leader?.clan;
@@ -332,14 +373,16 @@ namespace DiplomacyOverhaul
                 case CityMark.Done: return LM.Get("vd_rf_city_done");
                 case CityMark.Dissent: return LM.Get("vd_rf_city_dissent").Replace("$who$", pRow.who);
                 case CityMark.Resist:
-                    return SelState == ReformState.Active
+                    return SelState == ReformState.Active && !Reforms.Opposed(_kingdom, _dom, _side)
                         ? LM.Get("vd_rf_city_resist").Replace("$who$", pRow.who)
                         : LM.Get("vd_rf_city_con").Replace("$who$", pRow.who);
                 case CityMark.Unreached: return LM.Get("vd_rf_city_unreached").Replace("$side$", side);
                 case CityMark.Active:
                 {
+                    if (Reforms.Opposed(_kingdom, _dom, _side)) return LM.Get("vd_rf_verdict_receding");
+                    if (Reforms.Stalled(_kingdom, _dom, _side)) return LM.Get("vd_rf_verdict_stalled");
                     float need = _lv - Reforms.Adoption(pRow.city, _dom, _side);
-                    int years = Mathf.Max(1, Mathf.CeilToInt(need / Mathf.Max(Reforms.Rate(_kingdom, pRow.city), 0.001f) - 0.0001f));
+                    int years = Mathf.Max(1, Mathf.CeilToInt(need / Mathf.Max(Reforms.Rate(_kingdom, pRow.city, Reforms.Pace(_kingdom, _dom, _side, _lv)), 0.001f) - 0.0001f));
                     return LM.Get("vd_rf_city_active").Replace("$years$", years.ToString());
                 }
                 default: return side;

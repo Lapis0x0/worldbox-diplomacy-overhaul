@@ -66,6 +66,8 @@ namespace DiplomacyOverhaul
 
         const float AptitudeWeight = 0.3f;
         const int AptitudeSample = 3;
+        // 净反对超过此值时推行近乎停滞，统治者不主动立项；玩家仍可推行至过半为止
+        const float RulerLimit = 0.4f;
 
         // 评分最高的一支：统治者家族的立场 ×（1 − 反对人口占比）+ 积弊迫切度 + 统治者对该领域的擅长
         public static int Pick(Kingdom pKingdom, bool pIgnoreCooldown, out float pScore)
@@ -93,7 +95,7 @@ namespace DiplomacyOverhaul
                     foreach (City c in pKingdom.getCities())
                         if (Resists(StanceToward(StanceOf(stances, c), s))) oppose += Population(c);
                     float share = total > 0 ? oppose / total : 0f;
-                    if (share > Majority) continue;
+                    if (share - Subdue(pKingdom, d) > RulerLimit) continue;
                     float score = (0.5f + 0.5f * StanceToward(ruling, s)) * (1f - share) + 0.5f * Mathf.Clamp01(Cycle.DecayOf(pKingdom) / UrgencyDecay);
                     if (score > 0f) score += Aptitude(pKingdom.king, d);
                     if (score > pScore) { pScore = score; best = Code(d, s, lv); }

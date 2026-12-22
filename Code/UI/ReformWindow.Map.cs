@@ -24,7 +24,7 @@ namespace DiplomacyOverhaul
         {
             switch (r.mark)
             {
-                case CityMark.Done: return DoneGold;
+                case CityMark.Done: return Mix(Hex("#3a3e33"), DoneGold, r.f);
                 case CityMark.Active: return Mix(Hex("#4a4433"), Hex("#c08a26"), r.f);
                 case CityMark.Dissent: return Hex("#9a5a2a");
                 case CityMark.Resist: return Mix(Hex("#7a3b30"), Hex("#b8452e"), r.f);

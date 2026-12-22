@@ -53,7 +53,6 @@ namespace DiplomacyOverhaul
         public static readonly Toggle AiReform = T("vd_tg_ai_reform");
         public static readonly Knob ReformCityYears = K("vd_t_reform_city_years", 5, 1, 20, 1, Years);
         public static readonly Knob ReformFund = K("vd_t_reform_fund", 20, 0, 60, 5, Pct);
-        public static readonly Knob ReformWane = K("vd_t_reform_wane", 10, 0, 50, 1, Pct);
 
         public static readonly Toggle Cycle = Legacy(Settings.GroupCycle, "vd_cycle_enabled");
         public static readonly Toggle CycleDamage = T("vd_tg_cycle_damage");
@@ -199,7 +198,7 @@ namespace DiplomacyOverhaul
                     } },
                 new Page { id = "vd_page_reform", icon = IconCrown, master = Tune.Reform,
                     switches = new[] { Tune.AiReform },
-                    groups = new[] { G("vd_page_reform", R(Tune.ReformCityYears, true), R(Tune.ReformFund, true), R(Tune.ReformWane, true)) } },
+                    groups = new[] { G("vd_page_reform", R(Tune.ReformCityYears, true), R(Tune.ReformFund, true)) } },
                 new Page { id = "vd_page_cycle", icon = IconCrown, master = Tune.Cycle,
                     switches = new[] { Tune.CycleDamage, Tune.RiseClans, Tune.RiseCities, Tune.RiseVassals },
                     groups = new[]

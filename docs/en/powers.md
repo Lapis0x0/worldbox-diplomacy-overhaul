@@ -63,7 +63,7 @@ Opened via the leftmost button in the tab. The left sidebar groups pages into **
 | **Diplomacy** | Vassals | Grants & submission master toggle; grant rebel cities, grant conquests, royal appanage, demand tribute, vassal independence, provinces | Province threshold, vassal city cap, conquest grant chance, tribute power ratio, minimum war join chance |
 | | Peace Talks | Peace talks master toggle (restores vanilla peace plot); cede vassals, submit in defeat | Minimum war length, treaty score thresholds, reparations rate |
 | **Domestic** | Parliament & Policies | Master toggle; AI bill drafting, policy loyalty effects, assimilation, parliamentary blocs | Session interval, government change supermajority, tax & tribute rates, Guard draft shares |
-| | Reforms | Reforms master toggle; rulers launch reforms | Time per city, reform funding, lapse chance |
+| | Reforms | Reforms master toggle; rulers launch reforms | Time per city, reform funding |
 | | Dynastic Cycle | Master toggle; Mandate army damage, clan uprisings, city revolts, vassal revolts | Cycle city threshold, phase Mandate thresholds, war & capital-loss Mandate shifts |
 | | Government | Government follows power, new republics, republic on extinction, Collapse coups, inherit the throne | Consul term length, yearly Collapse coup chance |
 | | Situations | Mutiny Crisis, Power Behind the Throne, Talk of Empire, Vacant Throne, Factional Strife | Base duration of each situation |
