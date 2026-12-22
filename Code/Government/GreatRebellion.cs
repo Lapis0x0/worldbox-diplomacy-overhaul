@@ -12,8 +12,12 @@ namespace DiplomacyOverhaul
         // 仅约束王朝周期自发触发；玩家神力不受原版叛乱世界法则限制
         public static bool LawOn => WorldLawLibrary.world_law_rebellions.isEnabled();
 
+        // 起事城市的转移不计入天命
+        internal static bool Defecting { get; private set; }
+
         public static int Trigger(Kingdom pKingdom)
         {
+            RestoreCapital(pKingdom);
             int count = 0;
             int total = pKingdom.countCities();
             if (total >= MinCities)
@@ -46,6 +50,24 @@ namespace DiplomacyOverhaul
             // 大叛乱打断改革：当前议程中止、停止拨款，各城进度保留
             if (count > 0) Reforms.Interrupt(pKingdom);
             return count;
+        }
+
+        // 首都陷落时原版已清空 capital，起事筛选前须按 KingdomBehCheckCapital 的规则（建筑最多的城）补选。
+        // 取 getCities：此时原版城市名单尚未重建，kingdom.cities 仍含失去的首都
+        static void RestoreCapital(Kingdom pKingdom)
+        {
+            if (pKingdom.hasCapital() && pKingdom.capital.isAlive()) return;
+            City best = null;
+            foreach (City city in pKingdom.getCities())
+                if (best == null || city.buildings.Count > best.buildings.Count) best = city;
+            pKingdom.setCapital(best);
+        }
+
+        static void Defect(City pCity, Kingdom pRebel)
+        {
+            Defecting = true;
+            try { pCity.joinAnotherKingdom(pRebel, false, true); }
+            finally { Defecting = false; }
         }
 
         static int RiseClans(Kingdom pKingdom, List<Kingdom> pRebels)
@@ -82,7 +104,7 @@ namespace DiplomacyOverhaul
                 foreach (City city in cities)
                 {
                     if (city == seat || city.kingdom != pKingdom || !rebel.isAlive()) continue;
-                    city.joinAnotherKingdom(rebel, false, true);
+                    Defect(city, rebel);
                     taken++;
                 }
             }

@@ -164,7 +164,7 @@ namespace DiplomacyOverhaul
 
         public static int DamagePercent(Kingdom pKingdom)
         {
-            if (!Tune.CycleDamage.On || Get(pKingdom) == CyclePhase.None) return 0;
+            if (!Safety.On(Sys.Cycle) || !Tune.CycleDamage.On || Get(pKingdom) == CyclePhase.None) return 0;
             float m = Mandate(pKingdom);
             if (m < 0f) return 0;
             int last = DamageAt.Length - 1;
@@ -476,7 +476,7 @@ namespace DiplomacyOverhaul
 
         public static void OnCityChanged(Kingdom pOld, Kingdom pNew, bool pCapitalCaptured)
         {
-            if (pOld == pNew) return;
+            if (pOld == pNew || GreatRebellion.Defecting) return;
             if (pNew != null && pOld != null && (Vassals.GetOverlord(pNew) == pOld || Vassals.GetOverlord(pOld) == pNew)) return;
             if (pNew != null && pNew.isAlive()) AddMandate(pNew, CityGained);
             if (pOld == null || !pOld.isAlive()) return;
