@@ -41,6 +41,8 @@ namespace DiplomacyOverhaul
         }
 
         public readonly Kingdom kingdom;
+        // 在宗室方块下标注名称
+        public bool nameCadet;
         readonly List<ParliamentClan> _clans;
         readonly List<Bloc> _blocs;
         readonly RectTransform _map;
@@ -48,6 +50,7 @@ namespace DiplomacyOverhaul
         readonly List<Area> _areas = new List<Area>();
         readonly Dictionary<long, List<GameObject>> _dots = new Dictionary<long, List<GameObject>>();
         RectTransform _live, _marks;
+        long _liveKey = -1;
 
         public StanceMap(RectTransform pMap, Vector2 pRadius, Kingdom pKingdom, List<ParliamentClan> pClans, List<Bloc> pBlocs)
         {
@@ -97,7 +100,7 @@ namespace DiplomacyOverhaul
             return (fill, edge);
         }
 
-        // 王室另附皇冠，其余氏族的 crown 为空
+        // crown 为王室的皇冠或宗室的名称，其余氏族为空
         public (RectTransform dot, RectTransform crown) DrawClan(ParliamentClan pClan)
         {
             (RectTransform dot, RectTransform crown) = Dot(_map, pClan, At(pClan), pClan.faction);
@@ -111,7 +114,17 @@ namespace DiplomacyOverhaul
         {
             float size = DotSize(pClan);
             RectTransform dot = Swatch(pParent, pAt.x - size / 2f, pAt.y - size / 2f, size, ParliamentWindow.FactionColor(pFaction), 1f);
-            return (dot, pClan.ruling ? Icon(pParent, RulerTitles.CrownIcon(kingdom), pAt.x - 5f, pAt.y - size / 2f - 10f - pCrownGap, 10f) : null);
+            RectTransform crown = null;
+            if (pClan.ruling) crown = Icon(pParent, RulerTitles.CrownIcon(kingdom), pAt.x - 5f, pAt.y - size / 2f - 10f - pCrownGap, 10f);
+            else if (nameCadet && pClan.cadet)
+                crown = Text(pParent, LM.Get("vd_parliament_cadet"), pAt.x - 20f, pAt.y + size / 2f + pCrownGap, 40f, 8f, 5, Gold, TextAnchor.MiddleCenter);
+            return (dot, crown);
+        }
+
+        void ShowDot(long pKey, bool pShow)
+        {
+            if (_dots.TryGetValue(pKey, out List<GameObject> parts))
+                foreach (GameObject g in parts) g.SetActive(pShow);
         }
 
         RectTransform NewLayer(ref RectTransform pLayer, string pName)
@@ -128,8 +141,12 @@ namespace DiplomacyOverhaul
         public (float x, float y, Outcome outcome) Highlight(ParliamentClan pClan, Vector2 pTarget, bool pDragging)
         {
             NewLayer(ref _live, "live");
-            if (_dots.TryGetValue(pClan.Key, out List<GameObject> own))
-                foreach (GameObject g in own) g.SetActive(false);
+            if (_liveKey != pClan.Key)
+            {
+                ShowDot(_liveKey, true);
+                _liveKey = pClan.Key;
+                ShowDot(_liveKey, false);
+            }
 
             float x = pTarget.x, y = pTarget.y;
             Politics.Apply(pClan.clan, ref x, ref y);
@@ -395,12 +412,13 @@ namespace DiplomacyOverhaul
         }
 
         // 距 pAt 最近且在 pRange 以内的氏族；pPrefer 在范围内时优先
-        public ParliamentClan Nearest(Vector2 pAt, float pRange, long pPrefer = -1)
+        public ParliamentClan Nearest(Vector2 pAt, float pRange, long pPrefer = -1, Predicate<ParliamentClan> pMatch = null)
         {
             ParliamentClan best = null;
             float dist = pRange;
             foreach (ParliamentClan pc in _clans)
             {
+                if (pMatch != null && !pMatch(pc)) continue;
                 float d = Vector2.Distance(At(pc), pAt);
                 if (d > (pc.Key == pPrefer ? pRange : dist)) continue;
                 if (pc.Key == pPrefer) return pc;

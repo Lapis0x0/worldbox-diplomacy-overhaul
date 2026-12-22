@@ -33,6 +33,10 @@ namespace DiplomacyOverhaul
         static Kingdom _kingdom;
         static List<ParliamentClan> _clans;
         static ParliamentClan _self;
+        // 氏族在本国分为王室与宗室两支时，当前查看的一支；切换氏族后回到王室
+        static bool _cadet;
+        static long _cadetOf = -1;
+        static List<Bloc> _blocs;
         static Parliament.StanceParts _parts;
         static Bloc _own;
         static StanceMap _map;
@@ -187,7 +191,9 @@ namespace DiplomacyOverhaul
             if (at >= 0)
             {
                 clans = Parliament.Clans(seats[at].kingdom);
-                self = clans.Find(c => c.clan == clan && !c.cadet) ?? clans.Find(c => c.clan == clan);
+                if (_cadetOf != clan.id) _cadet = false;
+                _cadetOf = clan.id;
+                self = clans.Find(c => c.clan == clan && c.cadet == _cadet) ?? clans.Find(c => c.clan == clan);
                 if (self == null) at = -1;
             }
             var sb = new System.Text.StringBuilder();
@@ -229,10 +235,8 @@ namespace DiplomacyOverhaul
             }
             _kingdom = pSeats[pAt].kingdom;
             _clans = pClans;
-            _self = pSelf;
-            _parts = Parliament.Breakdown(_kingdom, _clans, _self);
-            List<Bloc> blocs = Blocs.Of(_kingdom, _clans);
-            _own = Blocs.Find(blocs, _self);
+            _blocs = Blocs.Of(_kingdom, _clans);
+            Focus(pSelf);
 
             float tabW = Mathf.Min(105f, Inner / pSeats.Count);
             for (int i = 0; i < pSeats.Count; i++)
@@ -253,16 +257,23 @@ namespace DiplomacyOverhaul
             RectTransform slot = Sliced(_body, Slot, 0f, SlotY, Inner, SlotH);
             RectTransform map = Box(slot, 4f, 4f, Map, Map, "compass");
             Axes(map);
-            _map = new StanceMap(map, new Vector2(Radius, Radius), _kingdom, _clans, blocs);
-            foreach (Bloc b in blocs) _map.DrawBloc(b, true);
-            foreach (ParliamentClan pc in _clans)
-                if (pc != _self) _map.DrawClan(pc);
+            _map = new StanceMap(map, new Vector2(Radius, Radius), _kingdom, _clans, _blocs) { nameCadet = true };
+            foreach (Bloc b in _blocs) _map.DrawBloc(b, true);
+            foreach (ParliamentClan pc in _clans) _map.DrawClan(pc);
             Image hit = map.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
             StanceDrag drag = map.gameObject.AddComponent<StanceDrag>();
             drag.map = _map;
-            drag.grab = p => _self.branch != null && Vector2.Distance(_map.At(_self), p) <= GrabDist ? _self : null;
-            drag.move = (_, p) => Live(p, true);
+            drag.grab = p => _map.Nearest(p, GrabDist, pMatch: c => c.clan == _self.clan && c.branch != null);
+            drag.move = (pc, p) =>
+            {
+                if (pc != _self)
+                {
+                    Focus(pc);
+                    _cadet = pc.cadet;
+                }
+                Live(p, true);
+            };
             drag.caption = Hint;
             drag.done = Rebuild;
             drag.click = Pick;
@@ -271,6 +282,13 @@ namespace DiplomacyOverhaul
             _side = Box(slot, SideX, 4f, SideW, SlotH - 8f, "side");
             _hint = Text(_body, "", 2f, HintY, Inner - 4f, HintH, 6, Muted, TextAnchor.MiddleLeft).GetComponent<Text>();
             Live(new Vector2(_self.x, _self.y), false);
+        }
+
+        static void Focus(ParliamentClan pClan)
+        {
+            _self = pClan;
+            _parts = Parliament.Breakdown(_kingdom, _clans, pClan);
+            _own = Blocs.Find(_blocs, pClan);
         }
 
         static void Rebuild()
@@ -358,7 +376,13 @@ namespace DiplomacyOverhaul
         static void Pick(Vector2 pMap)
         {
             ParliamentClan best = _map.Nearest(pMap, PickDist);
-            if (best == null || best.clan == _self.clan || !ParliamentClan.Live(best.clan)) return;
+            if (best == null || best == _self || !ParliamentClan.Live(best.clan)) return;
+            if (best.clan == _self.clan)
+            {
+                _cadet = best.cadet;
+                Rebuild();
+                return;
+            }
             SelectedMetas.selected_clan = best.clan;
             _key = null;
             WindowHistory.popHistory();
