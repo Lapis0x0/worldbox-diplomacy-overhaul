@@ -233,7 +233,8 @@ namespace DiplomacyOverhaul
             if (largest != null)
             {
                 label = LM.Get("vd_parliament_largest_bloc");
-                text = largest.city + " " + largest.seats;
+                string count = " " + largest.seats;
+                text = UiKit.Fit(Blocs.ShortName(largest), 14, aw - Measure(count, 14)) + count;
                 top = BlocColor(largest);
             }
             else
@@ -281,7 +282,7 @@ namespace DiplomacyOverhaul
             return shape;
         }
 
-        // 集团名沿外环居中逐字排布；与左侧已排名称冲突时退回为魁首城市名，仍冲突则省略。
+        // 集团名沿外环居中逐字排布；与左侧已排名称冲突时退回为简称，仍冲突则省略。
         static void RingNames(RectTransform pArea, List<(Bloc bloc, float t1, float t2)> pArcs, Ring pRing, float pRadius)
         {
             const int font = 6;
@@ -291,7 +292,7 @@ namespace DiplomacyOverhaul
             {
                 string placed = null;
                 float hi = 0f;
-                foreach (string name in new[] { Blocs.Name(b), b.city })
+                foreach (string name in new[] { Blocs.Name(b), Blocs.ShortName(b) })
                 {
                     if (string.IsNullOrEmpty(name)) continue;
                     float half = Measure(name, font) / 2f / pRadius, mid = (t1 + t2) / 2f;

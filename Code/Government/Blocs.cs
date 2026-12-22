@@ -264,6 +264,9 @@ namespace DiplomacyOverhaul
             return best;
         }
 
+        /// <summary>空间有限处使用的简称：自定义名优先，否则为结成时的城名。</summary>
+        public static string ShortName(Bloc pBloc) => pBloc.custom ?? pBloc.city;
+
         public static string Name(Bloc pBloc) => pBloc.custom ?? LM.Get("vd_bloc_name").Replace("$city$", pBloc.city ?? (pBloc.leader != null ? Home(pBloc.leader)?.data.name ?? pBloc.leader.clan.name : ""));
 
         public static float Affinity(ParliamentClan pClan, Bloc pBloc)
