@@ -543,6 +543,8 @@
   "vd_vote_why_status_quo": "Status quo",
   "vd_vote_why_total": "Total",
   "vd_vote_why_bloc": "Total do bloco",
+  "vd_vote_why_bloc_proposer": "Bloco do proponente",
+  "vd_vote_why_opposition": "Rivalidade partidária",
   "vd_parliament_withdraw": "Retirar",
   "vd_policy_lock": "Inscrever na carta",
   "vd_policy_unlock": "Retirar da carta",

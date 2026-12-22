@@ -47,6 +47,11 @@ namespace DiplomacyOverhaul
         public int yes, no;
         public readonly Dictionary<long, bool> votes = new Dictionary<long, bool>();
         public float[] gains;
+        // 个人得分（含好感与反对扣分）与集团合并后的得分，减去惯性即表决依据
+        public float[] scores, merged;
+        // 因派系之争被扣分的势力，无扣分时为空
+        public bool[] opposed;
+        public ParliamentClan proposer;
         public bool[] own, final;
         public List<Bloc> blocs;
         public int Total => yes + no;
@@ -315,7 +320,8 @@ namespace DiplomacyOverhaul
             var result = new VoteResult { gains = new float[pClans.Count], blocs = Blocs.Of(pKingdom, pClans) };
             int current = pBill.policy.Raw(pKingdom);
             ParliamentClan proposer = Proposer(pClans, pBill);
-            var scores = new float[pClans.Count];
+            var scores = result.scores = new float[pClans.Count];
+            result.proposer = proposer;
             for (int i = 0; i < pClans.Count; i++)
             {
                 ParliamentClan pc = pClans[i];
@@ -323,12 +329,15 @@ namespace DiplomacyOverhaul
                 result.gains[i] = gain;
                 scores[i] = gain + Favor(pc, proposer);
             }
-            Strife.Oppose(Strife.Opposed(pKingdom, result.blocs, pClans, proposer), scores);
+            result.opposed = Strife.Opposed(pKingdom, result.blocs, pClans, proposer);
+            Strife.Oppose(result.opposed, scores);
             result.own = Blocs.Decide(pClans, new List<Bloc>(), scores, proposer, Inertia);
-            result.final = Blocs.Decide(pClans, result.blocs, scores, proposer, Inertia);
+            result.merged = Blocs.Merged(pClans, result.blocs, scores, proposer);
+            result.final = new bool[pClans.Count];
             for (int i = 0; i < pClans.Count; i++)
             {
                 ParliamentClan pc = pClans[i];
+                result.final[i] = result.merged[i] > Inertia;
                 result.votes[pc.Key] = result.final[i];
                 if (result.final[i]) result.yes += pc.seats;
                 else result.no += pc.seats;

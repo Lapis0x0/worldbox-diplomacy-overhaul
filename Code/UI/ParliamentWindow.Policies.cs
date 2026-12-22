@@ -200,7 +200,7 @@ namespace DiplomacyOverhaul
         const float VoteRowH = 11f;
 
         static void VoteRow(RectTransform pVotes, List<ParliamentClan> pClans, Bill pBill, VoteResult pResult, ParliamentClan pClan,
-            ParliamentClan pProposer, float pIndent, float pY)
+            float pIndent, float pY)
         {
             bool yes = pResult.votes.TryGetValue(pClan.Key, out bool v) && v;
             Swatch(pVotes, 6f + pIndent, pY + 3f, 5f, FactionColor(pClan.faction), 1f);
@@ -210,7 +210,7 @@ namespace DiplomacyOverhaul
             Text(pVotes, name, 16f + pIndent, pY, nameW, VoteRowH, 6, Ink, TextAnchor.MiddleLeft);
             VoteCells(pVotes, pClan.seats, yes, pY);
             RectTransform hover = UiKit.Rect(pVotes, 0f, pY, RightW - 8f, VoteRowH, new Color(0f, 0f, 0f, 0f));
-            HoverTip(hover, () => VoteTip(hover, pClans, pBill, pClan, pProposer, pResult));
+            HoverTip(hover, () => VoteTip(hover, pClans, pBill, pClan, pResult));
         }
 
         static void VoteCells(RectTransform pParent, int pSeats, bool pYes, float pY)
@@ -220,24 +220,23 @@ namespace DiplomacyOverhaul
             Text(pParent, LM.Get(pYes ? "vd_parliament_yes" : "vd_parliament_no"), RightW - 40f, pY, 30f, VoteRowH, 6, pYes ? YesText : NoText, TextAnchor.MiddleRight);
         }
 
-        static void VoteTip(RectTransform pTarget, List<ParliamentClan> pClans, Bill pBill, ParliamentClan pClan, ParliamentClan pProposer, VoteResult pResult)
+        static void VoteTip(RectTransform pTarget, List<ParliamentClan> pClans, Bill pBill, ParliamentClan pClan, VoteResult pResult)
         {
             int current = pBill.policy.Raw(_kingdom);
+            int i = pClans.IndexOf(pClan);
             float stance = Parliament.StanceGain(_kingdom, pClan, pBill.policy, current, pBill.option);
-            float stability = pClan.ruling ? -Parliament.UnrestRisk(_kingdom, pClans, pBill.policy, pBill.option) : 0f;
-            float favor = Parliament.Favor(pClan, pProposer);
+            ParliamentClan proposer = pResult.proposer;
             var lines = new List<(string, string, string)> { WhyLine("vd_vote_why_stance", stance) };
-            if (pClan.ruling) lines.Add(WhyLine("vd_vote_why_stability", stability));
-            if (pProposer != null && pProposer != pClan) lines.Add(WhyLine("vd_vote_why_favor", favor));
+            if (pClan.ruling) lines.Add(WhyLine("vd_vote_why_stability", pResult.gains[i] - stance));
+            if (proposer != null && proposer != pClan) lines.Add(WhyLine("vd_vote_why_favor", Parliament.Favor(pClan, proposer)));
+            if (pResult.opposed != null && pResult.opposed[i]) lines.Add(WhyLine("vd_vote_why_opposition", -Strife.OpposePenalty));
             lines.Add(WhyLine("vd_vote_why_status_quo", -Parliament.Inertia));
-            lines.Add(WhyLine("vd_vote_why_total", stance + stability + favor - Parliament.Inertia));
+            lines.Add(WhyLine("vd_vote_why_total", pResult.scores[i] - Parliament.Inertia));
             Bloc bloc = Blocs.Find(pResult.blocs, pClan);
             if (bloc != null)
-            {
-                float sum = 0f;
-                foreach (ParliamentClan m in bloc.members) sum += m.seats * (pResult.gains[pClans.IndexOf(m)] + Parliament.Favor(m, pProposer));
-                lines.Add(WhyLine("vd_vote_why_bloc", sum / bloc.seats - Parliament.Inertia));
-            }
+                lines.Add(proposer != null && bloc.Has(proposer)
+                    ? ("vd_vote_why_bloc_proposer", LM.Get("vd_parliament_yes"), "#8FE07A")
+                    : WhyLine("vd_vote_why_bloc", pResult.merged[i] - Parliament.Inertia));
             LM.AddToCurrentLocale(VoteTipName, pClan.clan.name + (pClan.cadet ? " " + LM.Get("vd_parliament_cadet") : ""));
             TipName = VoteTipName;
             TipEffects = new List<(string, string)>();
@@ -326,7 +325,6 @@ namespace DiplomacyOverhaul
             y += 18f;
 
             List<Unit> units = ListUnits(pClans);
-            ParliamentClan proposer = Parliament.Proposer(pClans, pBill);
             int rows = 0;
             foreach (Unit u in units) rows += 1 + (u.bloc != null && _expanded.Contains(u.bloc.Key) ? u.members.Count : 0);
             float buttonsY = H - 30f;
@@ -336,7 +334,7 @@ namespace DiplomacyOverhaul
             {
                 if (u.bloc == null)
                 {
-                    VoteRow(votes, pClans, pBill, result, u.members[0], proposer, 0f, ry);
+                    VoteRow(votes, pClans, pBill, result, u.members[0], 0f, ry);
                     ry += VoteRowH;
                     continue;
                 }
@@ -359,7 +357,7 @@ namespace DiplomacyOverhaul
                 if (!open) continue;
                 foreach (ParliamentClan m in b.members)
                 {
-                    VoteRow(votes, pClans, pBill, result, m, proposer, MemberIndent, ry);
+                    VoteRow(votes, pClans, pBill, result, m, MemberIndent, ry);
                     ry += VoteRowH;
                 }
             }

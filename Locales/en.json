@@ -543,6 +543,8 @@
   "vd_vote_why_status_quo": "Status quo",
   "vd_vote_why_total": "Total",
   "vd_vote_why_bloc": "Bloc total",
+  "vd_vote_why_bloc_proposer": "Proposer's bloc",
+  "vd_vote_why_opposition": "Party rivalry",
   "vd_parliament_withdraw": "Withdraw",
   "vd_policy_lock": "Write into the charter",
   "vd_policy_unlock": "Strike from the charter",

@@ -543,6 +543,8 @@
   "vd_vote_why_status_quo": "维持现状",
   "vd_vote_why_total": "合计",
   "vd_vote_why_bloc": "集团合计",
+  "vd_vote_why_bloc_proposer": "提案人所在集团",
+  "vd_vote_why_opposition": "党派对立",
   "vd_parliament_withdraw": "撤回",
   "vd_policy_lock": "写入宪章",
   "vd_policy_unlock": "移出宪章",
