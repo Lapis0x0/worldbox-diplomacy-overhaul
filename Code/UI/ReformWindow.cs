@@ -12,13 +12,14 @@ namespace DiplomacyOverhaul
     public static partial class ReformWindow
     {
         const string WindowId = "vd_reform";
-        public const float W = 560f, H = 392f;
+        public const float W = 560f, H = PanelY + PanelH + 8f;
         const float Top = 26f;
         const float PadX = 10f, RowW = W - 2f * PadX;
         const float RowY = Top + 23f, RowH = 38f, RowGap = 3f;
         const float EndW = 34f, CardW = 64f, CardH = 32f, Gap = 6f, DomW = 52f;
-        const float PanelY = RowY + 4f * (RowH + RowGap) + 2f, PanelH = H - PanelY - 8f;
-        const float MapW = 128f;
+        const float PanelY = RowY + 4f * (RowH + RowGap) + 2f;
+        // 疆域地图为正方形，下栏高度由它决定
+        const float MapW = 128f, PanelH = MapW + 12f;
 
         internal static readonly Color DoneGold = Hex("#e0a22a"), ActiveGold = Hex("#8a6a26"), Dark = Hex("#3a3e33");
         static readonly Color LineDone = Hex("#ffb52e"), LineActive = Hex("#9a7428"), LineEmpty = Hex("#4a4d42"), LineEdge = Hex("#1a1a18");
@@ -38,7 +39,7 @@ namespace DiplomacyOverhaul
         {
             _shell = new KingdomTabWindow(WindowId, Reforms.Icon, 4, W, H, Open, Tick)
             {
-                enabled = () => Reforms.On, frame = PerFrame, host = ParliamentWindow.Shell, mark = k => Reforms.Agenda(k) >= 0, pageTip = AgendaTip
+                enabled = () => Reforms.On, frame = PerFrame, host = ParliamentWindow.Shell, pageTip = AgendaTip
             };
             _shell.Init();
             _body = null;

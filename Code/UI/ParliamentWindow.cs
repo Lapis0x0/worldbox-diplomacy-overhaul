@@ -76,7 +76,7 @@ namespace DiplomacyOverhaul
         {
             _shell = new KingdomTabWindow(WindowId, IconPath, 1, W, H, Open, Tick)
             {
-                enabled = () => Settings.ParliamentEnabled, spacer = "space (2)", sideKey = "vd_state", mark = k => Parliament.GetBill(k) != null
+                enabled = () => Settings.ParliamentEnabled, spacer = "space (2)", sideKey = "vd_state"
             };
             _shell.Init();
             foreach (RectTransform t in Resources.FindObjectsOfTypeAll<RectTransform>())
@@ -282,7 +282,7 @@ namespace DiplomacyOverhaul
 
             var pk = new System.Text.StringBuilder(clanKey).Append(republic).Append('|');
             foreach (ParliamentClan pc in clans) pk.Append(pc.x.ToString("F2")).Append(',').Append(pc.y.ToString("F2")).Append('|');
-            built |= Build(_compass, pk.ToString(), () => Compass(clans, LeftX + ListW + 4f, ListY, LeftW - ListW - 4f, CompassH));
+            built |= Build(_compass, pk.ToString(), () => Compass(clans, LeftX + ListW + 4f, ListY, CompassSize, CompassSize));
 
             Bill bill = Parliament.GetBill(_kingdom);
             var ok = new System.Text.StringBuilder(k).Append((int)_tab).Append('|').Append(_open).Append('|').Append(republic).Append('|');

@@ -28,7 +28,6 @@ namespace DiplomacyOverhaul
         // 同组页面：成员以 host 指向组长，共用组长的侧栏按钮，以窗口右侧的页签互相切换；sideKey 为组长侧栏按钮的名称
         public KingdomTabWindow host;
         public string sideKey;
-        public Func<Kingdom, bool> mark;
         public Action<Kingdom, GameObject> pageTip;
         KingdomTabWindow _last;
 
@@ -260,12 +259,11 @@ namespace DiplomacyOverhaul
 
         // ---- 同组页签：排在右边框外，与左侧原版页签栏同一起始高度；手机端无悬停，名称直接写在页签上 ----
 
-        const float PagesY = 88f, PagesInset = 4f, PageW = 23f, PageGap = 1f, PageIcon = 15f, PageTextY = 27f, PageChar = 9f;
+        const float PagesY = 88f, PagesInset = 4f, PageW = 23f, PageGap = 1f, PageIcon = 15f, PageTextY = 24f, PageChar = 9f;
         const int PageFont = 7;
-        static readonly Color MarkColor = UiKit.Hex("#ffd23a");
 
         static RectTransform _pages;
-        static readonly List<(KingdomTabWindow page, GameObject mark)> _marks = new List<(KingdomTabWindow, GameObject)>();
+        static int _pageCount;
 
         List<KingdomTabWindow> Pages() => All.FindAll(w => w.Owner == Owner && w.enabled());
 
@@ -273,8 +271,8 @@ namespace DiplomacyOverhaul
         {
             if (_pages != null) Object.DestroyImmediate(_pages.gameObject);
             _pages = null;
-            _marks.Clear();
             List<KingdomTabWindow> pages = Pages();
+            _pageCount = pages.Count;
             if (pages.Count < 2) return;
             float length = 0f;
             foreach (KingdomTabWindow w in pages) length = Mathf.Max(length, PageTextLength(LM.Get(w.id)));
@@ -296,15 +294,11 @@ namespace DiplomacyOverhaul
                 // 原版左侧页签贴图水平镜像
                 RectTransform back = UiKit.Sliced(tab, page == this ? "ui/tab_button_vertical_selected" : "ui/tab_button_vertical", PageW, 0f, PageW, height);
                 back.localScale = new Vector3(-1f, 1f, 1f);
-                UiKit.Icon(tab, page._icon, (PageW - PageIcon) / 2f, 9f, PageIcon);
+                UiKit.Icon(tab, page._icon, (PageW - PageIcon) / 2f, 6f, PageIcon);
                 PageText(tab, LM.Get(page.id), length);
-                RectTransform dot = UiKit.Rect(tab, PageW - 9f, 3f, 6f, 6f, UiKit.Edge);
-                UiKit.Rect(dot, 1f, 1f, 4f, 4f, MarkColor);
-                _marks.Add((page, dot.gameObject));
                 if (page.pageTip != null) tab.gameObject.AddComponent<HoverPointer>().show = () => page.pageTip(Current, tab.gameObject);
                 y += height + PageGap;
             }
-            RefreshPages();
         }
 
         // 中文逐字竖排，其余文字整体顺时针旋转 90°
@@ -331,20 +325,10 @@ namespace DiplomacyOverhaul
             text.localRotation = Quaternion.Euler(0f, 0f, -90f);
         }
 
+        // 组内页面随模块开关增减时重建
         void RefreshPages()
         {
-            int count = Pages().Count;
-            if (_marks.Count != (count < 2 ? 0 : count))
-            {
-                BuildPages();
-                return;
-            }
-            bool alive = Current != null && Current.isAlive();
-            foreach ((KingdomTabWindow page, GameObject dot) in _marks)
-            {
-                bool on = alive && page.mark != null && page.mark(Current);
-                if (dot.activeSelf != on) dot.SetActive(on);
-            }
+            if (Pages().Count != _pageCount) BuildPages();
         }
 
         static void Place(Transform pPart, Vector3 pPos)
