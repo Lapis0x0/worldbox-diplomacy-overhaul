@@ -266,8 +266,8 @@ namespace DiplomacyOverhaul
             Text(content, Fit(LM.Get(level.Name), 7, CardW - 6f), 4f, 2f, CardW - 6f, 12f, 7, Color.white, TextAnchor.MiddleLeft);
             bool waning = st == ReformState.Done && Reforms.Opposed(_kingdom, pSide);
             string label = st == ReformState.Active ? LM.Get("vd_rf_active") : waning ? LM.Get("vd_rf_waning") : null;
-            if (label != null) Text(content, label, 0f, 2f, CardW - 3f, 9f, 5, waning ? Bad : Gold, TextAnchor.MiddleRight);
-            Text(content, Tags(level), 4f, 17f, CardW - 6f, 10f, 5, Muted, TextAnchor.MiddleLeft);
+            // 状态语占用取舍标签一行，避免与较长的名称重叠
+            Text(content, label ?? Tags(level), 4f, 17f, CardW - 6f, 10f, 5, label == null ? Muted : waning ? Bad : Gold, TextAnchor.MiddleLeft);
 
             // 边框即推行进度：推行中与中止后留有进度的一级按进度点亮，已推行描满
             float cov = st == ReformState.Locked ? 0f : Reforms.Coverage(_kingdom, pDom, pSide, pLv);

@@ -83,7 +83,9 @@ namespace DiplomacyOverhaul
             float right = LeftX + LeftW;
             if (verdict.Length > 0) Text(_body, verdict, right - 160f, PanelY + 4f, 160f, 14f, 8, vc, TextAnchor.MiddleRight);
             float effectW = Buttons(st, right, PanelY + 22f) - LeftX - 6f;
-            Text(_body, Fit(EffectLine(_dom, _side, _lv), 7, effectW), LeftX, PanelY + 30f, effectW, 12f, 7, Ink, TextAnchor.MiddleLeft);
+            string effect = EffectLine(_dom, _side, _lv);
+            int size = Measure(effect, 7) <= effectW ? 7 : 6;
+            Text(_body, Fit(effect, size, effectW), LeftX, PanelY + 30f, effectW, 12f, size, Ink, TextAnchor.MiddleLeft);
 
             // 人口方格
             RectTransform gridBox = Rect(_body, LeftX, GridY, LeftW, GridH, GridBack);

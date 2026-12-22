@@ -3,13 +3,13 @@
 While policies set a realm's immediate direction through parliamentary votes, **reforms** expand what the state is capable of doing. Driven by the ruler rather than parliament, each reform costs treasury funds and time, spreading city by city from the capital across the realm.
 
 - **Eligibility**: Only realms in the [Dynastic Cycle](cycle.md) can pursue reforms; vassals and minor realms cannot start an agenda. A realm that leaves the cycle or becomes a vassal halts its agenda and keeps its reform progress, but all reform effects are suspended until it re-enters the cycle.
-- **Four Domains, Two Independent Branches**: Reforms span **Finance, Military, Provinces, and Officials**. Each domain has a **Decentralize** branch and a **Centralize** branch of three tiers each (24 levels total). Both branches accumulate independently—enacting one never dismantles the other. A change of ruler shifts only the next agenda; enacted reforms remain.
+- **Four Domains, Two Independent Branches**: Reforms span **Finance, Military, Regions, and Officials**. Each domain has a **Decentralize** branch and a **Centralize** branch of three tiers each (24 levels total). Both branches accumulate independently—enacting one never dismantles the other. A change of ruler shifts only the next agenda; enacted reforms remain.
 - **Unlocking Policy Extremes**: Enacting Tier III of a branch unlocks an extra extreme option on that end of the matching policy (8 new options total) for parliament to adopt.
 - **Progress by City, Effect by Realm**: Rollout progress belongs to each city, and rebels or breakaway states keep the progress of the cities they take. Whether a reform is in force is decided for the whole realm: once enacted, it applies to every city, including newly conquered ones.
 
 ## How Reforms Spread
 
-- **Setting an Agenda**: A reigning ruler starts an agenda via the *Push Reform* plot (one agenda at a time), weighing their own stance, domestic resistance, and the urgency of dynastic decay to choose between decentralizing and centralizing, and favoring the domain where they stand out most among contemporary rulers (stewardship for Finance, warfare for Military, diplomacy for Provinces, intelligence for Officials). Aging realms with heavy decay push reforms more eagerly. A direction opposed by more than half the population cannot be put on the agenda.
+- **Setting an Agenda**: A reigning ruler starts an agenda via the *Push Reform* plot (one agenda at a time), weighing their own stance, domestic resistance, and the urgency of dynastic decay to choose between decentralizing and centralizing, and favoring the domain where they stand out most among contemporary rulers (stewardship for Finance, warfare for Military, diplomacy for Regions, intelligence for Officials). Aging realms with heavy decay push reforms more eagerly. A direction opposed by more than half the population cannot be put on the agenda.
 - **City-by-City Rollout**: Each city takes about 5 years to complete a tier, starting from the capital; once a city completes it, the reform moves on to its neighbors. Cities that cannot be reached by land (overseas or cut off) all start once the land rollout is finished. Capable rulers and higher administrative efficiency speed rollout. Rolling one tier out across a realm usually takes 15–30 years, longer for far-flung realms.
 - **Funding**: While an agenda is active, 20% of the year's tax receipts—but no less than 60 / 90 / 120 gold per year for Tier I / II / III—is drawn from the treasury after troop pay and logged under **Reforms** in the ledger.
 - **Enactment**: When every city has completed the tier, the reform is enacted: it takes effect across the realm and unlocks the next tier (or the new policy option at Tier III). A reform has no effect while it is still rolling out.
@@ -47,7 +47,7 @@ All effects apply across the realm once a tier is enacted. Outside Military, Cen
 | Centralize | III | State Trade | Treasury tax income +10%, non-capital loyalty −25; unlocks **State Monopoly** (90% tribute) |
 | Decentralize | I | Market Charters | Loyalty +15, tribute −5% |
 | Decentralize | II | Guild Autonomy | State building costs −15% |
-| Decentralize | III | Free Towns | Loyalty +25; unlocks **Chartered Towns** (10% tribute, non-capital loyalty +25) |
+| Decentralize | III | Free Towns | Loyalty +25; unlocks **Town Charters** (10% tribute, non-capital loyalty +25) |
 
 ### Military (Military Policy)
 
@@ -55,33 +55,33 @@ All effects apply across the realm once a tier is enacted. Outside Military, Cen
 |---|---|---|---|
 | Centralize | I | Common Drill | Guard damage +5% |
 | Centralize | II | State Armories | Treasury arms spending −15% |
-| Centralize | III | Standing Garrisons | Guard troops +10%, loyalty −15; unlocks **Mass Mobilization** (100% guard outside capital) |
+| Centralize | III | Standing Army | Guard troops +10%, loyalty −15; unlocks **Mass Levy** (100% guard outside capital) |
 | Decentralize | I | Town Militia | Local troops +15% |
 | Decentralize | II | Lords' Retinues | Local troop damage +10% |
 | Decentralize | III | Armed Autonomy | Local troop damage +10%, guard damage −5%; unlocks **Feudal Levy** (50% capital guard, local troop damage +10%) |
 
-### Provinces (Territorial Policy)
+### Regions (Territorial Policy)
 
 | Branch | Tier | Name | Summary of Effects |
 |---|---|---|---|
-| Centralize | I | Surveyed Borders | Governance limit +2, vassal favor −5 |
-| Centralize | II | Standing Offices | Governance limit a further +3 |
-| Centralize | III | Royal Inspectors | Governance limit a further +3, vassal integration +1/year, vassal favor −10; unlocks **Indivisible Realm** (no grants, reclaim desire doubled) |
+| Centralize | I | Border Survey | City limit +2, vassal favor −5 |
+| Centralize | II | Standing Offices | City limit a further +3 |
+| Centralize | III | Royal Inspectors | City limit a further +3, vassal integration +1/year, vassal favor −10; unlocks **United Realm** (no grants, reclaim desire doubled) |
 | Decentralize | I | Local Charters | Foreign loyalty penalties halved, no assimilation |
 | Decentralize | II | Oaths of Fealty | Vassal favor +15 |
-| Decentralize | III | Concord of Realms | Vassal independence desire halved; unlocks **Perpetual Fiefs** (grant chance doubled, no reclaiming) |
+| Decentralize | III | Shared Rule | Vassal independence desire halved; unlocks **Perpetual Fiefs** (grant chance doubled, no reclaiming) |
 
-All three centralizing levels raise the governance limit by 8 in total, but each city beyond the original limit costs 2 administrative efficiency (up to −16), so taxes and construction grow less efficient as the realm expands. If a reform lapses, its share of the limit is lost, and city loyalty drops sharply in a realm left over the limit.
+All three centralizing levels raise the city limit by 8 in total, but each city beyond the original limit costs 2 administrative efficiency (up to −16), so taxes and construction grow less efficient as the realm expands. If a reform lapses, its share of the limit is lost, and city loyalty drops sharply in a realm left over the limit.
 
 ### Officials (Office Policy)
 
 | Branch | Tier | Name | Summary of Effects |
 |---|---|---|---|
 | Decentralize | I | Peerage Rolls | Political dissent loyalty penalty −25% |
-| Decentralize | II | Hereditary Privilege | City loyalty +15 when a house keeps its lordship |
-| Decentralize | III | Council of Elders | Non-ruling houses' city loyalty +25, reform speed −15%; unlocks **Aristocratic Rule** (hereditary offices, different-clan loyalty penalty halved) |
-| Centralize | I | Open Examinations | Mandate lost to a weak ruler halved, decentralist houses' city loyalty −15 |
+| Decentralize | II | Birthright | City loyalty +15 when a house keeps its lordship |
+| Decentralize | III | Council of Elders | Non-ruling houses' city loyalty +25, reform speed −15%; unlocks **Noble Rule** (hereditary offices, different-clan loyalty penalty halved) |
+| Centralize | I | Civil Exams | Mandate lost to a weak ruler halved, decentralist houses' city loyalty −15 |
 | Centralize | II | Rotation of Office | Reform speed +20%, loyalty −15 |
-| Centralize | III | Promotion by Merit | Extra +3 administrative efficiency (+5 with gradient), non-ruling houses' city loyalty −25; unlocks **Civil Service** (merit appointments, governance limit +2, non-ruling houses' city loyalty −25) |
+| Centralize | III | Merit System | Extra +3 administrative efficiency (+5 with gradient), non-ruling houses' city loyalty −25; unlocks **Civil Service** (merit appointments, city limit +2, non-ruling houses' city loyalty −25) |
 
 > **Settings**: the *Reforms* settings page can turn the whole system off, or only *Rulers Launch Reforms* (reforms are then started by the player alone), and adjusts the time per city, reform funding and lapse chance. While off, all reform effects stop; progress is kept and resumes when turned back on. Turning off *Parliament & Policies* also stops reforms.
