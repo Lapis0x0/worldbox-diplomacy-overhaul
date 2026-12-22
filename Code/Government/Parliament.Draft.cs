@@ -31,10 +31,10 @@ namespace DiplomacyOverhaul
                 foreach (Policy p in Policies.All)
                 {
                     if (!p.CanPropose(pKingdom) || Locked(pKingdom, p)) continue;
-                    int current = p.Raw(pKingdom);
+                    int current = p.Raw(pKingdom), open = OpenMask(pKingdom, p);
                     for (int o = 0; o < p.Span; o++)
                     {
-                        if (o == current || o >= p.count && !p.OptionOpen(pKingdom, o)) continue;
+                        if (o == current || (open & 1 << o) == 0) continue;
                         var gains = new float[pClans.Count];
                         for (int i = 0; i < pClans.Count; i++) gains[i] = Gain(pKingdom, pClans, pClans[i], p, current, o, risks);
                         list.Add(new Ballot { policy = p, option = o, gains = gains });

@@ -223,15 +223,26 @@ namespace DiplomacyOverhaul
             return ideal;
         }
 
-        // 起草阶段政策状态不变，缓存理想位置与当前政策以分摊动荡风险评估的重复计算
+        // 起草阶段政策状态不变，缓存理想位置、当前政策、新增档是否开放与各势力对现行政策的不满，
+        // 动荡风险评估换算某项政策时只重算该项
         class DraftMemo
         {
             public readonly Dictionary<(ParliamentClan, Issue), float> ideals = new Dictionary<(ParliamentClan, Issue), float>();
             public readonly Dictionary<(Kingdom, Policy), bool> shown = new Dictionary<(Kingdom, Policy), bool>();
             public readonly Dictionary<(Kingdom, Policy), int> current = new Dictionary<(Kingdom, Policy), int>();
+            public readonly Dictionary<(Kingdom, Policy), int> open = new Dictionary<(Kingdom, Policy), int>();
+            // 下标与 Policies.All 一致
+            public readonly Dictionary<ParliamentClan, Regret[]> regrets = new Dictionary<ParliamentClan, Regret[]>();
         }
 
         static DraftMemo _memo;
+
+        // 一项政策现行档位与该势力最中意档位的差距
+        struct Regret
+        {
+            public bool counted, crown;
+            public float value;
+        }
 
         static bool Shown(Kingdom pKingdom, Policy pPolicy)
         {
@@ -253,6 +264,18 @@ namespace DiplomacyOverhaul
                 _memo.current[(pKingdom, pPolicy)] = current;
             }
             return current;
+        }
+
+        // 可选档位，按位表示
+        static int OpenMask(Kingdom pKingdom, Policy pPolicy)
+        {
+            int mask;
+            if (_memo != null && _memo.open.TryGetValue((pKingdom, pPolicy), out mask)) return mask;
+            mask = 0;
+            for (int o = 0; o < pPolicy.Span; o++)
+                if (o < pPolicy.count || pPolicy.OptionOpen(pKingdom, o)) mask |= 1 << o;
+            if (_memo != null) _memo.open[(pKingdom, pPolicy)] = mask;
+            return mask;
         }
 
         public static float Gain(Kingdom pKingdom, List<ParliamentClan> pClans, ParliamentClan pClan, Policy pPolicy, int pFrom, int pTo,
@@ -420,25 +443,46 @@ namespace DiplomacyOverhaul
         public static (float politics, float crown) Discontent(Kingdom pKingdom, ParliamentClan pClan, Policy pChanged = null, int pOption = -1)
         {
             float politics = 0f, crown = 0f;
-            foreach (Policy p in Policies.All)
+            Regret[] known = null;
+            if (_memo != null && !_memo.regrets.TryGetValue(pClan, out known))
             {
-                if (!p.active || !Shown(pKingdom, p)) continue;
-                float ideal = Ideal(pKingdom, pClan, p);
-                int current = p == pChanged ? pOption : Current(pKingdom, p);
-                float best = float.MaxValue;
-                int bestOption = current;
-                for (int o = 0; o < p.Span; o++)
-                {
-                    if (o >= p.count && o != current && !p.OptionOpen(pKingdom, o)) continue;
-                    float d = Mathf.Abs(p.Center(o) - ideal);
-                    if (d < best) { best = d; bestOption = o; }
-                }
-                float regret = Mathf.Abs(p.Center(current) - ideal) - best;
-                if (p.crown && p.Center(current) > p.Center(bestOption)) crown += regret;
-                else politics += regret;
+                known = new Regret[Policies.All.Count];
+                for (int i = 0; i < known.Length; i++) known[i] = RegretOf(pKingdom, pClan, Policies.All[i], -1);
+                _memo.regrets[pClan] = known;
+            }
+            for (int i = 0; i < Policies.All.Count; i++)
+            {
+                Policy p = Policies.All[i];
+                Regret r = p == pChanged ? RegretOf(pKingdom, pClan, p, pOption) : known != null ? known[i] : RegretOf(pKingdom, pClan, p, -1);
+                if (!r.counted) continue;
+                if (r.crown) crown += r.value;
+                else politics += r.value;
             }
             float salience = Salience(pClan);
             return (politics * salience, crown * salience);
+        }
+
+        // pOption 为 −1 时按现行档位计算
+        static Regret RegretOf(Kingdom pKingdom, ParliamentClan pClan, Policy pPolicy, int pOption)
+        {
+            if (!pPolicy.active || !Shown(pKingdom, pPolicy)) return default;
+            float ideal = Ideal(pKingdom, pClan, pPolicy);
+            int current = pOption >= 0 ? pOption : Current(pKingdom, pPolicy);
+            int open = OpenMask(pKingdom, pPolicy);
+            float best = float.MaxValue;
+            int bestOption = current;
+            for (int o = 0; o < pPolicy.Span; o++)
+            {
+                if (o != current && (open & 1 << o) == 0) continue;
+                float d = Mathf.Abs(pPolicy.Center(o) - ideal);
+                if (d < best) { best = d; bestOption = o; }
+            }
+            return new Regret
+            {
+                counted = true,
+                crown = pPolicy.crown && pPolicy.Center(current) > pPolicy.Center(bestOption),
+                value = Mathf.Abs(pPolicy.Center(current) - ideal) - best
+            };
         }
 
         const float ContentDiscontent = 0.15f;
