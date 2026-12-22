@@ -86,6 +86,7 @@ namespace DiplomacyOverhaul
             if (found != null) return found;
             foreach (Branch b in rec.list)
                 if (b.kingdom == pKingdom.id && !b.cadet) return b;
+            Prune();
             found = Create(rec, pClan, pKingdom, false, Main(rec, pClan, null));
             found.dormant = Date.getCurrentYear();
             Seed(new List<Branch> { found });
@@ -113,6 +114,7 @@ namespace DiplomacyOverhaul
         static void Run(bool pFull)
         {
             LoadAll();
+            Prune();
             Dictionary<long, List<Group>> groups = Groups();
             var created = new List<Branch>();
             foreach (Clan clan in World.world.clans)
@@ -334,6 +336,24 @@ namespace DiplomacyOverhaul
                 }
         }
 
+        // 原版消亡氏族会被释放并清空 data，读取 clan.id 即抛空引用；须先于一切遍历 _byId 的步骤执行
+        static void Prune()
+        {
+            List<long> dead = null;
+            foreach (var pair in _records)
+            {
+                Clan clan = pair.Value.list.Count > 0 ? pair.Value.list[0].clan : null;
+                if (clan == null || (ParliamentClan.Live(clan) && clan.data == pair.Value.data)) continue;
+                (dead ??= new List<long>()).Add(pair.Key);
+            }
+            if (dead == null) return;
+            foreach (long id in dead)
+            {
+                foreach (Branch b in _records[id].list) _byId.Remove(b.id);
+                _records.Remove(id);
+            }
+        }
+
         static void Expire()
         {
             int year = Date.getCurrentYear();
@@ -342,13 +362,6 @@ namespace DiplomacyOverhaul
                 Record rec = pair.Value;
                 Clan clan = rec.list.Count > 0 ? rec.list[0].clan : null;
                 if (clan == null) continue;
-                // 原版消亡氏族会被释放并清空 data，检测到失效即从缓存移除
-                if (!ParliamentClan.Live(clan) || clan.data != rec.data)
-                {
-                    foreach (Branch b in rec.list) _byId.Remove(b.id);
-                    _records.Remove(pair.Key);
-                    continue;
-                }
                 foreach (Branch b in new List<Branch>(rec.list))
                 {
                     if (b.Active) continue;
