@@ -205,9 +205,11 @@ namespace DiplomacyOverhaul
                 pKingdom.data.removeInt(KeyLeft);
                 return;
             }
+            // 国库暂时买不起最低档一件时余款结转，不做全军排序与清点
+            if (Mathf.Min(left, arsenal.Gold - arsenal.reserve) < Cost(arsenal, Tiers[0])) return;
             pKingdom.data.get(KeyFill, out int fill, 0);
             SortByScore(arsenal.members);
-            Deliver(arsenal, MeleeWeapon(arsenal.Culture), TierOf(pKingdom), fill, Mathf.Min(left, arsenal.Gold - arsenal.reserve));
+            Deliver(arsenal, MeleeWeapon(arsenal.Culture), TierOf(pKingdom), fill, left);
             Census(arsenal);
         }
 
@@ -233,7 +235,7 @@ namespace DiplomacyOverhaul
                         continue;
                     }
                     if (done >= year || (month < CityMonth(city) && done >= year - 1)) continue;
-                    UpdateCity(city);
+                    if (Tune.Armory.On) UpdateCity(city);
                     city.data.set(KeyCitySettled, year);
                 }
             }
@@ -355,6 +357,7 @@ namespace DiplomacyOverhaul
                 pArsenal.Data.get(KeyBatch, out limit, MinBatch);
                 pArsenal.Data.get(KeySince, out since, float.MaxValue);
             }
+            int cash = Mathf.Min(pBudget, pArsenal.Gold - pArsenal.reserve);
             int spent = 0, issued = 0;
             bool broke = false;
             foreach (Actor a in pArsenal.members)
@@ -370,14 +373,15 @@ namespace DiplomacyOverhaul
                     // 本年已按补缺档次配发的低档装备留待次年更换，避免逐月重复采购
                     if (item != null && IsOfficial(item) && (float)item.data.created_time >= since) continue;
                     int top = item == null ? pFill : pTier;
-                    broke = !Issue(pArsenal, a, slot, subtype, top, pTier, pBudget - spent, ref spent, ref issued);
+                    broke = !Issue(pArsenal, a, slot, subtype, top, pTier, cash - spent, ref spent, ref issued);
                     if (broke) break;
                 }
                 if (broke || issued >= limit) break;
             }
             pArsenal.Spend(spent);
             if (pArsenal.city != null) return;
-            if (!broke && issued >= limit && pBudget > spent) pArsenal.Data.set(KeyLeft, pBudget - spent);
+            // 仅受件数上限或国库现款限制时结转；余款买不起下一件或全军无可配发则清除
+            if (issued >= limit || (broke && cash < pBudget)) pArsenal.Data.set(KeyLeft, pBudget - spent);
             else pArsenal.Data.removeInt(KeyLeft);
         }
 
