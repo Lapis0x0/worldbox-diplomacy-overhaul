@@ -25,21 +25,18 @@ namespace DiplomacyOverhaul
         const float Eps = 0.0001f;
 
         public const float Majority = 0.5f;
-        public const float CityYears = 5f;
         const int GiveUpYears = 5;
-        const float FundShare = 0.2f;
         static readonly int[] FundFloor = { 60, 90, 120 };
         const float DecayCut = 0.2f;
         const int ResistLoyalty = -5, ResistCap = -30;
         public const int Cooldown = 20, FailCooldown = 10;
         const float StanceStop = -0.3f;
-        public const float WaneChance = 0.1f;
 
         static readonly string[,] _cityKey = new string[DomainCount, 2];
         static readonly string[,] _levelKey = new string[DomainCount, 2];
         static readonly string[,] _coolKey = new string[DomainCount, 2];
 
-        public static bool On => Settings.ParliamentEnabled && Safety.On(Sys.Reform);
+        public static bool On => Settings.ParliamentEnabled && Tune.Reform.On && Safety.On(Sys.Reform);
 
         public static void Init()
         {
@@ -53,6 +50,20 @@ namespace DiplomacyOverhaul
                 }
             InitEffects();
             InitPlot();
+            Tune.Reform.changed = OnToggle;
+        }
+
+        // 关闭期间议程、进度与等级原样保留；重新开启时补一次刷新，使暂停状态与等级同步至当前国情
+        static void OnToggle()
+        {
+            if (World.world?.kingdoms != null)
+                foreach (Kingdom k in new List<Kingdom>(World.world.kingdoms))
+                {
+                    if (!k.isAlive() || !k.isCiv()) continue;
+                    if (On) Refresh(k);
+                    EffectsChanged(k);
+                }
+            ParliamentWindow.Shell?.Refresh();
         }
 
         // ---- 城市进度 ----
@@ -232,7 +243,7 @@ namespace DiplomacyOverhaul
 
         // 单城每年进度（1 = 一级）：只看统治者、行政效率与改革速度修正，与该城忠诚、立场无关
         public static float Rate(Kingdom pKingdom, City pCity) =>
-            RulerFactor(pKingdom) * EfficiencyFactor(pKingdom) * SpeedFactor(pKingdom, pCity) / CityYears;
+            RulerFactor(pKingdom) * EfficiencyFactor(pKingdom) * SpeedFactor(pKingdom, pCity) / Tune.ReformCityYears.Value;
 
         // ---- 年结 ----
 
@@ -251,7 +262,7 @@ namespace DiplomacyOverhaul
             _clanStance.Remove(pKingdom.id);
             if (Eligible(pKingdom))
             {
-                Wane(pKingdom);
+                Wane(pKingdom, Tune.ReformWane.Share);
                 int agenda = Agenda(pKingdom);
                 if (agenda >= 0) Advance(pKingdom, agenda);
             }
@@ -261,7 +272,7 @@ namespace DiplomacyOverhaul
         }
 
         // 废弛：某方向反对过半时，每年有一定几率在该方向已推行的领域中随机挑一个，废除其最外一级
-        internal static void Wane(Kingdom pKingdom, float pChance = WaneChance)
+        internal static void Wane(Kingdom pKingdom, float pChance)
         {
             int agenda = Agenda(pKingdom);
             for (int s = 0; s < 2; s++)
@@ -312,9 +323,9 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 拨款：当年税收入账的 20%，不低于按级定额；国库不足则全国停推
+        // 拨款：当年税收入账的一定比例，不低于按级定额；国库不足则全国停推
         static int FundNeed(Kingdom pKingdom, int pLv) =>
-            Mathf.Max(FundFloor[pLv - 1], Mathf.RoundToInt(Ledger.ThisYear(pKingdom, Ledger.Flow.Tax) * FundShare));
+            Mathf.Max(FundFloor[pLv - 1], Mathf.RoundToInt(Ledger.ThisYear(pKingdom, Ledger.Flow.Tax) * Tune.ReformFund.Share));
 
         static bool Fund(Kingdom pKingdom, int pLv)
         {

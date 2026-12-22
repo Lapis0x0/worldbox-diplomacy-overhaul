@@ -70,7 +70,7 @@ namespace DiplomacyOverhaul
         }
 
         static int DamageSignature(Kingdom pKingdom) =>
-            (Suspended(pKingdom) ? 1000 : 0) + Level(pKingdom, Army, R) * 10 + Level(pKingdom, Army, L) + 100 * Policies.Get(Policies.Army).Raw(pKingdom);
+            (!On || Suspended(pKingdom) ? 1000 : 0) + Level(pKingdom, Army, R) * 10 + Level(pKingdom, Army, L) + 100 * Policies.Get(Policies.Army).Raw(pKingdom);
 
         // 原「城」范围的效果：改为所属国家推行即对全国各城生效
         static bool CityOn(City pCity, int pDom, int pSide, int pLv) => pCity?.kingdom != null && Has(pCity.kingdom, pDom, pSide, pLv);

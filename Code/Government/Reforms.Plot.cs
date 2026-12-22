@@ -24,7 +24,7 @@ namespace DiplomacyOverhaul
                 money_cost = PlotCost,
                 can_be_done_by_king = true,
                 check_target_kingdom = true,
-                check_is_possible = Guarded("改革密谋条件", pActor => CanPlot(pActor) && !Motives.IsPlotRunning(plot_reform, pActor.kingdom)),
+                check_is_possible = Guarded("改革密谋条件", pActor => Tune.AiReform.On && CanPlot(pActor) && !Motives.IsPlotRunning(plot_reform, pActor.kingdom)),
                 check_can_be_forced = Guarded("改革密谋条件", CanPlot),
                 try_to_start_advanced = (pActor, pAsset, pForced) =>
                 {

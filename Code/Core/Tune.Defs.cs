@@ -49,6 +49,12 @@ namespace DiplomacyOverhaul
             K("vd_t_army_2", 50, 0, 100, 5, Pct), K("vd_t_army_3", 75, 0, 100, 5, Pct)
         };
 
+        public static readonly Toggle Reform = T("vd_tg_reform");
+        public static readonly Toggle AiReform = T("vd_tg_ai_reform");
+        public static readonly Knob ReformCityYears = K("vd_t_reform_city_years", 5, 1, 20, 1, Years);
+        public static readonly Knob ReformFund = K("vd_t_reform_fund", 20, 0, 60, 5, Pct);
+        public static readonly Knob ReformWane = K("vd_t_reform_wane", 10, 0, 50, 1, Pct);
+
         public static readonly Toggle Cycle = Legacy(Settings.GroupCycle, "vd_cycle_enabled");
         public static readonly Toggle CycleDamage = T("vd_tg_cycle_damage");
         public static readonly Toggle RiseClans = T("vd_tg_rise_clans");
@@ -191,6 +197,9 @@ namespace DiplomacyOverhaul
                             R("vd_pol_vassal_tax", true, Tune.VassalTaxRates, "vd_pol_vassal_tax_0", "vd_pol_vassal_tax_1", "vd_pol_vassal_tax_2", "vd_pol_vassal_tax_3"),
                             R("vd_pol_army", true, Tune.GuardRates, "vd_pol_army_0", "vd_pol_army_1", "vd_pol_army_2", "vd_pol_army_3"))
                     } },
+                new Page { id = "vd_page_reform", icon = IconCrown, master = Tune.Reform,
+                    switches = new[] { Tune.AiReform },
+                    groups = new[] { G("vd_page_reform", R(Tune.ReformCityYears, true), R(Tune.ReformFund, true), R(Tune.ReformWane, true)) } },
                 new Page { id = "vd_page_cycle", icon = IconCrown, master = Tune.Cycle,
                     switches = new[] { Tune.CycleDamage, Tune.RiseClans, Tune.RiseCities, Tune.RiseVassals },
                     groups = new[]

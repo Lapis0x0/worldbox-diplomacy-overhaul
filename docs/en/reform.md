@@ -82,4 +82,4 @@ All effects apply across the realm once a tier is enacted. Outside Military, Cen
 | Centralize | II | Rotation of Office | Reform speed +20%, loyalty −15 |
 | Centralize | III | Promotion by Merit | Extra +3 administrative efficiency (+5 with gradient), non-ruling houses' city loyalty −25; unlocks **Civil Service** (merit appointments, governance limit +2, non-ruling houses' city loyalty −25) |
 
-> Reforms are enabled or disabled together with *Parliament and policies*.
+> **Settings**: the *Reforms* settings page can turn the whole system off, or only *Rulers Launch Reforms* (reforms are then started by the player alone), and adjusts the time per city, reform funding and lapse chance. While off, all reform effects stop; progress is kept and resumes when turned back on. Turning off *Parliament & Policies* also stops reforms.

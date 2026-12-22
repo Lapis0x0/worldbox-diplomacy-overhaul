@@ -41,7 +41,9 @@ namespace DiplomacyOverhaul
             if (read != null) return read(pKingdom);
             if (!Settings.ParliamentEnabled) return Policies.Default;
             pKingdom.data.get(id, out int value, -1);
-            if (value >= 0 && value < count || IsTier(value)) return value;
+            if (value >= 0 && value < count) return value;
+            // 改革关闭期间新增档按相邻端档处理，存储值保留
+            if (IsTier(value)) return Reforms.On ? value : value == count ? 0 : count - 1;
             return Policies.Default;
         }
 
