@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using NeoModLoader.General;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,13 +15,12 @@ namespace DiplomacyOverhaul
         const float NavX = 10f, NavW = 112f;
         const float BodyX = 128f, BodyW = 422f;
         const float FootH = 18f, FootY = H - 10f - FootH;
-        const float SwitchH = 22f, GroupH = 17f, RowPad = 3f, LineH = 15f;
-        const float NameW = 132f, ResetW = 46f;
+        const float SwitchW = 28f, StepW = 11f, InputW = 32f, KnobW = StepW * 2f + InputW, ResetW = 13f;
+        const float HeadH = 19f, TallH = 22f, ShortH = 17f, BlockGap = 6f, PadX = 6f, PadY = 3f, ColGap = 12f;
 
         static ScrollWindow _window;
         static RectTransform _root;
         static string _page;
-        static readonly HashSet<string> _opened = new HashSet<string>();
         static float _scrollY;
         static RectTransform _content;
 
@@ -140,13 +139,7 @@ namespace DiplomacyOverhaul
             Icon(body, pPage.icon, 8f, 5f, 14f);
             Text(body, LM.Get(pPage.id), 26f, 3f, 200f, 18f, 9, HeaderGold, TextAnchor.MiddleLeft);
             bool masterOn = pPage.master == null || pPage.master.On;
-            if (pPage.master != null)
-            {
-                Toggle master = pPage.master;
-                string label = LM.Get(master.id);
-                Text(body, label, 0f, 4f, BodyW - 50f, 16f, 6, Muted, TextAnchor.MiddleRight);
-                Switch(body, BodyW - 44f, 5f, master);
-            }
+            if (pPage.master != null) Switch(body, BodyW - 10f - PadX - SwitchW, 5f, pPage.master);
             Rect(body, 6f, 24f, BodyW - 12f, 1f, Hex("#2c2f29"));
 
             float viewY = 28f, viewH = bodyH - viewY - 4f, innerW = BodyW - 16f;
@@ -155,161 +148,132 @@ namespace DiplomacyOverhaul
             content.anchoredPosition = new Vector2(0f, Mathf.Clamp(_scrollY, 0f, Mathf.Max(0f, content.sizeDelta.y - viewH)));
 
             float y = 0f;
-            Toggle[] switches = pPage.switches;
-            float colW = (innerW - 8f) / 2f;
-            for (int i = 0; i < switches.Length; i++)
-            {
-                float x = (i % 2) * (colW + 8f);
-                SwitchRow(content, x, y + (i / 2) * SwitchH, colW, switches[i], masterOn);
-            }
-            y += (switches.Length + 1) / 2 * SwitchH + (switches.Length > 0 ? 4f : 0f);
-
-            foreach (Panel.Group g in pPage.groups) y = BuildGroup(content, pPage, g, y, innerW, masterOn);
+            foreach (Panel.Block block in pPage.blocks) y += BuildBlock(content, block, y, innerW, masterOn) + BlockGap;
         }
 
         static float Height(Panel.Page pPage, float pW)
         {
-            float h = (pPage.switches.Length + 1) / 2 * SwitchH + (pPage.switches.Length > 0 ? 4f : 0f);
-            foreach (Panel.Group g in pPage.groups)
-            {
-                h += GroupH + 2f;
-                if (!_opened.Contains(GroupKey(pPage, g))) continue;
-                foreach (Panel.Row r in g.rows) h += RowHeight(r, pW);
-                h += 4f;
-            }
-            return h + 4f;
+            float h = 0f;
+            foreach (Panel.Block block in pPage.blocks) h += BlockHeight(block, pW) + BlockGap;
+            return h;
         }
 
-        static void SwitchRow(Transform pParent, float pX, float pY, float pW, Toggle pToggle, bool pMasterOn)
+        // 名称放不下时减少列数，至少保留两列
+        static int Columns(Panel.Block pBlock, float pW)
         {
-            Color name = pMasterOn ? Ink : Muted;
-            Text(pParent, LM.Get(pToggle.id), pX + 2f, pY + 1f, pW - 44f, 10f, 7, name, TextAnchor.MiddleLeft);
-            Text(pParent, Fit(LM.Get(pToggle.id + " Description"), 5, pW - 44f), pX + 2f, pY + 11f, pW - 44f, 9f, 5, Muted, TextAnchor.MiddleLeft);
-            Switch(pParent, pX + pW - 34f, pY + 4f, pToggle);
+            for (int n = pBlock.columns; n > 2; n--)
+            {
+                bool fits = true;
+                foreach (Panel.Item item in pBlock.items)
+                    if (Measure(LM.Get(item.name), 7) > ColumnW(n, pW) - ControlW(item)) fits = false;
+                if (fits) return n;
+            }
+            return 2;
+        }
+
+        static float ColumnW(int pColumns, float pW) => (pW - 2f * PadX - (pColumns - 1) * ColGap) / pColumns;
+
+        static float ControlW(Panel.Item pItem) =>
+            (pItem.toggle != null ? SwitchW : 0f) + (pItem.knob != null ? KnobW : 0f) + (pItem.toggle != null && pItem.knob != null ? 5f : 0f);
+
+        static string Description(string pKey) => LocalizedTextManager.stringExists(pKey + " Description") ? LM.Get(pKey + " Description") : null;
+
+        static float RowHeight(Panel.Block pBlock)
+        {
+            foreach (Panel.Item item in pBlock.items) if (Description(item.name) != null) return TallH;
+            return ShortH;
+        }
+
+        static float BlockHeight(Panel.Block pBlock, float pW)
+        {
+            int cols = Columns(pBlock, pW);
+            float h = (pBlock.items.Length + cols - 1) / cols * RowHeight(pBlock);
+            return pBlock.name == null ? h : HeadH + h + 2f * PadY;
+        }
+
+        static float BuildBlock(Transform pParent, Panel.Block pBlock, float pY, float pW, bool pMasterOn)
+        {
+            float h = BlockHeight(pBlock, pW), top = 0f;
+            RectTransform box = Box(pParent, 0f, pY, pW, h, "block_" + (pBlock.name ?? "grid"));
+            bool on = pMasterOn && (pBlock.toggle == null || pBlock.toggle.On);
+            if (pBlock.name != null)
+            {
+                Rect(box, 0f, 0f, pW, h, Hex("#2c2f29"));
+                Rect(box, 1f, 1f, pW - 2f, h - 2f, Hex("#383b33"));
+                RectTransform head = Rect(box, 1f, 1f, pW - 2f, HeadH - 1f, Hex("#4a4e43"));
+                string name = LM.Get(pBlock.name);
+                Text(head, name, PadX - 1f, 0f, pW, HeadH - 1f, 8, pMasterOn ? Color.white : Muted, TextAnchor.MiddleLeft);
+                float x = PadX + 5f + Measure(name, 8);
+                string info = Description(pBlock.name);
+                if (info != null) Info(head, pBlock.name, info, x, 0f, pW - x - SwitchW - PadX - 6f, HeadH - 1f);
+                if (pBlock.toggle != null) Switch(head, pW - 1f - PadX - SwitchW, (HeadH - 14f) / 2f - 0.5f, pBlock.toggle);
+                top = HeadH + PadY;
+            }
+            RectTransform items = Box(box, PadX, top, pW - 2f * PadX, h - top, "items");
+            // 灰显但仍可预设
+            if (!on) items.gameObject.AddComponent<CanvasGroup>().alpha = 0.45f;
+            int cols = Columns(pBlock, pW);
+            float colW = ColumnW(cols, pW), rowH = RowHeight(pBlock);
+            for (int i = 0; i < pBlock.items.Length; i++)
+                BuildItem(items, pBlock.items[i], (i % cols) * (colW + ColGap), i / cols * rowH, colW, rowH);
+            return h;
+        }
+
+        static void BuildItem(Transform pParent, Panel.Item pItem, float pX, float pY, float pW, float pH)
+        {
+            float nameW = pW - ControlW(pItem) - 4f - (pItem.knob != null && pItem.knob.Dirty ? ResetW : 0f);
+            string info = Description(pItem.name);
+            float textY = pY + (pH - (info != null ? 20f : 11f)) / 2f;
+            Text(pParent, Fit(LM.Get(pItem.name), 7, nameW), pX, textY, nameW, 11f, 7, Ink, TextAnchor.MiddleLeft);
+            if (info != null) Info(pParent, pItem.name, info, pX, textY + 11f, nameW, 9f);
+            float right = pX + pW;
+            if (pItem.toggle != null)
+            {
+                Switch(pParent, right - SwitchW, pY + (pH - 14f) / 2f, pItem.toggle);
+                right -= SwitchW + 5f;
+            }
+            if (pItem.knob != null) KnobCell(pParent, pItem.knob, right - KnobW, pY + (pH - 13f) / 2f);
+        }
+
+        // 说明放不下时截断，悬停显示全文
+        static void Info(Transform pParent, string pName, string pText, float pX, float pY, float pW, float pH)
+        {
+            string shown = Fit(pText, 5, pW);
+            Text(pParent, shown, pX, pY, pW, pH, 5, Muted, TextAnchor.MiddleLeft);
+            if (shown == pText) return;
+            RectTransform hover = Rect(pParent, pX, pY, pW, pH, new Color(0f, 0f, 0f, 0f));
+            ParliamentWindow.HoverTipOn(hover, () =>
+                Tooltip.show(hover.gameObject, "tip", new TooltipData { tip_name = pName, tip_description = pName + " Description" }));
         }
 
         static void Switch(Transform pParent, float pX, float pY, Toggle pToggle)
         {
             bool on = pToggle.On;
-            RectTransform sw = Button(pParent, pX, pY, 32f, 14f, on ? "ui/special/special_buttonRed" : "ui/special/special_buttonGray", () =>
+            RectTransform sw = Button(pParent, pX, pY, SwitchW, 14f, on ? "ui/special/special_buttonRed" : "ui/special/special_buttonGray", () =>
             {
                 Tune.Set(pToggle, !pToggle.On);
                 Build();
             });
             sw.name = "sw_" + pToggle.id;
-            Text(sw, LM.Get(on ? "vd_settings_on" : "vd_settings_off"), 0f, 0f, 32f, 14f, 7, Color.white, TextAnchor.MiddleCenter);
+            Text(sw, LM.Get(on ? "vd_settings_on" : "vd_settings_off"), 0f, 0f, SwitchW, 14f, 7, Color.white, TextAnchor.MiddleCenter);
         }
 
-        static string GroupKey(Panel.Page pPage, Panel.Group pGroup) => pPage.id + "/" + pGroup.name;
-
-        static float BuildGroup(Transform pParent, Panel.Page pPage, Panel.Group pGroup, float pY, float pW, bool pMasterOn)
+        static void KnobCell(Transform pParent, Knob pKnob, float pX, float pY)
         {
-            string key = GroupKey(pPage, pGroup);
-            bool open = _opened.Contains(key);
-            int changed = 0;
-            foreach (Panel.Row r in pGroup.rows) if (Dirty(r)) changed++;
-            RectTransform head = Button(pParent, 0f, pY, pW, GroupH, null, () =>
+            Knob k = pKnob;
+            if (k.Dirty)
             {
-                if (!_opened.Remove(key)) _opened.Add(key);
-                Build();
-            });
-            head.name = "group_" + pGroup.name;
-            Icon(head, open ? "ui/Icons/vd_fold_open" : "ui/Icons/vd_fold_closed", 4f, 5f, 9f).GetComponent<Image>().color = HeaderGold;
-            Text(head, LM.Get(pGroup.name), 16f, 0f, pW - 80f, GroupH, 8, pMasterOn ? Ink : Muted, TextAnchor.MiddleLeft);
-            string count = LM.Get("vd_settings_count").Replace("$n$", pGroup.rows.Length.ToString());
-            if (changed > 0) count += " · " + LM.Get("vd_settings_changed").Replace("$n$", changed.ToString());
-            Text(head, count, 0f, 0f, pW - 4f, GroupH, 6, changed > 0 ? HeaderGold : Muted, TextAnchor.MiddleRight);
-            Rect(pParent, 0f, pY + GroupH, pW, 1f, Hex("#2c2f29"));
-            float y = pY + GroupH + 2f;
-            if (!open) return y;
-            foreach (Panel.Row r in pGroup.rows)
-            {
-                float h = RowHeight(r, pW);
-                NumberRow(pParent, r, 10f, y, pW - 10f, h);
-                Rect(pParent, 10f, y + h - 1f, pW - 10f, 1f, Hex("#34372f"));
-                y += h;
-            }
-            return y + 4f;
-        }
-
-        const float InputW = 30f;
-
-        static float UnitW(Knob pKnob) => Mathf.Max(10f, pKnob.unit != "" ? Measure(LM.Get(pKnob.unit), 6) + 2f : 0f);
-
-        static float LabelW(Panel.Row pRow)
-        {
-            if (pRow.labels == null) return 0f;
-            float w = 0f;
-            foreach (string l in pRow.labels) w = Mathf.Max(w, Measure(LM.Get(l), 5) + 3f);
-            return w;
-        }
-
-        static float RowUnitW(Panel.Row pRow)
-        {
-            float w = 0f;
-            foreach (Knob k in pRow.knobs) w = Mathf.Max(w, UnitW(k));
-            return w;
-        }
-
-        static float CellW(Panel.Row pRow) => LabelW(pRow) + 13f + InputW + RowUnitW(pRow) + 13f;
-
-        static int Columns(Panel.Row pRow, float pW)
-        {
-            float avail = pW - 10f - NameW - ResetW;
-            return Mathf.Clamp(Mathf.FloorToInt((avail + 6f) / (CellW(pRow) + 6f)), 1, pRow.knobs.Length);
-        }
-
-        static int LineCount(Panel.Row pRow, float pW)
-        {
-            int cols = Columns(pRow, pW);
-            return (pRow.knobs.Length + cols - 1) / cols;
-        }
-
-        static float RowHeight(Panel.Row pRow, float pW) =>
-            Mathf.Max(pRow.desc ? 22f : 17f, LineCount(pRow, pW) * LineH + 2f) + RowPad;
-
-        static void NumberRow(Transform pParent, Panel.Row pRow, float pX, float pY, float pW, float pH)
-        {
-            float textH = pRow.desc ? 22f : 17f;
-            float ty = pY + (pH - RowPad - textH) / 2f;
-            Text(pParent, LM.Get(pRow.name), pX, ty + (pRow.desc ? 1f : 3f), NameW, 10f, 7, Ink, TextAnchor.MiddleLeft);
-            if (pRow.desc)
-                Text(pParent, Fit(LM.Get(pRow.name + " Description"), 5, NameW + 60f), pX, ty + 12f, NameW + 60f, 9f, 5, Muted, TextAnchor.MiddleLeft);
-
-            int cols = Columns(pRow, pW), lines = LineCount(pRow, pW);
-            float cw = CellW(pRow) + 6f;
-            float left = pX + pW - ResetW - cols * cw;
-            float top = pY + (pH - RowPad - lines * LineH) / 2f;
-            for (int i = 0; i < pRow.knobs.Length; i++)
-                Cell(pParent, pRow, i, left + (i % cols) * cw, top + (i / cols) * LineH);
-
-            if (Dirty(pRow))
-            {
-                Panel.Row row = pRow;
-                RectTransform reset = Button(pParent, pX + pW - ResetW + 4f, pY + (pH - RowPad - 13f) / 2f, ResetW - 6f, 13f, "ui/special/special_buttonGray", () =>
+                RectTransform reset = Button(pParent, pX - ResetW, pY, ResetW - 1f, 13f, null, () =>
                 {
-                    foreach (Knob k in row.knobs) Tune.Set(k, k.def);
+                    Tune.Set(k, k.def);
                     Build();
                 });
-                reset.name = "reset_" + pRow.name;
-                Text(reset, LM.Get("vd_settings_default"), 0f, 0f, ResetW - 6f, 13f, 6, Color.white, TextAnchor.MiddleCenter);
+                reset.name = "reset_" + k.id;
+                Icon(reset, "ui/Icons/iconArrowBack", 0f, 0.5f, 12f);
             }
-        }
-
-        static void Cell(Transform pParent, Panel.Row pRow, int pIndex, float pX, float pY)
-        {
-            Knob k = pRow.knobs[pIndex];
-            float x = pX;
-            float lw = LabelW(pRow);
-            if (pRow.labels != null) Text(pParent, LM.Get(pRow.labels[pIndex]), x, pY, lw - 3f, 13f, 5, Muted, TextAnchor.MiddleRight);
-            x += lw;
-            Step(pParent, x, pY + 1f, "-", () => Tune.Set(k, k.Value - k.step)).name = "dec_" + k.id;
-            x += 13f;
-            Input(pParent, x, pY, k);
-            x += InputW;
-            float uw = RowUnitW(pRow);
-            if (k.unit != "") Text(pParent, LM.Get(k.unit), x + 1f, pY, uw, 13f, 6, Muted, TextAnchor.MiddleLeft);
-            Step(pParent, x + uw, pY + 1f, "+", () => Tune.Set(k, k.Value + k.step)).name = "inc_" + k.id;
+            Step(pParent, pX, pY + 1f, "-", () => Tune.Set(k, k.Value - k.step)).name = "dec_" + k.id;
+            Input(pParent, pX + StepW, pY, k);
+            Step(pParent, pX + StepW + InputW, pY + 1f, "+", () => Tune.Set(k, k.Value + k.step)).name = "inc_" + k.id;
         }
 
         // onEndEdit 回调期间不可直接销毁当前 InputField，标记延迟至 LateUpdate 重建。
@@ -320,7 +284,10 @@ namespace DiplomacyOverhaul
             // UiKit 底图默认关闭 raycastTarget，输入框底图须显式开启以接收点击。
             Image img = box.GetComponent<Image>();
             img.raycastTarget = true;
-            RectTransform text = Text(box, Number(pKnob, pKnob.Value), 0f, 0f, InputW, 13f, 7, pKnob.Dirty ? HeaderGold : Ink, TextAnchor.MiddleCenter);
+            string shown = Number(pKnob, pKnob.Value) + (pKnob.unit != "" ? LM.Get(pKnob.unit) : "");
+            int size = 7;
+            while (size > 5 && Measure(shown, size) > InputW - 4f) size--;
+            RectTransform text = Text(box, shown, 0f, 0f, InputW, 13f, size, pKnob.Dirty ? HeaderGold : Ink, TextAnchor.MiddleCenter);
             UnityEngine.UI.Text label = text.GetComponent<UnityEngine.UI.Text>();
             label.supportRichText = false;
             InputField field = box.gameObject.AddComponent<InputField>();
@@ -337,14 +304,15 @@ namespace DiplomacyOverhaul
             field.caretColor = HeaderGold;
             field.caretWidth = 1;
             field.selectionColor = new Color(HeaderGold.r, HeaderGold.g, HeaderGold.b, 0.45f);
-            field.text = Number(pKnob, pKnob.Value);
+            field.text = shown;
             field.lineType = InputField.LineType.SingleLine;
-            field.characterLimit = 8;
+            field.characterLimit = 16;
             Knob k = pKnob;
             field.onEndEdit.AddListener(s =>
             {
-                string v = s.Replace("−", "-").Replace("%", "").Trim();
-                if (float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float f))
+                // 输入框内带单位，仅取其中的数字
+                Match m = Regex.Match(s.Replace("−", "-").Replace(',', '.'), @"[-+]?\d+(\.\d+)?");
+                if (m.Success && float.TryParse(m.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float f))
                     Tune.Set(k, f);
                 _rebuild = true;
             });
@@ -376,6 +344,7 @@ namespace DiplomacyOverhaul
         static string Number(Knob pKnob, float pValue)
         {
             string s = Mathf.Abs(pValue).ToString("F" + Digits(pKnob.step), System.Globalization.CultureInfo.InvariantCulture);
+            if (s.Contains(".")) s = s.TrimEnd('0').TrimEnd('.');
             if (pValue < 0f && s.Trim('0', '.') != "") return "-" + s;
             return pKnob.sign && pValue > 0f ? "+" + s : s;
         }
@@ -387,30 +356,33 @@ namespace DiplomacyOverhaul
             return d;
         }
 
-        static bool Dirty(Panel.Row pRow)
-        {
-            foreach (Knob k in pRow.knobs) if (k.Dirty) return true;
-            return false;
-        }
-
         static int Changed(Panel.Page pPage)
         {
-            int n = 0;
-            if (pPage.master != null && pPage.master.Dirty) n++;
-            foreach (Toggle t in pPage.switches) if (t.Dirty) n++;
-            foreach (Panel.Group g in pPage.groups)
-                foreach (Panel.Row r in g.rows)
-                    if (Dirty(r)) n++;
+            int n = pPage.master != null && pPage.master.Dirty ? 1 : 0;
+            foreach (Panel.Block block in pPage.blocks)
+            {
+                if (block.toggle != null && block.toggle.Dirty) n++;
+                foreach (Panel.Item item in block.items)
+                {
+                    if (item.toggle != null && item.toggle.Dirty) n++;
+                    if (item.knob != null && item.knob.Dirty) n++;
+                }
+            }
             return n;
         }
 
         static void ResetPage(Panel.Page pPage)
         {
             if (pPage.master != null) Tune.Set(pPage.master, pPage.master.def);
-            foreach (Toggle t in pPage.switches) Tune.Set(t, t.def);
-            foreach (Panel.Group g in pPage.groups)
-                foreach (Panel.Row r in g.rows)
-                    foreach (Knob k in r.knobs) Tune.Set(k, k.def);
+            foreach (Panel.Block block in pPage.blocks)
+            {
+                if (block.toggle != null) Tune.Set(block.toggle, block.toggle.def);
+                foreach (Panel.Item item in block.items)
+                {
+                    if (item.toggle != null) Tune.Set(item.toggle, item.toggle.def);
+                    if (item.knob != null) Tune.Set(item.knob, item.knob.def);
+                }
+            }
         }
 
         static void BuildFooter(Panel.Page pPage)

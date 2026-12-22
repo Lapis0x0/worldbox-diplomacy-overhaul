@@ -4,7 +4,7 @@ namespace DiplomacyOverhaul
     public static partial class Tune
     {
         const string Pct = "vd_unit_pct", Cities = "vd_unit_cities", Times = "vd_unit_times", Years = "vd_unit_years",
-            Months = "vd_unit_months", Men = "vd_unit_men", Pay = "vd_unit_pay", Tiles = "vd_unit_tiles", Seconds = "vd_unit_seconds",
+            Months = "vd_unit_months", Men = "vd_unit_men", Pay = "vd_unit_pay", Tiles = "vd_unit_tiles",
             Buildings = "vd_unit_buildings";
 
         public static readonly Toggle Feudal = Legacy(Settings.GroupVassal, "vd_feudal_enabled");
@@ -115,6 +115,10 @@ namespace DiplomacyOverhaul
         public static readonly Toggle GovName = Legacy(Settings.GroupGovernment, "vd_gov_name_enabled");
         public static readonly Toggle PolicyLog = Legacy(Settings.GroupParliament, "vd_policy_log_enabled");
         public static readonly Toggle Borders = Legacy(Settings.GroupDisplay, "vd_borders_enabled");
+        public static readonly Toggle SiegeLine = T("vd_tg_siege_line");
+        public static readonly Toggle FrontLine = T("vd_tg_front_line");
+        public static readonly Toggle ProvinceLine = T("vd_tg_province_line");
+        public static readonly Toggle Flip = T("vd_tg_flip");
         public static readonly Toggle MapLabels = T("vd_tg_map_labels");
         public static readonly Knob Warp = K("vd_t_warp", 3, 0, 3.3f, 0.1f, Tiles);
         public static readonly Knob LabelSplit = K("vd_t_label_split", 8, 0, 20, 0.5f, Pct);
@@ -126,26 +130,28 @@ namespace DiplomacyOverhaul
 
     public static class Panel
     {
-        public sealed class Row
+        // 选项：名称 + 可选开关 + 可选数值；数值归属某开关时与开关同处一格
+        public sealed class Item
         {
             public string name;
-            public bool desc;
-            public Knob[] knobs;
-            public string[] labels;
+            public Toggle toggle;
+            public Knob knob;
         }
 
-        public sealed class Group
+        // 无名称的块为散列选项；有名称的块为功能框，标题栏可带开关，关闭时框内选项灰显
+        public sealed class Block
         {
             public string name;
-            public Row[] rows;
+            public Toggle toggle;
+            public int columns;
+            public Item[] items;
         }
 
         public sealed class Page
         {
             public string id, icon;
             public Toggle master;
-            public Toggle[] switches;
-            public Group[] groups;
+            public Block[] blocks;
         }
 
         public sealed class Section
@@ -154,10 +160,20 @@ namespace DiplomacyOverhaul
             public Page[] pages;
         }
 
-        static Row R(Knob pKnob, bool pDesc = false) => new Row { name = pKnob.id, desc = pDesc, knobs = new[] { pKnob } };
-        static Row R(string pName, bool pDesc, Knob[] pKnobs, params string[] pLabels) =>
-            new Row { name = pName, desc = pDesc, knobs = pKnobs, labels = pLabels };
-        static Group G(string pName, params Row[] pRows) => new Group { name = pName, rows = pRows };
+        static Item S(Toggle pToggle, Knob pKnob = null) => new Item { name = pToggle.id, toggle = pToggle, knob = pKnob };
+        static Item N(Knob pKnob, string pName = null) => new Item { name = pName ?? pKnob.id, knob = pKnob };
+
+        static Item[] Tiers(string pPrefix, Knob[] pKnobs)
+        {
+            var items = new Item[pKnobs.Length];
+            for (int i = 0; i < items.Length; i++) items[i] = N(pKnobs[i], pPrefix + i);
+            return items;
+        }
+
+        static Block Grid(params Item[] pItems) => new Block { columns = 2, items = pItems };
+        static Block Card(string pName, int pColumns, params Item[] pItems) => new Block { name = pName, columns = pColumns, items = pItems };
+        static Block Card(Toggle pToggle, int pColumns, params Item[] pItems) =>
+            new Block { name = pToggle.id, toggle = pToggle, columns = pColumns, items = pItems };
 
         const string IconDiplomacy = "ui/Icons/iconDiplomacy", IconCrown = "ui/Icons/iconCrown", IconWar = "ui/Icons/iconWar",
             IconMoney = "ui/Icons/iconMoney", IconKingdom = "ui/Icons/iconKingdom", IconClock = "ui/Icons/iconClock";
@@ -166,82 +182,70 @@ namespace DiplomacyOverhaul
         {
             new Section { name = "vd_settings_diplomacy", icon = IconDiplomacy, pages = new[]
             {
-                new Page { id = "vd_page_vassal", icon = IconDiplomacy, master = Tune.Feudal,
-                    switches = new[] { Tune.RebelGrant, Tune.ConquestGrant, Tune.Appanage, Tune.Tribute, Tune.Independence, Tune.Province },
-                    groups = new[]
-                    {
-                        G("vd_page_vassal", R(Tune.ProvinceAt, true), R(Tune.VassalMaxCities, true), R(Tune.ConquestGrantChance),
-                            R(Tune.TributeRatio, true), R(Tune.MinJoinChance, true))
-                    } },
-                new Page { id = "vd_page_peace", icon = IconDiplomacy, master = Tune.Peace,
-                    switches = new[] { Tune.Cession, Tune.Submission },
-                    groups = new[]
-                    {
-                        G("vd_page_peace", R(Tune.PeaceMinYears, true),
-                            R("vd_t_peace_tiers", true, new[] { Tune.TierReparations, Tune.TierCession, Tune.TierSubmission },
-                                "vd_peace_tier_reparations", "vd_peace_tier_cession", "vd_peace_tier_submission"),
-                            R(Tune.ReparationRate, true))
-                    } }
+                new Page { id = "vd_page_vassal", icon = IconDiplomacy, master = Tune.Feudal, blocks = new[]
+                {
+                    Grid(S(Tune.Province, Tune.ProvinceAt), S(Tune.Tribute, Tune.TributeRatio), S(Tune.ConquestGrant, Tune.ConquestGrantChance),
+                        S(Tune.RebelGrant), S(Tune.Appanage), S(Tune.Independence), N(Tune.VassalMaxCities), N(Tune.MinJoinChance))
+                } },
+                new Page { id = "vd_page_peace", icon = IconDiplomacy, master = Tune.Peace, blocks = new[]
+                {
+                    Grid(N(Tune.PeaceMinYears)),
+                    Card("vd_set_treaty", 2, N(Tune.TierReparations), N(Tune.ReparationRate), S(Tune.Cession, Tune.TierCession), S(Tune.Submission, Tune.TierSubmission))
+                } }
             } },
             new Section { name = "vd_settings_domestic", icon = IconCrown, pages = new[]
             {
-                new Page { id = "vd_page_parliament", icon = IconCrown, master = Tune.Parliament,
-                    switches = new[] { Tune.AiDraft, Tune.Dissent, Tune.Assimilation, Tune.Blocs },
-                    groups = new[]
-                    {
-                        G("vd_group_parl_session", R("vd_t_parl_interval", true, new[] { Tune.ParlMin, Tune.ParlMax }, "vd_label_min", "vd_label_max"),
-                            R(Tune.FormThreshold, true)),
-                        G("vd_group_parl_policies",
-                            R("vd_pol_tax", true, Tune.TaxRates, "vd_pol_tax_0", "vd_pol_tax_1", "vd_pol_tax_2"),
-                            R("vd_pol_vassal_tax", true, Tune.VassalTaxRates, "vd_pol_vassal_tax_0", "vd_pol_vassal_tax_1", "vd_pol_vassal_tax_2", "vd_pol_vassal_tax_3"),
-                            R("vd_pol_army", true, Tune.GuardRates, "vd_pol_army_0", "vd_pol_army_1", "vd_pol_army_2", "vd_pol_army_3"))
-                    } },
-                new Page { id = "vd_page_reform", icon = IconCrown, master = Tune.Reform,
-                    switches = new[] { Tune.AiReform },
-                    groups = new[] { G("vd_page_reform", R(Tune.ReformCityYears, true), R(Tune.ReformFund, true)) } },
-                new Page { id = "vd_page_cycle", icon = IconCrown, master = Tune.Cycle,
-                    switches = new[] { Tune.CycleDamage, Tune.RiseClans, Tune.RiseCities, Tune.RiseVassals },
-                    groups = new[]
-                    {
-                        G("vd_group_cycle_marks", R(Tune.EmpireCities, true), R(Tune.PrimeAt), R(Tune.DeclineBelow), R(Tune.RebellionBelow)),
-                        G("vd_group_cycle_war", R(Tune.WarWon), R(Tune.WarLost), R(Tune.CapitalLost))
-                    } },
-                new Page { id = "vd_page_government", icon = IconCrown,
-                    switches = new[] { Tune.GovAuto, Tune.NewRepublic, Tune.ExtinctRepublic, Tune.Coup, Tune.Inherit },
-                    groups = new[] { G("vd_page_government", R(Tune.TermYears), R(Tune.CoupChance, true)) } },
-                new Page { id = "vd_page_situations", icon = IconCrown,
-                    switches = new[] { Tune.Mutiny, Tune.Regency, Tune.Coronation, Tune.Vacancy, Tune.Strife },
-                    groups = new[]
-                    {
-                        G("vd_group_sit_time", R(Tune.MutinyMonths), R(Tune.RegencyYears), R(Tune.CoronationYears), R(Tune.VacancyYears), R(Tune.StrifeYears))
-                    } }
+                new Page { id = "vd_page_parliament", icon = IconCrown, master = Tune.Parliament, blocks = new[]
+                {
+                    Grid(S(Tune.AiDraft), S(Tune.Blocs), S(Tune.Dissent), S(Tune.Assimilation), N(Tune.ParlMin), N(Tune.ParlMax), N(Tune.FormThreshold)),
+                    Card("vd_pol_tax", 4, Tiers("vd_pol_tax_", Tune.TaxRates)),
+                    Card("vd_pol_vassal_tax", 4, Tiers("vd_pol_vassal_tax_", Tune.VassalTaxRates)),
+                    Card("vd_pol_army", 4, Tiers("vd_pol_army_", Tune.GuardRates))
+                } },
+                new Page { id = "vd_page_reform", icon = IconCrown, master = Tune.Reform, blocks = new[]
+                {
+                    Grid(S(Tune.AiReform), N(Tune.ReformCityYears), N(Tune.ReformFund))
+                } },
+                new Page { id = "vd_page_cycle", icon = IconCrown, master = Tune.Cycle, blocks = new[]
+                {
+                    Grid(N(Tune.EmpireCities), S(Tune.CycleDamage)),
+                    Card("vd_set_mandate", 3, N(Tune.PrimeAt), N(Tune.DeclineBelow), N(Tune.RebellionBelow), N(Tune.WarWon), N(Tune.WarLost), N(Tune.CapitalLost)),
+                    Card("vd_set_rebellion", 3, S(Tune.RiseClans), S(Tune.RiseCities), S(Tune.RiseVassals))
+                } },
+                new Page { id = "vd_page_government", icon = IconCrown, blocks = new[]
+                {
+                    Grid(S(Tune.GovAuto), S(Tune.NewRepublic), S(Tune.ExtinctRepublic), S(Tune.Inherit), S(Tune.Coup, Tune.CoupChance), N(Tune.TermYears))
+                } },
+                new Page { id = "vd_page_situations", icon = IconCrown, blocks = new[]
+                {
+                    Grid(S(Tune.Mutiny, Tune.MutinyMonths), S(Tune.Regency, Tune.RegencyYears), S(Tune.Coronation, Tune.CoronationYears),
+                        S(Tune.Vacancy, Tune.VacancyYears), S(Tune.Strife, Tune.StrifeYears))
+                } }
             } },
             new Section { name = "vd_settings_military_economy", icon = IconWar, pages = new[]
             {
-                new Page { id = "vd_page_army", icon = IconWar, master = Tune.Military,
-                    switches = new[] { Tune.Armory, Tune.BoxCommand, Tune.Transport },
-                    groups = new[]
-                    {
-                        G("vd_page_army", R(Tune.GroupCap), R(Tune.BrokenShare, true), R(Tune.Overwhelm, true)),
-                        G("vd_group_armory", R("vd_t_weapon_damage", false, Tune.WeaponDamage,
-                            "vd_arms_tier_0", "vd_arms_tier_1", "vd_arms_tier_2", "vd_arms_tier_3", "vd_arms_tier_4", "vd_arms_tier_5"))
-                    } },
-                new Page { id = "vd_page_economy", icon = IconMoney,
-                    switches = new[] { Tune.BuildingBoost, Tune.Works, Tune.Arrears },
-                    groups = new[]
-                    {
-                        G("vd_group_treasury", R(Tune.PayPerWarrior, true), R(Tune.KingShare, true), R(Tune.ReserveYears, true)),
-                        G("vd_group_buildings", R(Tune.MarketShare), R(Tune.TempleLoyalty), R(Tune.BarracksArmy), R(Tune.MaxPerType, true), R(Tune.WorksPerYear))
-                    } }
+                new Page { id = "vd_page_army", icon = IconWar, master = Tune.Military, blocks = new[]
+                {
+                    Grid(S(Tune.BoxCommand), S(Tune.Transport), N(Tune.GroupCap), N(Tune.BrokenShare), N(Tune.Overwhelm)),
+                    Card(Tune.Armory, 3, Tiers("vd_arms_tier_", Tune.WeaponDamage))
+                } },
+                new Page { id = "vd_page_economy", icon = IconMoney, blocks = new[]
+                {
+                    Grid(N(Tune.PayPerWarrior), N(Tune.KingShare), N(Tune.ReserveYears), S(Tune.Arrears)),
+                    Card(Tune.BuildingBoost, 3, N(Tune.MarketShare), N(Tune.TempleLoyalty), N(Tune.BarracksArmy), S(Tune.Works), N(Tune.MaxPerType), N(Tune.WorksPerYear))
+                } }
             } },
             new Section { name = "vd_settings_display_perf", icon = IconKingdom, pages = new[]
             {
-                new Page { id = "vd_page_display", icon = IconKingdom,
-                    switches = new[] { Tune.GovName, Tune.PolicyLog, Tune.Borders, Tune.MapLabels },
-                    groups = new[] { G("vd_group_map", R(Tune.Warp, true), R(Tune.LabelSplit, true)) } },
-                new Page { id = "vd_page_perf", icon = IconClock, master = Tune.Perf,
-                    switches = new[] { Tune.Throttle, Tune.HistoryCap },
-                    groups = new Group[0] }
+                new Page { id = "vd_page_display", icon = IconKingdom, blocks = new[]
+                {
+                    Card(Tune.Borders, 2, S(Tune.SiegeLine), S(Tune.FrontLine), S(Tune.ProvinceLine), S(Tune.Flip), N(Tune.Warp)),
+                    Grid(S(Tune.MapLabels, Tune.LabelSplit), S(Tune.GovName), S(Tune.PolicyLog))
+                } },
+                new Page { id = "vd_page_perf", icon = IconClock, master = Tune.Perf, blocks = new[]
+                {
+                    Grid(S(Tune.Throttle), S(Tune.HistoryCap))
+                } }
             } }
         };
     }

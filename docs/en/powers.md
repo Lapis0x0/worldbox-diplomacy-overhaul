@@ -58,7 +58,7 @@ Full conditions and outcomes are covered in [Overlords and Vassals](vassals.md),
 
 ## Settings Panel
 
-Opened via the leftmost button in the tab. The left sidebar groups pages into **Diplomacy**, **Domestic**, **Military & Economy**, and **Display & Performance**. Each page offers a master toggle and sub-toggles (effective immediately) above collapsible numeric settings (adjustable via buttons or direct input). Modified values highlight in gold and can be reset individually, per page, or globally.
+Opened via the leftmost button in the tab. The left sidebar groups pages into **Diplomacy**, **Domestic**, **Military & Economy**, and **Display & Performance**. Each page has its master toggle in the top right. Options of one feature share a panel, and the panel's header can switch the whole feature. Toggles take effect immediately; numbers can be adjusted with buttons or typed in. Modified values highlight in gold and can be reset individually, per page, or globally.
 
 | Section | Page | Toggles | Tunable Values |
 |---|---|---|---|
@@ -71,7 +71,7 @@ Opened via the leftmost button in the tab. The left sidebar groups pages into **
 | | Situations | Mutiny Crisis, Power Behind the Throne, Talk of Empire, Vacant Throne, Factional Strife | Base duration of each situation |
 | **Military & Economy** | Army | Army Overhaul master toggle (restores vanilla armies and removes command powers); armory, box-select orders, sea transport | Guard company size, retreat threshold, overwhelming siege ratio, weapon damage bonuses |
 | | Treasury & Works | Building effects, public works, unpaid troop penalties | Soldier pay, king's share, reserve years, market/temple/barracks bonuses, works caps |
-| **Display & Performance** | Display | Government & titles, policy notices, smooth borders (with siege/war fronts, province lines, capture flips, and neutral tile fill), map labels | Border curvature (0 = vanilla squares), label split point (0 = always separate) |
+| **Display & Performance** | Display | Smooth borders (siege fronts, war fronts, province borders and capture flips can be turned off separately), map labels, government & titles, policy notices | Border curvature (0 = vanilla squares), label split point (0 = always separate) |
 | | Performance | Optimize base game (~20% higher FPS on large maps, identical outcomes), throttle redraws, event feed limit | — |
 
 All toggles are enabled by default, and default numeric values match those cited throughout this guide.

@@ -59,6 +59,7 @@ namespace DiplomacyOverhaul.Borders
         {
             Tune.Warp.changed = Reset;
             Tune.LabelSplit.changed = () => _labelsChanged = true;
+            Tune.SiegeLine.changed = Tune.FrontLine.changed = Tune.ProvinceLine.changed = () => _whole = true;
         }
 
         public static void Reset()
@@ -410,7 +411,7 @@ namespace DiplomacyOverhaul.Borders
                     if (meta != 0 && _metaAnchor[meta] == null) _metaAnchor[meta] = anchor;
                 }
                 if (meta == _slotMeta[slot] && ReferenceEquals(kingdom, _slotKingdom[slot])) continue;
-                if (meta != _slotMeta[slot] && _slotMeta[slot] != 0 && meta != 0 && _slotKingdom[slot] != null && !ReferenceEquals(kingdom, _slotKingdom[slot]))
+                if (Tune.Flip.On && meta != _slotMeta[slot] && _slotMeta[slot] != 0 && meta != 0 && _slotKingdom[slot] != null && !ReferenceEquals(kingdom, _slotKingdom[slot]))
                     NoteFlip(slot, city, kingdom as Kingdom);
                 _slotMeta[slot] = meta;
                 _slotKingdom[slot] = kingdom;
@@ -687,10 +688,10 @@ namespace DiplomacyOverhaul.Borders
             int nm = MetaAt(pNeighbor);
             if (nm == m) return EdgeNone;
             Kingdom a = KingdomAt(t), b = KingdomAt(pNeighbor);
-            if (a != null && b != null && a != b && EnemyLayer && AtWar(a, b)) return EdgeFront;
+            if (a != null && b != null && a != b && EnemyLayer && Tune.FrontLine.On && AtWar(a, b)) return EdgeFront;
             bool within = nm != 0 && (_key[nm] == _key[m] || _isCity[m] && _isCity[nm] && a == b);
-            // 同色版图内界仅在编号较小一侧绘制单格细线，避免双格重叠。
-            if (within) return m < nm ? EdgeInner : EdgeNone;
+            // 同色版图内界仅在编号较小一侧绘制单格细线，避免双格重叠；关闭省界时同国城界照常绘制。
+            if (within) return m < nm && (a == b || Tune.ProvinceLine.On) ? EdgeInner : EdgeNone;
             return EdgeOuter;
         }
 

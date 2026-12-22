@@ -153,7 +153,7 @@ namespace DiplomacyOverhaul.Borders
 
         static void UpdateSieges()
         {
-            bool show = EnemyLayer;
+            bool show = EnemyLayer && Tune.SiegeLine.On;
             float now = Time.unscaledTime;
             float dt = World.world.isPaused() ? 0f : Mathf.Min(now - _siegeAt, 0.5f);
             _siegeAt = now;
@@ -475,7 +475,7 @@ namespace DiplomacyOverhaul.Borders
     {
         static bool Prefix()
         {
-            if (!Safety.On(Sys.Interface)) return true;
+            if (!Safety.On(Sys.Interface) || !Tune.SiegeLine.On) return true;
             try { return !BorderMap.Owns(World.world?.getCachedMapMetaAsset()); }
             catch (Exception e)
             {
