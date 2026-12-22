@@ -24,13 +24,7 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            if (ScrollWindow._all_windows.TryGetValue(WindowId, out ScrollWindow old) && old != null)
-            {
-                if (old.gameObject.activeSelf) ScrollWindow.hideAllEvent(false);
-                WindowHistory.list.RemoveAll(h => h.window == old || h.window == null);
-                Object.Destroy(old.gameObject);
-            }
-            ScrollWindow._all_windows.Remove(WindowId);
+            UiKit.DestroyWindow(WindowId);
             _window = null;
             _view = null;
             Core.Upsert(AssetManager.window_library, new WindowAsset { id = WindowId, icon_path = "vd_parliament" });

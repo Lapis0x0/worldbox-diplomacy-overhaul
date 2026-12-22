@@ -3,7 +3,6 @@ using NeoModLoader.General;
 using UnityEngine;
 using UnityEngine.UI;
 using static DiplomacyOverhaul.UiKit;
-using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
@@ -26,18 +25,7 @@ namespace DiplomacyOverhaul
 
         public static void Init()
         {
-            if (ScrollWindow._all_windows.TryGetValue(WindowId, out ScrollWindow old) && old != null)
-            {
-                if (old.gameObject.activeSelf) ScrollWindow.hideAllEvent(false);
-                WindowHistory.list.RemoveAll(h => h.window == old || h.window == null);
-                Object.Destroy(old.gameObject);
-            }
-            ScrollWindow._all_windows.Remove(WindowId);
-            if (AssetManager.window_library.dict.TryGetValue(WindowId, out WindowAsset asset))
-            {
-                AssetManager.window_library.dict.Remove(WindowId);
-                AssetManager.window_library.list.Remove(asset);
-            }
+            UiKit.DestroyWindow(WindowId);
             _window = null;
             _root = null;
             _content = null;
@@ -89,12 +77,7 @@ namespace DiplomacyOverhaul
         static void Build()
         {
             if (_content != null) _scrollY = _content.anchoredPosition.y;
-            for (int i = _root.childCount - 1; i >= 0; i--)
-            {
-                GameObject child = _root.GetChild(i).gameObject;
-                child.SetActive(false);
-                Object.Destroy(child);
-            }
+            Clear(_root);
             _content = null;
             Panel.Page page = Current();
             BuildNav(page);

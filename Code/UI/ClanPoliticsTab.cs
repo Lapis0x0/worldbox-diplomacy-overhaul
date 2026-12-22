@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using HarmonyLib;
 using NeoModLoader.General;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -48,18 +47,7 @@ namespace DiplomacyOverhaul
             ClanWindow window = Window();
             if (window == null) return;
             Transform tabs = window.transform.Find("Background/Tabs");
-            Transform old = tabs?.Find(TabName);
-            WindowMetaTabButtonsContainer container = window.tabs;
-            if (old != null)
-            {
-                WindowMetaTab tab = old.GetComponent<WindowMetaTab>();
-                if (tab != null && container != null)
-                {
-                    EditTabs(container, l => l.Remove(tab));
-                    if (container.isActiveTab(tab)) container.showTab("Info");
-                }
-                Object.DestroyImmediate(old.gameObject);
-            }
+            RemoveMetaTab(window.tabs, tabs, TabName);
             Transform content = Content(window);
             Transform body = content?.Find(BodyName);
             if (body != null) Object.DestroyImmediate(body.gameObject);
@@ -70,19 +58,6 @@ namespace DiplomacyOverhaul
             ScrollWindow._all_windows.TryGetValue(ClanWindowId, out ScrollWindow w) && w != null ? w.GetComponent<ClanWindow>() : null;
 
         static Transform Content(ClanWindow pWindow) => pWindow.transform.Find("Background/Scroll View/Viewport/Content");
-
-        static List<WindowMetaTab> TabsOf(WindowMetaTabButtonsContainer pContainer) =>
-            AccessTools.Field(typeof(WindowMetaTabButtonsContainer), "_tabs").GetValue(pContainer) as List<WindowMetaTab>;
-
-        // 替换新列表：原版切换页签时可能正遍历 _tabs。
-        static void EditTabs(WindowMetaTabButtonsContainer pContainer, System.Action<List<WindowMetaTab>> pEdit)
-        {
-            List<WindowMetaTab> old = TabsOf(pContainer);
-            if (old == null) return;
-            var copy = new List<WindowMetaTab>(old);
-            pEdit(copy);
-            AccessTools.Field(typeof(WindowMetaTabButtonsContainer), "_tabs").SetValue(pContainer, copy);
-        }
 
         public static void Ensure(ClanWindow pWindow)
         {
@@ -97,12 +72,11 @@ namespace DiplomacyOverhaul
                 {
                     existing.gameObject.SetActive(Settings.ParliamentEnabled);
                     if (!Settings.ParliamentEnabled && container.isActiveTab(existing.GetComponent<WindowMetaTab>())) container.showTab("Info");
-                    AccessTools.Method(typeof(WindowMetaTabButtonsContainer), "refillTabsWithContent")?.Invoke(container, null);
+                    RefillTabs(container);
                 }
                 return;
             }
             Transform template = tabs.Find(Template);
-            Transform header = pWindow.transform.Find("Background/Scroll View/Viewport/Header/header_top");
             if (template == null) return;
 
             var go = new GameObject(BodyName, typeof(RectTransform));
@@ -114,36 +88,13 @@ namespace DiplomacyOverhaul
             go.SetActive(false);
             _section = new UiSection(_body);
 
-            GameObject button = Object.Instantiate(template.gameObject, tabs);
-            button.name = TabName;
-            foreach (Component c in button.GetComponents<Component>())
-                if (c is DragOrderElement || c is EventTrigger) Object.DestroyImmediate(c);
             Transform anchor = tabs.Find(After);
-            if (anchor != null) button.transform.SetSiblingIndex(anchor.GetSiblingIndex() + 1);
-            Image iconImage = button.transform.Find("Icon")?.GetComponent<Image>();
-            if (iconImage != null) iconImage.sprite = SpriteTextureLoader.getSprite(ParliamentWindow.IconPath);
-            TipButton tip = button.GetComponent<TipButton>();
-            if (tip != null)
-            {
-                tip.textOnClick = TabName;
-                tip.textOnClickDescription = TabName + "_description";
-                tip.text_description_2 = "";
-            }
-            WindowMetaTab tab = button.GetComponent<WindowMetaTab>();
-            tab.tab_elements = new List<Transform> { _body };
-            if (header != null) tab.tab_elements.Insert(0, header);
-            tab.tab_action = new WindowMetaTabEvent();
-            tab.tab_action.AddListener(t =>
-            {
-                _section.Reset();
-                container.showTab(t);
-                Refresh();
-            });
-            AccessTools.Field(typeof(WindowMetaTab), "container").SetValue(tab, container);
-            EditTabs(container, l => { if (!l.Contains(tab)) l.Add(tab); });
-            button.SetActive(Settings.ParliamentEnabled);
-            AccessTools.Method(typeof(WindowMetaTabButtonsContainer), "refillTabsWithContent")?.Invoke(container, null);
-            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)tabs);
+            AddMetaTab(pWindow, container, template, TabName, ParliamentWindow.IconPath, anchor != null ? anchor.GetSiblingIndex() + 1 : tabs.childCount,
+                new List<Transform> { _body }, () =>
+                {
+                    _section.Reset();
+                    Refresh();
+                }, Settings.ParliamentEnabled);
         }
 
         struct Seat

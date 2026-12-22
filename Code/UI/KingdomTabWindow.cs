@@ -57,8 +57,8 @@ namespace DiplomacyOverhaul
 
         public void Init()
         {
-            DestroyWindow(id);
-            DestroyWindow(WindowId);
+            UiKit.DestroyWindow(id);
+            UiKit.DestroyWindow(WindowId);
             _window = null;
             _active = null;
             _tabsBar = null;
@@ -71,23 +71,6 @@ namespace DiplomacyOverhaul
             }
             KingdomWindow tabs = KingdomTabs();
             if (tabs != null) EnsureButtons(tabs);
-        }
-
-        static void DestroyWindow(string pId)
-        {
-            if (ScrollWindow._all_windows.TryGetValue(pId, out ScrollWindow old) && old != null)
-            {
-                // 销毁旧窗口前须先关闭并清理 WindowHistory，否则原版切窗状态机卡死或遍历已销毁窗口报错。
-                if (old.gameObject.activeSelf) ScrollWindow.hideAllEvent(false);
-                WindowHistory.list.RemoveAll(h => h.window == old || h.window == null);
-                Object.Destroy(old.gameObject);
-            }
-            ScrollWindow._all_windows.Remove(pId);
-            if (AssetManager.window_library.dict.TryGetValue(pId, out WindowAsset asset))
-            {
-                AssetManager.window_library.dict.Remove(pId);
-                AssetManager.window_library.list.Remove(asset);
-            }
         }
 
         static KingdomWindow KingdomTabs() =>

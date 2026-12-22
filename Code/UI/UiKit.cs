@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -89,6 +90,86 @@ namespace DiplomacyOverhaul
                 child.SetActive(false);
                 UnityEngine.Object.Destroy(child);
             }
+        }
+
+        public static void DestroyWindow(string pId)
+        {
+            if (ScrollWindow._all_windows.TryGetValue(pId, out ScrollWindow old) && old != null)
+            {
+                // 销毁旧窗口前须先关闭并清理 WindowHistory，否则原版切窗状态机卡死或遍历已销毁窗口报错。
+                if (old.gameObject.activeSelf) ScrollWindow.hideAllEvent(false);
+                WindowHistory.list.RemoveAll(h => h.window == old || h.window == null);
+                UnityEngine.Object.Destroy(old.gameObject);
+            }
+            ScrollWindow._all_windows.Remove(pId);
+            if (AssetManager.window_library.dict.TryGetValue(pId, out WindowAsset asset))
+            {
+                AssetManager.window_library.dict.Remove(pId);
+                AssetManager.window_library.list.Remove(asset);
+            }
+        }
+
+        // 在原版窗口中加装页签：复制 pTemplate 按钮，名称与悬停说明取 pName 对应的语言键，点击后切换内容并调用 pShown
+        public static void AddMetaTab(Component pWindow, WindowMetaTabButtonsContainer pContainer, Transform pTemplate, string pName,
+            string pIcon, int pIndex, List<Transform> pElements, Action pShown, bool pActive = true)
+        {
+            Transform tabs = pTemplate.parent;
+            GameObject button = UnityEngine.Object.Instantiate(pTemplate.gameObject, tabs);
+            button.name = pName;
+            foreach (Component c in button.GetComponents<Component>())
+                if (c is DragOrderElement || c is UnityEngine.EventSystems.EventTrigger) UnityEngine.Object.DestroyImmediate(c);
+            button.transform.SetSiblingIndex(pIndex);
+            Image icon = button.transform.Find("Icon")?.GetComponent<Image>();
+            if (icon != null) icon.sprite = SpriteTextureLoader.getSprite(pIcon);
+            TipButton tip = button.GetComponent<TipButton>();
+            if (tip != null)
+            {
+                tip.textOnClick = pName;
+                tip.textOnClickDescription = pName + "_description";
+                tip.text_description_2 = "";
+            }
+            WindowMetaTab tab = button.GetComponent<WindowMetaTab>();
+            tab.tab_elements = pElements;
+            Transform header = pWindow.transform.Find("Background/Scroll View/Viewport/Header/header_top");
+            if (header != null) pElements.Insert(0, header);
+            tab.tab_action = new WindowMetaTabEvent();
+            tab.tab_action.AddListener(t =>
+            {
+                pContainer.showTab(t);
+                pShown();
+            });
+            AccessTools.Field(typeof(WindowMetaTab), "container").SetValue(tab, pContainer);
+            EditTabs(pContainer, l => { if (!l.Contains(tab)) l.Add(tab); });
+            button.SetActive(pActive);
+            RefillTabs(pContainer);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)tabs);
+        }
+
+        public static bool RemoveMetaTab(WindowMetaTabButtonsContainer pContainer, Transform pTabs, string pName)
+        {
+            Transform old = pTabs?.Find(pName);
+            if (old == null) return false;
+            WindowMetaTab tab = old.GetComponent<WindowMetaTab>();
+            if (tab != null && pContainer != null)
+            {
+                EditTabs(pContainer, l => l.Remove(tab));
+                if (pContainer.isActiveTab(tab)) pContainer.showTab("Info");
+            }
+            UnityEngine.Object.DestroyImmediate(old.gameObject);
+            return true;
+        }
+
+        public static void RefillTabs(WindowMetaTabButtonsContainer pContainer) =>
+            AccessTools.Method(typeof(WindowMetaTabButtonsContainer), "refillTabsWithContent")?.Invoke(pContainer, null);
+
+        // 替换新列表：原版切换页签时可能正遍历 _tabs，直接修改会触发集合修改异常。
+        static void EditTabs(WindowMetaTabButtonsContainer pContainer, Action<List<WindowMetaTab>> pEdit)
+        {
+            var field = AccessTools.Field(typeof(WindowMetaTabButtonsContainer), "_tabs");
+            if (!(field.GetValue(pContainer) is List<WindowMetaTab> old)) return;
+            var copy = new List<WindowMetaTab>(old);
+            pEdit(copy);
+            field.SetValue(pContainer, copy);
         }
 
         public static RectTransform Box(Transform pParent, float pX, float pY, float pW, float pH, string pName = "box")
