@@ -1,0 +1,13 @@
+The first image is ONE original WorldBox icon (a 28x28 sprite scaled up): a purple person sitting in calm meditation with closed eyes, a mark on the forehead and two white arcs over the head. The second image shows other original WorldBox icons with the same purple people, for style.
+
+Make variants of the FIRST icon. Keep the same purple person, the same flat simple shapes, the same few purple tones, the same size and the same amount of detail. Change only what each cell asks for. The icon is for a power called "Withdraw Divine Will": a god had been bending the minds of noble clans, and now lets go, so they think for themselves again. Gold is the colour of the divine influence.
+
+Draw a 3x2 sheet, left to right, top to bottom:
+1. The person wears a small golden crown with an orange shade, like the crowned person in the second image; the two arcs above are golden and broken into short pieces drifting up and away.
+2. The person's eyes are now open, two plain white pixels blocks; the two arcs are golden and are lifting off, higher above the head than before.
+3. The two arcs are white and a few golden square sparks are bouncing off them, outside, on both sides.
+4. The arcs are replaced by a flat golden halo ring floating away above the head, slightly tilted.
+5. The person wears the small golden crown, eyes closed, with the two white arcs unchanged.
+6. The person's eyes are open and a wisp of golden smoke leaves the top of the head.
+
+Strict rules: this is NOT a detailed fantasy RPG icon. Flat colour areas, very few shades, no ornaments, no golden outlines, no armour, no facial features other than the eyes, no gradients, no anti-aliasing, no text. Chunky square pixels, every block exactly the same size, each icon about 16 to 18 blocks wide and centered in its own equal cell, taking about 55% of the cell width. Background flat uniform medium grey (#808080), no borders, no labels, no shadows on the background.
