@@ -231,11 +231,19 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 case "mil":
                 {
-                    int guardArmies = 0, guardUnits = 0, members = 0, stations = 0, armies = 0, unpaidCities = 0, unpaidKingdoms = 0;
+                    int guardArmies = 0, guardUnits = 0, members = 0, foreign = 0, attacking = 0, stations = 0, armies = 0, unpaidCities = 0, unpaidKingdoms = 0;
                     foreach (Army army in World.world.armies)
                     {
                         armies++;
-                        if (Guard.Is(army)) { guardArmies++; guardUnits += army.countUnits(); }
+                        if (Guard.Is(army))
+                        {
+                            guardArmies++;
+                            guardUnits += army.countUnits();
+                            Kingdom owner = Orders.KingdomOf(army);
+                            foreach (Actor u in army.units)
+                                if (u.isAlive() && u.kingdom != owner) foreign++;
+                        }
+                        if (Orders.Target(army) != null) attacking++;
                         if (Orders.HasStation(army)) stations++;
                     }
                     foreach (Kingdom k in World.world.kingdoms)
@@ -257,7 +265,12 @@ namespace DiplomacyOverhaul.Perf
                         if (y == year) settled++;
                     }
                     Log($"  year={year} month={Date.getCurrentMonth()} settledThisYear={settled}/{alive} months={string.Join(",", World.world.kingdoms.Where(k => k.isAlive()).Select(k => k.id % 12 + 1).OrderBy(m => m))}");
-                    Log($"  military={Military.On} armies={armies} guardArmies={guardArmies} guardUnits={guardUnits} members={members} stations={stations} unpaidKingdoms={unpaidKingdoms} unpaidCities={unpaidCities}");
+                    var doing = World.world.armies.Where(x => Orders.HasUnits(x) && Orders.Target(x) != null && !x.getCaptain().isRekt())
+                        .GroupBy(x => (Guard.Is(x) ? "禁军" : "地方军") + (x.getCaptain().current_tile.isSameIsland(Orders.Target(x).getTile()) ? "同岛:" : "跨海:")
+                            + (x.getCaptain().isFighting() ? "交战" : x.getCaptain().ai?.task?.id ?? "-"))
+                        .OrderByDescending(g => g.Count()).Select(g => g.Key + "×" + g.Count());
+                    Log("  进攻中的队长 " + string.Join(" ", doing));
+                    Log($"  military={Military.On} armies={armies} guardArmies={guardArmies} guardUnits={guardUnits} members={members} foreign={foreign} attacking={attacking} cityTargets={World.world.cities.Count(c => c.target_attack_city != null)} stations={stations} unpaidKingdoms={unpaidKingdoms} unpaidCities={unpaidCities}");
                     break;
                 }
                 case "settings":

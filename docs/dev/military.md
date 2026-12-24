@@ -1,12 +1,25 @@
 # 战争与军队
 
-原版军队缺乏持久「指令」状态：城市选定进攻目标后，队长每完成单个动作即在闲逛、集结、社交间随机切换。本模块向单位行为链注入持久指令层，支持玩家手动指挥任意军队以及国家统一调度中央[禁军](#禁军)；玩家指令解除后，地方军交还原版 AI，禁军交还国家调度。
+原版军队缺乏持久「指令」状态：城市选定进攻目标后，队长每完成单个动作即在闲逛、集结、社交间随机切换。本模块向单位行为链注入持久指令层，支持玩家手动指挥任意军队以及国家统一调度中央[禁军](#禁军)；玩家指令解除后，地方军交还城主，禁军交还国家调度。
+
+## 归属与指挥
+
+| 军队 | 效忠对象 | 军饷 | 平时指挥 |
+|---|---|---|---|
+| 禁军 | 国家（`army._kingdom`，随存档保留，不随队长国籍改变） | 国库 | 国家调度 |
+| 地方军 | 所在城的城主，城市易主时随城转移 | 城市仓库 | 城主（贵族私兵）或月度调度 |
+
+- **城市的职责**：仅提供兵源与补给，不参与指挥。原版无城士兵不取得士兵工作，且国家兵力按城累加，故禁军士兵仍挂靠一座户籍城，户籍可由国家改挂。
+- **读取目标**：进攻目标只存于军队。士兵决策、队长进攻任务、运兵船航向与地图箭头均经 `Orders.AttackZone` 读取所在军队的目标；关闭军队大修或军事系统熔断时该方法回落至原版的 `city.target_attack_zone`。
+- **城市易主**（`Guard.Evacuate`）：不论攻占、起事、加入叛军、割让、分封或焚毁，禁军户籍均在转移前迁往首都，士兵留在原国；所失即首都时迁往建筑最多的本国城市。
+- **失去最后一座城**：被攻占则禁军解散；和平并入或整城自立则整编转入新国并重新命名（`Guard.HandOver`）。吞并整国（`CityActions.Annex`）期间不逐城迁移户籍，完成后一次整编。
+- **兵变**：[兵变危机](situations.md#兵变危机)期间，领头将领所部（禁军或地方军）开赴并驻守首都，国家与城主不得调动，玩家指令优先；危机结束后恢复原有指挥。
 
 ## 指令类型
 
 | 目标类型 | 指令 | 规则与持久化 |
 |---|---|---|
-| 外国城市 | **进攻** | 若尚未交战则先宣战（附庸不可对外宣战；进攻己方阵营立即解除附庸关系）。地方军覆写所属城进攻目标，禁军覆写编队目标（落点随机取目标城建筑）。跳过原版 70% 兵力门槛并立即召回士兵跟队；目标城不复存在或不再敌对时自动解除。持久化于 `army.data`（`vd_guard_target`），禁军与地方军、玩家指令与国家调度共用；地方军所属城的 `target_attack_*` 仅为其投影，随城市决策写回。 |
+| 外国城市 | **进攻** | 若尚未交战则先宣战（附庸不可对外宣战；进攻己方阵营立即解除附庸关系）。落点随机取目标城建筑。无视 70% 兵力门槛并立即召回士兵跟队；目标城不复存在或不再敌对时自动解除。持久化于 `army.data`（`vd_guard_target`），禁军与地方军、玩家指令与国家调度共用。 |
 | 本国或同[阵营](vassals.md#阵营)城市 | **驻扎** | 队长于城心 4 格内巡逻，遇入侵敌军（与城主国及驻军国均交战的士兵、城主或君主）动态追击最近者；期间禁止挑选进攻目标与士兵散逸。持久化于 `army.data`（`vd_garrison`），城市失守或不再友方时自动解除。 |
 | 城外空地（含荒野与无主城） | **扎营** | 行为同驻扎，于指定地块 4 格内活动。持久化于 `vd_hold`，地形变为水域或山地时自动解除。 |
 | 当前驻地或营地附近 | **解除** | 清除手动指令，交还自动控制。 |
@@ -23,7 +36,8 @@
 
 ### 兵员与编队
 
-- **名额与调配**：新兵优先补足禁军空额（国库不足或禁军欠饷时仅征地方兵）。禁军士兵户籍保留于原籍城；每月向名额动态收敛（超额则将境内禁军退回地方，不足则自境内非战斗地方兵抽调，不抽地方军队长，受国库财政门槛与欠饷约束）。原籍城沦陷时对应禁军士兵就地溃散；城市和平易手时退回新国地方兵。
+- **名额只管补充**：全国禁军未达总名额（各城名额之和）时，新兵优先补足本城禁军空额并立即编队（国库不足或禁军欠饷时仅征地方兵）。达到总名额即停止补充，现有编制的存续由[军饷与欠饷](economy.md#军饷与欠饷)决定。
+- **每月调配**：① 户籍城超编者先退回本城地方军，以地方军空位为限（仅限境内非战斗士兵，队长不退）；② 其余超编者改挂至名额未满的城市；③ 仍有空缺时自境内非战斗地方兵抽调（不抽地方军队长，受国库财政门槛与欠饷约束）；④ 仍超编者保留。禁军不受原版城市兵额裁汰，也不占用户籍城的地方兵名额。
 - **编队与合编**：单支编队上限 100 人，命名为「国名禁军 + 罗马数字」。新兵就近编入同大陆任意本国城内的未满编禁军（无则新建）。每月派发任务前，同城驻守且无出征/救援/换防任务的编队自动相互补员（都城驻防最前，余者按人数降序补满至 100，空编自动解散），确保单城至多一支未满编队。原版军队名单延迟重建，模组调动与离队时同步 `army.units`，人数在同一调用内即为实际值。
 
 ### 国家调度
@@ -73,11 +87,11 @@
 
 ## 地方军
 
-贵族私兵制下地方军沿用原版逻辑（达兵额 70% 进攻最近敌城）；其余兵制下按月调度，以防卫为主：本城遇袭回防 → 战时驻防最近边境城（攻占敌城后前移驻地）→ 同驻地合计兵力 ≥ 相邻且可达的敌城守军时协同出击 → 和平期解除驻扎归建。原版城市自主挑目标出兵逻辑停用。
+贵族私兵制下由城主按原版规则出兵（达兵额 70% 时进攻最近的可到达敌城，回城后兵力不足则撤销目标，`LocalAI.Decide`）；其余兵制下按月调度，以防卫为主：本城遇袭回防 → 战时驻防最近边境城（攻占敌城后前移驻地）→ 同驻地合计兵力 ≥ 相邻且可达的敌城守军时协同出击 → 和平期解除驻扎归建。原版城市自主挑目标出兵逻辑停用。
 
 ## 跨海与补员
 
-- **跨海运兵**：目标与部队异大陆时，每支军队独立生成打车单（不拼单），于队长脚下登船。优先调用同大陆可达港口水域的空闲运输船，无则就地免费建船（不受海军方针上限限制）；无港口则提示无法渡海。驻扎/扎营目标跨海时调用 `force_into_a_boat` 强制登船（同军每月至多重试一次）。港口归属大陆取 `Docks.getIsland`。
+- **跨海运兵**：目标与部队异大陆时，每支军队独立生成打车单（不拼单），于队长脚下登船。优先调用同大陆可达港口水域的空闲运输船，无则就地免费建船（不受海军方针上限限制）；无港口则提示无法渡海。驻扎/扎营目标跨海时调用 `force_into_a_boat` 强制登船（同军每月至多重试一次）。有指令的军队不自行乘船返回户籍城；载有士兵的船只驶向所载军队的目的地。港口归属大陆取 `Docks.getIsland`。
 - **异地补员**：队长身处同大陆任意本国城市时，新兵直接跨城编入，无须等待队长返回原籍城。
 
 ## 攻城
@@ -86,7 +100,7 @@
 
 ## 关闭军队大修
 
-关闭设置项「军队大修」时，停用本页全部规则与[军饷](economy.md#军饷与欠饷)：解散禁军退回原籍城、清除全部指令与积欠、移除工具栏战争神力、隐藏议会军事与财政重心三项政策（陆伤归零、每港 1 船不拆既有船），国库仍保留税收、密谋与赔款功能。重开时禁军随月度调配自然重建。批处理补丁（`Patch_GuardVerifier` 等）因兼任异常隔离保持挂载，无禁军时直通原版。
+关闭设置项「军队大修」时，停用本页全部规则与[军饷](economy.md#军饷与欠饷)：解散禁军退回原籍城、清除全部指令与积欠、移除工具栏战争神力、隐藏议会军事与财政重心三项政策（陆伤归零、每港 1 船不拆既有船），国库仍保留税收、密谋与赔款功能。关闭状态下读入含禁军的存档时同样解散。重开时禁军随月度调配自然重建。
 
 ## 实现与挂点
 
@@ -97,6 +111,6 @@
 | `Armory.cs`、`Perf/Dev/ArmsDev.cs` | 制式军械全流程与开发命令 `arms` |
 | `Powers.cs`、`BoxCommand.cs`、`UI/ArmyView.cs`、`Visuals.cs` | 战争神力、框选右键、窗口命令/任务行与地图反馈 |
 
-持久化键：`actor.data`（`vd_guard_member`、`vd_arms_role` 1 近战/2 弓手）；`army.data`（`vd_guard`、`vd_guard_target`、`vd_army_task`、`vd_garrison`、`vd_hold`、`vd_guard_duty`、`vd_guard_sector`、`vd_guard_step`、`vd_guard_arrived`）；`kingdom.data` / `city.data`（`vd_arms_tier`、`vd_arms_common`、`vd_arms_settled`）；`item.data`（`vd_arms_official`、`vd_arms_local`）。
+持久化键：`actor.data`（`vd_arms_role` 1 近战/2 弓手）；是否为禁军以所在军队的 `vd_guard` 判定；`army.data`（`vd_guard`、`vd_guard_target`、`vd_army_task`、`vd_garrison`、`vd_hold`、`vd_guard_duty`、`vd_guard_sector`、`vd_guard_step`、`vd_guard_arrived`）；`kingdom.data` / `city.data`（`vd_arms_tier`、`vd_arms_common`、`vd_arms_settled`）；`item.data`（`vd_arms_official`、`vd_arms_local`）。
 
-原版挂点：`CityBehCheckAttackZone.execute`、`BehFindRandomTile.execute`、`warrior_army_follow_leader`、`Actor.isAbleToSkipPriorityLevels`、`City.isOkToSendArmy`、`BatchActors.b4_checkTaskVerifier` / `b6_0_updateDecision` / `b6_updateAI`（帧级临时替换户籍城进攻目标并逐单位异常隔离）、`CityBehCheckArmy.execute`、`City.makeWarrior`、`Army.generateName` / `save`、`BehCheckCityActorArmyGroup.execute`、`TaxiManager.newRequest`、`BehCityActorCheckAttack.execute`、`City.updateCapture`、`PlayerControl`、`HotkeyLibrary.escapeAction`、`Zones.getForcedMapMode`、`TooltipLibrary.showArmy`、`ArmyWindow.showStatsRows`、`BehCheckCanRepairEquipment.execute`、`BehRepairEquipment.execute`。
+原版挂点：`City.joinAnotherKingdom`、`City.makeOwnKingdom`、`City.removeSoldiers`、`City.destroyCity`、`Kingdom.decreaseHappinessFromRazedCity`（焚城）、`City.checkIfWarriorStillOk`、`CityBehCheckAttackZone.execute`、`BehVerifierAttackZone.execute`、`BehCityActorWarriorTaxiCheck.execute`、`BehTaxiCheck.execute`、`BehBoatTransportCheck.execute`、`BehFindRandomTile.execute`、决策 `warrior_army_follow_leader` / `warrior_army_leader_move_to_attack_target` / `warrior_army_captain_idle_walking_city` / `warrior_army_captain_waiting`、图层 `arrows_army_targets` / `debug_kingdom_attack_targets`、`Actor.isAbleToSkipPriorityLevels`、`CityBehCheckArmy.execute`、`City.makeWarrior`、`Army.generateName` / `save`、`BehCheckCityActorArmyGroup.execute`、`TaxiManager.newRequest`、`BehCityActorCheckAttack.execute`、`City.updateCapture`、`PlayerControl`、`HotkeyLibrary.escapeAction`、`Zones.getForcedMapMode`、`TooltipLibrary.showArmy`、`ArmyWindow.showStatsRows`、`BehCheckCanRepairEquipment.execute`、`BehRepairEquipment.execute`。

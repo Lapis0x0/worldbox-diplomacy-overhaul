@@ -12,10 +12,10 @@
 
 | 原版方法 | 补丁位置 | 触发特征 |
 |---|---|---|
-| `BatchActors.b4_checkTaskVerifier`、`b6_0_updateDecision`、`b6_updateAI` | `Guard.cs` | 接管单位批循环，每单位每帧 3 次 |
+| `BatchActors.b4_checkTaskVerifier`、`b6_0_updateDecision`、`b6_updateAI` | `Isolation.cs` | 接管单位批循环，每单位每帧 3 次 |
 | `Actor.updateStats` | `Policies.cs`（单位伤害倍数） | 属性标脏时并行线程执行，严禁访问 Unity 接口或非线程安全缓存 |
 | `Actor.isAbleToSkipPriorityLevels` | `Orders.cs` | 每次单位决策 |
-| 军队与攻城行为（`BehCheckCityActorArmyGroup`、`BehFindRandomTile`、`BehCityActorCheckAttack`） | `Orders.cs`、`Guard.cs`、`Siege.cs` | 每个执行对应行为的单位 |
+| 军队与攻城行为（`BehCheckCityActorArmyGroup`、`BehFindRandomTile`、`BehCityActorCheckAttack`、`BehVerifierAttackZone`、`BehCityActorWarriorTaxiCheck`、`BehTaxiCheck`、`BehBoatTransportCheck`、`City.checkIfWarriorStillOk`） | `Orders.cs`、`Guard.cs`、`Siege.cs`、`Transport.cs` | 每个执行对应行为的单位 |
 | `DiplomacyManager.getRelation` | `Compat.cs` | 原版高频调用，内部存在字符串键拼接 |
 | `ProjectileManager.updateProjectiles`、`Projectile.checkHitOnNearbyUnits` | `Isolation.cs`、`Compat.cs` | 每支飞行中弹道每帧执行 |
 | `BehGenerateLootFromHouse.execute` | `Buildings.cs`（市场） | 居民归家产金时执行，大世界每秒数百次 |
@@ -27,7 +27,7 @@
 | `City.updateCapture` | `Siege.cs` | 每城每 0.1 秒 |
 | `City.update`、`War.update` 及各子系统 `update` | `Isolation.cs` | 每帧每对象/子系统，仅挂 Finalizer |
 | `War.update` | `PeaceTalks.cs` | 每场战争每帧 |
-| 城市 AI（`CityBehCheckAttackZone`、`CityBehCheckArmy`、`CityBehCheckLeader.checkFindLeader`）、`City.isOkToSendArmy` | `Orders.cs`、`Guard.cs`、`Offices.cs` | 随城市决策周期 |
+| 城市 AI（`CityBehCheckAttackZone`、`CityBehCheckArmy`、`CityBehCheckLeader.checkFindLeader`） | `Orders.cs`、`Guard.cs`、`Offices.cs` | 随城市决策周期 |
 | `KingdomBehCheckKing` | `Regime.cs`、`Succession.cs` | 随王国决策周期 |
 | `City.getArmyMaxMultiplier`、`City.getLimitOfBuildingsType`、`CityBehCheckFarms.behFindTileForFarm`、`BuildingTower.checkTargets` | `Buildings.cs` | 征兵、建造（每城 5s × ~15 项）、状态重算、箭塔装填及城市名牌读取 |
 | `ArmyManager.update` | `Guard.cs` | 每帧；`Guard.Tick` 每秒全军同帧执行 |
@@ -108,6 +108,8 @@
 | `World.world.units` | 遍历全图全部单位 | 单轮至多一次 |
 | `World.world.kingdoms` | 遍历全图全部王国 | 禁入按王国循环（防平方阶） |
 | `Sectors(` | 年度首次遍历全国及邻接区块，随后查缓存 | 仅用于禁军和平部署（全图约 区块数 × 8） |
+| `Guard.Members(` | 遍历全图军队及该国全部禁军 | 仅用于年结、军械续发与欠饷变动；征兵路径用缓存 60 帧的 `KingdomMembers` |
+| `Evacuate(` | 遍历该城全部单位 | 仅用于城市易主与毁灭 |
 | `World.world.armies` | 遍历全图全部军队 | 禁入按城循环，先按城建索引（见 `GuardAI.Pressure`） |
 | `World.world.cities` | 遍历全图全部城市 | 同上 |
 | `recalculateNeighbourCities(` | 原版重算单城邻城 | 禁止在广度搜索节点内调用 |

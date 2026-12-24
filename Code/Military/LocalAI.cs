@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityPools;
 
 namespace DiplomacyOverhaul
 {
@@ -17,6 +18,40 @@ namespace DiplomacyOverhaul
 
         static void SetTask(Army a, int pTask) => a.data.set(Guard.KeyTask, pTask);
 
+        // 城市决策周期调用。贵族私兵由城主按原版规则出兵：兵力达兵额 70% 时进攻最近的可到达敌城，
+        // 回城后兵力不足则撤销目标
+        internal static void Decide(City pCity, Army pArmy)
+        {
+            if (Orders.Apply(pArmy))
+            {
+                City target = Orders.Target(pArmy);
+                if (target == null || Task(pArmy) != Guard.TaskNone || Conservative(pCity.kingdom)) return;
+                if (!target.reachableFrom(pCity) || (pArmy.isGroupInCityAndHaveLeader() && !pCity.isOkToSendArmy())) Orders.SetTarget(pArmy, null);
+                return;
+            }
+            if (Conservative(pCity.kingdom) || !pCity.isOkToSendArmy()) return;
+            City nearest = NearestEnemy(pCity);
+            if (nearest != null) Orders.SetTarget(pArmy, nearest);
+        }
+
+        static City NearestEnemy(City pCity)
+        {
+            City best = null;
+            float bestDist = float.MaxValue;
+            using (var pool = new ListPool<City>(World.world.cities.Count))
+            {
+                World.world.wars.getWarCities(pCity.kingdom, pool);
+                foreach (City c in pool)
+                {
+                    float d = Toolbox.SquaredDistVec2Float(c.city_center, pCity.city_center);
+                    if (d >= bestDist || !c.reachableFrom(pCity)) continue;
+                    best = c;
+                    bestDist = d;
+                }
+            }
+            return best;
+        }
+
         public static void UpdateAll(List<Army> pAll)
         {
             var byKingdom = new Dictionary<Kingdom, List<Army>>();
@@ -27,7 +62,7 @@ namespace DiplomacyOverhaul
                 if (!Conservative(k))
                 {
                     int task = Task(a);
-                    if (task == TaskStation || task == TaskAttack)
+                    if (task == TaskStation || task == TaskAttack || task == GuardAI.TaskMutiny)
                     {
                         Orders.Clear(a);
                         SetTask(a, Guard.TaskNone);

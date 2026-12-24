@@ -10,6 +10,7 @@ namespace DiplomacyOverhaul
         const int TaskAttack = 1, TaskRescue = 2, TaskRest = 3, TaskStandby = 4;
         // 任务编号 5 保留给 Guard.TaskPlayer
         const int TaskCapital = 6, TaskPatrol = 7, TaskRelieve = 8;
+        internal const int TaskMutiny = 9;
         const string KeyTaskCity = "vd_army_task_city";
         const string KeyStart = "vd_army_start";
         const string KeySince = "vd_army_since";
@@ -165,7 +166,7 @@ namespace DiplomacyOverhaul
                 Kingdom k = Orders.KingdomOf(a);
                 if (k == null || !k.isAlive()) continue;
                 all.Add(a);
-                if (!Guard.Is(a)) continue;
+                if (!Guard.Is(a) || Mutinous(k, a)) continue;
                 if (!byKingdom.TryGetValue(k, out List<Army> list)) byKingdom[k] = list = new List<Army>();
                 list.Add(a);
             }
@@ -183,12 +184,26 @@ namespace DiplomacyOverhaul
             try
             {
                 foreach (var kv in byKingdom) Update(kv.Key, kv.Value, vassals);
+                all.RemoveAll(a => Guard.Is(a) || Mutinous(Orders.KingdomOf(a), a));
                 LocalAI.UpdateAll(all);
+                foreach (Kingdom k in World.world.kingdoms) March(k, Mutiny.Troops(k));
             }
             finally
             {
                 Transport.Quiet = false;
             }
+        }
+
+        // 兵变期间领头将领所部只听将领号令，国家与城主不得调动
+        static bool Mutinous(Kingdom pKingdom, Army a) => Mutiny.Troops(pKingdom) == a;
+
+        static void March(Kingdom pKingdom, Army a)
+        {
+            City capital = pKingdom.capital;
+            if (!Orders.HasUnits(a) || Task(a) == Guard.TaskPlayer || capital == null || capital.isRekt()) return;
+            if (Task(a) == TaskMutiny && Orders.GetGarrison(a) == capital) return;
+            Orders.MoveArmy(a, capital);
+            SetTask(a, TaskMutiny, capital);
         }
 
         static void Update(Kingdom pKingdom, List<Army> pGroups, Dictionary<Kingdom, List<Kingdom>> pVassals)
@@ -279,6 +294,9 @@ namespace DiplomacyOverhaul
                     return true;
                 case TaskStandby:
                     if (!Orders.HasStation(g)) g.data.set(Guard.KeyTask, Guard.TaskNone);
+                    return false;
+                case TaskMutiny:
+                    g.data.set(Guard.KeyTask, Guard.TaskNone);
                     return false;
                 default:
                     return false;
@@ -694,7 +712,9 @@ namespace DiplomacyOverhaul
 
         internal static string Duty(Army pArmy)
         {
-            if (!Guard.Is(pArmy) || !Orders.HasUnits(pArmy)) return null;
+            if (!Orders.HasUnits(pArmy)) return null;
+            if (Task(pArmy) == TaskMutiny) return LM.Get("vd_sit_mutiny_army");
+            if (!Guard.Is(pArmy)) return null;
             switch (Task(pArmy))
             {
                 case TaskCapital:
@@ -728,7 +748,7 @@ namespace DiplomacyOverhaul
             pArmy.data.get(KeyArrived, out float arrived, -1f);
             float now = (float)World.world.getCurWorldTime();
             string years = duty < 0f ? "-" : ((now - duty) / Clock.YearLength).ToString("0.0");
-            return $"{pArmy.name} units={pArmy.countUnits()} task={Task(pArmy)} at={Tile(pArmy).zone_city?.name ?? "-"} duty={years}y sector={Sector(pArmy)} step={step} arrived={(arrived >= 0f)}";
+            return $"{pArmy.name} units={pArmy.countUnits()} task={Task(pArmy)} at={Tile(pArmy).zone_city?.name ?? "-"} duty={years}y sector={Sector(pArmy)} step={step} arrived={(arrived >= 0f)} target={Orders.Target(pArmy)?.name ?? "-"} doing={pArmy.getCaptain()?.ai?.task?.id ?? "-"}";
         }
 
         internal static Kingdom StrongestNeighbor(Kingdom pKingdom, out float pPower)

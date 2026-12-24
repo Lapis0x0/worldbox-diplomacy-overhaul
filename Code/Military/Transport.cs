@@ -188,4 +188,72 @@ namespace DiplomacyOverhaul
             catch (Exception e) { Safety.Fail(Sys.Military, "军队摆渡", e); return true; }
         }
     }
+
+    // 以下三处原版读取所属城的进攻目标，改读所在军队的目标
+    [HarmonyPatch(typeof(ai.behaviours.BehCityActorWarriorTaxiCheck), nameof(ai.behaviours.BehCityActorWarriorTaxiCheck.execute))]
+    static class Patch_AttackTaxi
+    {
+        static bool Prefix(Actor pActor, ref ai.behaviours.BehResult __result)
+        {
+            if (!Safety.On(Sys.Military)) return true;
+            try
+            {
+                if (!Military.On) return true;
+                __result = ai.behaviours.BehResult.Stop;
+                City here = pActor.current_tile.zone_city;
+                if (here != null && here.kingdom.isEnemy(pActor.kingdom)) return false;
+                TileZone zone = Orders.AttackZone(pActor);
+                if (zone == null || zone.centerTile.isSameIsland(pActor.current_tile)) return false;
+                TaxiManager.newRequest(pActor, zone.centerTile);
+                __result = ai.behaviours.BehResult.Continue;
+                return false;
+            }
+            catch (Exception e) { Safety.Fail(Sys.Military, "出征登船", e); return true; }
+        }
+    }
+
+    // 有指令的军队由指令决定去向，士兵不自行乘船返回户籍城
+    [HarmonyPatch(typeof(ai.behaviours.BehTaxiCheck), nameof(ai.behaviours.BehTaxiCheck.execute))]
+    static class Patch_ReturnTaxi
+    {
+        static bool Prefix(Actor pActor, ref ai.behaviours.BehResult __result)
+        {
+            if (!Safety.On(Sys.Military)) return true;
+            try
+            {
+                if (!Military.On || !pActor.isWarrior() || !pActor.hasArmy()) return true;
+                if (Orders.Target(pActor.army) == null && !Orders.HasStation(pActor.army)) return true;
+                __result = ai.behaviours.BehResult.Stop;
+                return false;
+            }
+            catch (Exception e) { Safety.Fail(Sys.Military, "返乡登船", e); return true; }
+        }
+    }
+
+    [HarmonyPatch(typeof(ai.behaviours.BehBoatTransportCheck), nameof(ai.behaviours.BehBoatTransportCheck.execute))]
+    static class Patch_BoatDestination
+    {
+        static bool Prefix(ai.behaviours.BehBoatTransportCheck __instance, Actor pActor, ref ai.behaviours.BehResult __result)
+        {
+            if (!Safety.On(Sys.Military)) return true;
+            try
+            {
+                if (!Military.On || !__instance.boat.hasPassengers()) return true;
+                WorldTile dest = null;
+                foreach (Actor unit in __instance.boat.getPassengers())
+                {
+                    if (unit.isRekt() || !unit.hasArmy()) continue;
+                    dest = Orders.AttackZone(unit)?.centerTile ?? Orders.Destination(unit.army);
+                    if (dest != null) break;
+                }
+                if (dest == null) return true;
+                __instance.checkHomeDocks(pActor);
+                __instance.boat.taxi_target = dest;
+                pActor.beh_tile_target = dest;
+                __result = __instance.forceTask(pActor, "boat_transport_go_unload", false);
+                return false;
+            }
+            catch (Exception e) { Safety.Fail(Sys.Military, "运兵航向", e); return true; }
+        }
+    }
 }

@@ -129,6 +129,14 @@ namespace DiplomacyOverhaul
 
         internal static Actor Leader(Kingdom pKingdom) => Situations.ActorOf(pKingdom, Def, RoleLeader);
 
+        // 兵变期间领头将领所领的军队
+        internal static Army Troops(Kingdom pKingdom)
+        {
+            if (!Situations.IsActive(pKingdom, Def)) return null;
+            Actor leader = Leader(pKingdom);
+            return leader != null && Regime.IsGeneral(leader) ? leader.army : null;
+        }
+
         static string LeaderName(Kingdom pKingdom) => Situations.ActorName(pKingdom, Def, RoleLeader);
 
         static void Result(Kingdom pKingdom, string pKey, params string[] pPairs)

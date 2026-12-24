@@ -86,6 +86,19 @@ namespace DiplomacyOverhaul
             }
         }
 
+        // 城心与队长不同岛时改取同岛的任一城区
+        internal static WorldTile InnerTile(Actor pActor, City pCity)
+        {
+            WorldTile center = pCity.getTile();
+            if (center != null && center.isSameIsland(pActor.current_tile)) return center;
+            foreach (TileZone zone in pCity.zones)
+            {
+                WorldTile tile = zone.tiles.GetRandom();
+                if (tile.isSameIsland(pActor.current_tile)) return tile;
+            }
+            return null;
+        }
+
         public static void Overwhelm(City pCity, float pTicksBefore, float pElapsed)
         {
             Kingdom owner = pCity.kingdom;
@@ -113,23 +126,24 @@ namespace DiplomacyOverhaul
     [HarmonyPatch(typeof(ai.behaviours.BehCityActorCheckAttack), nameof(ai.behaviours.BehCityActorCheckAttack.execute))]
     static class Patch_SiegeHunt
     {
-        static void Postfix(Actor pActor, ai.behaviours.BehResult __result)
+        static bool Prefix(Actor pActor, ref ai.behaviours.BehResult __result)
         {
-            if (!Safety.On(Sys.Military)) return;
+            if (!Safety.On(Sys.Military)) return true;
             try
             {
-                if (!Military.On || __result != ai.behaviours.BehResult.Continue) return;
-                City target = pActor.city?.target_attack_zone?.city;
-                if (target == null || pActor.current_tile.zone.city != target) return;
-                WorldTile tile = Siege.NearestDefender(pActor, target);
-                if (tile == null)
-                {
-                    WorldTile center = target.getTile();
-                    if (center != null && center.isSameIsland(pActor.current_tile)) tile = center;
-                }
-                if (tile != null) pActor.beh_tile_target = tile;
+                if (!Military.On) return true;
+                __result = ai.behaviours.BehResult.Stop;
+                TileZone zone = Orders.AttackZone(pActor);
+                City target = zone?.city;
+                if (target == null || !zone.centerTile.isSameIsland(pActor.current_tile)) return false;
+                WorldTile tile = pActor.current_tile.zone.city != target ? zone.tiles.GetRandom()
+                    : Siege.NearestDefender(pActor, target) ?? Siege.InnerTile(pActor, target);
+                if (tile == null) return false;
+                pActor.beh_tile_target = tile;
+                __result = ai.behaviours.BehResult.Continue;
+                return false;
             }
-            catch (Exception e) { Safety.Fail(Sys.Military, "破城清剿", e); }
+            catch (Exception e) { Safety.Fail(Sys.Military, "攻城行军", e); return true; }
         }
     }
 

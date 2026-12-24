@@ -35,14 +35,14 @@
 | 3 | 堆栈中无模组，由 `Contain` 记录，且存在没有所属国家、其 `kingdom_id_wild` 未登记的单位 | 疑似该物种 | `Warning`，`[异常隔离]`，写明物种 id | `vd_log_isolation_species` |
 | 4 | 以上均无 | 来源未确定 | `Warning`，`[异常隔离]`；存在没有所属国家的单位时附物种 id | 无 |
 
-  - 末帧是捕获异常的方法，不计入证据：`Guard.cs` 与弹道循环由本模组接管，末帧恒为本模组代码。
+  - 末帧是捕获异常的方法，不计入证据：单位批处理与弹道循环由本模组接管，末帧恒为本模组代码。
   - 栈帧所属模组按程序集名（NML 源码模组为 UID）或入口类型所在程序集匹配 `WorldBoxMod.LoadedMods`；匹配不到的程序集（原版、运行时、第三方库）跳过并继续向下查找。
   - 仅本模组的异常记 `Error`：原版收到首条 `Error` 会自动弹出控制台。
   - 提示仅弹窗、不入历史；同一来源每局至多一次。非本模组的提示不出现「外交大修」字样。
 - **未登记的野生王国**：原版在 `MapBox.Awake` 中一次性建立 `kingdoms_wild`，早于模组加载。其他模组新增物种时若只注册 `KingdomAsset` 而未调用 `WildKingdomsManager.newWildKingdom`，生成的单位 `kingdom` 为空，`ActorManager.prepareForMetaChecks` 每帧抛空引用，整个模拟停摆。
 
 **拦截覆盖范围**：
-- **单位批处理**：`BatchActors.b4_checkTaskVerifier`、`b6_0_updateDecision`、`b6_updateAI`（由 `Guard.cs` 接管循环）逐单位捕获；首次异常调用 `cancelAllBeh` 中止动作，复发时先移出军队再中止。
+- **单位批处理**：`BatchActors.b4_checkTaskVerifier`、`b6_0_updateDecision`、`b6_updateAI`（由 `Isolation.cs` 接管循环）逐单位捕获；首次异常调用 `cancelAllBeh` 中止动作，复发时先移出军队再中止。
 - **通用批处理**：`Batch.runUpdater`（挂于 `Batch<Actor>`，因引用类型共享泛型代码覆盖全部批次）挂 Finalizer。
 - **逐对象更新**（`Patch_IsolateObjects`）：`City.update`、`War.update`、`Kingdom.updateCiv`（异常时放弃当前任务并休眠 5 秒，避免阻塞后续国家立王）、`Alliance.update`、`Clan.checkMembersForNewChief`、`Army.checkCaptainExistence`、`Plot.updateProgress` / `updateAnimations`（异常取消密谋）、`Status.update` / `updateAnimationFrame`（异常结束状态）。
 - **子系统与主循环**：`MapBox` 各子系统 `update`、`updateSimulation`、`PlayerControl.updateControls`、`NameplateManager.update`、`renderStuff` 均独立挂载 Finalizer。

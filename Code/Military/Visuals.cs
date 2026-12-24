@@ -34,6 +34,50 @@ namespace DiplomacyOverhaul
             });
             QuantumSpriteAsset armies = AssetManager.quantum_sprites.get("armies");
             if (armies != null) armies.draw_call = DrawArmyFlags;
+            QuantumSpriteAsset targets = AssetManager.quantum_sprites.get("arrows_army_targets");
+            if (targets != null) targets.draw_call = DrawAttackTargets;
+            QuantumSpriteAsset debug = AssetManager.quantum_sprites.get("debug_kingdom_attack_targets");
+            if (debug != null) debug.draw_call = DrawDebugTargets;
+        }
+
+        // 原版按城市目标绘制，仅能显示地方军；此处按军队目标绘制，禁军一并显示
+        static void DrawAttackTargets(QuantumSpriteAsset pAsset)
+        {
+            if (!Military.On)
+            {
+                QuantumSpriteLibrary.drawArrowsArmyAttackTargets(pAsset);
+                return;
+            }
+            if (!PlayerConfig.optionBoolEnabled("marks_armies") || !PlayerConfig.optionBoolEnabled("army_targets")) return;
+            foreach (Army army in World.world.armies)
+            {
+                Actor captain = Attacker(army);
+                if (captain?.beh_tile_target == null) continue;
+                Color color = captain.kingdom.getColor().getColorMainSecond();
+                QuantumSpriteLibrary.drawArrowQuantumSprite(pAsset, captain.current_tile.posV3, captain.beh_tile_target.posV3, ref color, captain.city);
+            }
+        }
+
+        static void DrawDebugTargets(QuantumSpriteAsset pAsset)
+        {
+            if (!Military.On)
+            {
+                QuantumSpriteLibrary.debugDrawArrowsKingdomAttackTarget(pAsset);
+                return;
+            }
+            foreach (Army army in World.world.armies)
+            {
+                Actor captain = Attacker(army);
+                if (captain == null) continue;
+                QuantumSpriteLibrary.drawArrowQuantumSprite(pAsset, captain.current_tile.posV3, Orders.AttackZone(captain).centerTile.posV3, ref Toolbox.color_red);
+            }
+        }
+
+        static Actor Attacker(Army pArmy)
+        {
+            if (pArmy?.data == null || !pArmy.hasCaptain()) return null;
+            Actor captain = pArmy.getCaptain();
+            return !captain.isRekt() && captain.current_tile != null && captain.isKingdomCiv() && Orders.AttackZone(captain) != null ? captain : null;
         }
 
         static readonly Sprite LocalFlag = SpriteTextureLoader.getSprite("civ/icons/minimap_flag");

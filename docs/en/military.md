@@ -6,8 +6,9 @@ Diplomacy Overhaul restructures military organization into two tiers: the **Guar
 
 All capital troops serve in the Guard; other cities contribute a share set by parliament's [Army](policies.md#army) policy, retaining the rest as local troops.
 
-- **Organization**: Guard soldiers remain registered to their home cities, with headcounts rebalanced monthly toward policy quotas. Each Guard company caps at 100 soldiers (named *Realm Guard I*, *II*, etc.); recruits join nearby under-strength companies, and companies garrisoned in the same city reinforce one another.
-- **Banners & Losses**: Guard companies carry dark, gold-trimmed banners with a central gold star; local armies keep vanilla banners. When a city falls to an enemy, its Guard soldiers immediately disband, directly weakening the defender's central force.
+- **Allegiance**: The Guard belongs to the realm; local armies belong to their city lords. When a city is captured, rebels, or is ceded, its local army goes with it, while the Guard stays with the realm and fights on.
+- **Organization**: Each city supplies Guard recruits up to its policy quota, replenished monthly. Guards left above quota after losing cities are not dismissed at once, but shrinking tax income can lead to unpaid wages and desertion. Each Guard company caps at 100 soldiers (named *Realm Guard I*, *II*, etc.); recruits join nearby under-strength companies, and companies garrisoned in the same city reinforce one another.
+- **Banners & Survival**: Guard companies carry dark, gold-trimmed banners with a central gold star; local armies keep vanilla banners. Taking enemy cities cuts into their manpower and taxes; the Guard disbands when a realm loses its last city.
 
 ### Wartime Orders
 
@@ -23,6 +24,7 @@ Each month, the state assigns tasks to idle Guard companies until completed or i
 - Relief pulls the nearest companies until enemy numbers are matched; capital defense holds highest priority and can recall active offensives.
 - Offensives prioritize populous, lightly defended, nearby cities (favoring enemy capitals), concentrating force on one target before splitting.
 - Companies under manual player orders are excluded from state AI until released.
+- During a [mutiny crisis](situations.md#mutiny-crisis), the leading general's troops march on the capital and ignore state orders until it ends.
 
 ### Peacetime Deployment
 
@@ -34,7 +36,7 @@ Current tasks are shown in army tooltips and the army window.
 
 ## Local Armies
 
-Local armies belong to city lords and are paid from city stockpiles. Under *Noble Retinues*, local armies behave as in vanilla (attacking the nearest enemy city at 70% cap). Under all other Army policies, they prioritize defense:
+Local armies belong to city lords and are paid from city stockpiles. Under *Noble Retinues*, city lords send out their own armies (attacking the nearest enemy city at 70% cap). Under all other Army policies, they prioritize defense:
 
 - **Home Defense**: Return immediately if their own city comes under siege.
 - **Border Garrison**: Move to the nearest border city during war, advancing to captured enemy cities as new posts.
@@ -61,7 +63,7 @@ Kingdom and city windows display the prevailing equipment tier actually worn by 
 
 ## Player Command
 
-Players may issue persistent orders to any army of any kingdom; troops follow orders until achieved, invalidated, or cancelled, at which point control returns to vanilla AI (local armies) or state deployment (Guard).
+Players may issue persistent orders to any army of any kingdom; troops follow orders until achieved, invalidated, or cancelled, at which point control returns to city lords (local armies) or state deployment (Guard).
 
 ### Order Types
 

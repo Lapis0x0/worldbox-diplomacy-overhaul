@@ -513,14 +513,8 @@ namespace DiplomacyOverhaul
 
         internal static List<Actor> Members(Kingdom pKingdom)
         {
-            var list = new List<Actor>();
-            foreach (City city in pKingdom.getCities())
-            {
-                List<Actor> warriors = Warriors(city);
-                if (warriors == null) continue;
-                foreach (Actor a in warriors)
-                    if (a.isAlive() && Guard.IsMember(a) && a.understandsHowToUseItems()) list.Add(a);
-            }
+            List<Actor> list = Guard.Members(pKingdom);
+            list.RemoveAll(a => !a.understandsHowToUseItems());
             return list;
         }
 

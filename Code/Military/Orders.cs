@@ -6,7 +6,7 @@ namespace DiplomacyOverhaul
 {
     public static class Orders
     {
-        // 进攻指令以军队数据为唯一存储，禁军与地方军共用；地方军的 city.target_attack_* 仅为其投影。
+        // 进攻目标以军队数据为唯一存储，禁军与地方军共用；原版各处改经 AttackZone 读取，不再使用 city.target_attack_*。
         // 键名沿用仅禁军使用时期的名称，以兼容旧存档
         const string KeyTarget = "vd_guard_target";
         static readonly Dictionary<long, (long city, TileZone zone)> _zones = WorldCache.Map<long, (long, TileZone)>();
@@ -20,18 +20,41 @@ namespace DiplomacyOverhaul
         // 玩家下达的进攻指令
         public static bool IsForced(Army pArmy) => pArmy?.data != null && PlayerOwned(pArmy) && Target(pArmy) != null;
 
-        // 原版仅在存在进攻目标时触发跟随队长；驻扎/扎营需额外放行，防止士兵脱队
         public static void Init()
         {
-            DecisionAsset follow = AssetManager.decisions_library.get("warrior_army_follow_leader");
-            if (follow != null) follow.action_check_launch = FollowLeader;
+            Launch("warrior_army_follow_leader", FollowLeader);
+            Launch("warrior_army_leader_move_to_attack_target", a => a.hasCity() && a.isArmyGroupLeader() && AttackZone(a) != null);
+            Launch("warrior_army_captain_idle_walking_city", IdleAtHome);
+            Launch("warrior_army_captain_waiting", IdleAtHome);
         }
 
+        static void Launch(string pDecision, DecisionAction pCheck)
+        {
+            DecisionAsset asset = AssetManager.decisions_library.get(pDecision);
+            if (asset != null) asset.action_check_launch = pCheck;
+        }
+
+        static bool Live => Military.On && Safety.On(Sys.Military);
+
+        // 士兵、队长与船只读取进攻落点的唯一入口；军队大修关闭或熔断时回落至原版的城市目标
+        internal static TileZone AttackZone(Actor pActor)
+        {
+            if (!Live) return pActor.city?.target_attack_zone;
+            if (pActor.army?.data == null) return null;
+            Target(pActor.army, out TileZone zone);
+            return zone;
+        }
+
+        // 两项决策均令队长返回户籍城边界，有驻扎或扎营指令时不得触发
+        static bool IdleAtHome(Actor pActor) =>
+            pActor.hasCity() && pActor.isArmyGroupLeader() && AttackZone(pActor) == null && !HasStation(pActor.army);
+
+        // 原版仅在存在进攻目标时触发跟随队长；驻扎/扎营需额外放行，防止士兵脱队
         static bool FollowLeader(Actor pActor)
         {
             if (!pActor.hasCity() || !pActor.isArmyGroupWarrior() || !pActor.army.hasCaptain()) return false;
             if (!pActor.current_tile.isSameIsland(pActor.army.getCaptain().current_tile)) return false;
-            return pActor.city.hasAttackZoneOrder() || HasStation(pActor.army);
+            return AttackZone(pActor) != null || HasStation(pActor.army);
         }
 
         public static City Target(Army pArmy)
@@ -57,22 +80,11 @@ namespace DiplomacyOverhaul
             pCity.buildings.Count > 0 ? pCity.buildings.GetRandom().current_tile.zone
             : pCity.zones.Count > 0 ? pCity.zones.GetRandom() : null;
 
-        static void SetTarget(Army pArmy, City pTarget)
+        internal static void SetTarget(Army pArmy, City pTarget)
         {
             _zones.Remove(pArmy.id);
             if (pTarget == null) pArmy.data.removeLong(KeyTarget);
             else pArmy.data.set(KeyTarget, pTarget.id);
-            if (!Guard.Is(pArmy)) Project(pArmy);
-        }
-
-        // 原版地方军 AI 读取所属城的进攻目标
-        static void Project(Army pArmy)
-        {
-            City city = pArmy.getCity();
-            if (city == null) return;
-            City target = Target(pArmy, out TileZone zone);
-            city.target_attack_city = zone == null ? null : target;
-            city.target_attack_zone = zone;
         }
 
         // 撤销已失效的进攻指令，玩家指令全部结束后交还自动控制
@@ -105,10 +117,11 @@ namespace DiplomacyOverhaul
             return list;
         }
 
-        // 原版 Army.getKingdom 在城市消亡后仍返回已清空 asset/data 的旧王国，须经 isRekt 过滤
+        // 原版 Army.getKingdom 在城市消亡后仍返回已清空 asset/data 的旧王国，须经 isRekt 过滤。
+        // 原版以队长国籍为军队归属；禁军归国家所有，不随队长改变
         public static Kingdom KingdomOf(Army pArmy)
         {
-            Kingdom k = pArmy?.getKingdom();
+            Kingdom k = Guard.Is(pArmy) ? pArmy._kingdom : pArmy?.getKingdom();
             return k.isRekt() ? null : k;
         }
 
@@ -434,7 +447,7 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 执行军队现有指令；无指令时返回 false，由原版选取目标
+        // 执行军队现有指令；无指令时返回 false
         internal static bool Apply(Army pArmy)
         {
             Validate(pArmy);
@@ -443,9 +456,7 @@ namespace DiplomacyOverhaul
                 KeepStation(pArmy);
                 return true;
             }
-            if (Target(pArmy) == null) return false;
-            if (!Guard.Is(pArmy)) Project(pArmy);
-            return true;
+            return Target(pArmy) != null;
         }
 
         static void KeepStation(Army pArmy)
@@ -482,7 +493,7 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return;
             try
             {
-                if (!Military.On || __result != ai.behaviours.BehResult.Continue || pActor.hasArmy() || !pActor.city.hasArmy() || Guard.IsMember(pActor)) return;
+                if (!Military.On || __result != ai.behaviours.BehResult.Continue || pActor.hasArmy() || !pActor.city.hasArmy()) return;
                 Army army = pActor.city.army;
                 Actor captain = army.getCaptain();
                 if (captain == null || captain.isRekt() || captain.isInsideSomething()) return;
@@ -494,7 +505,7 @@ namespace DiplomacyOverhaul
         }
     }
 
-    // 阻止驻扎/扎营中的战士跳过高优先级决策，避免沿用原版随机闲逛导致散队
+    // 原版仅约束所属城有进攻目标的士兵；改为依据所在军队的进攻、驻扎或扎营指令，防止随机闲逛导致散队
     [HarmonyPatch(typeof(Actor), nameof(Actor.isAbleToSkipPriorityLevels))]
     static class Patch_StationDiscipline
     {
@@ -503,31 +514,14 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return;
             try
             {
-                if (Military.On && __result && __instance.isWarrior() && __instance.hasArmy() && Orders.HasStation(__instance.army)) __result = false;
+                if (Military.On && __result && __instance.isWarrior() && __instance.hasArmy()
+                    && (Orders.Target(__instance.army) != null || Orders.HasStation(__instance.army))) __result = false;
             }
             catch (Exception e) { Safety.Fail(Sys.Military, "驻扎纪律", e); }
         }
     }
 
-    // 玩家命令军队与禁军跳过原版 70% 兵力出兵门槛；保守地方军仅按 LocalAI 调度出兵
-    [HarmonyPatch(typeof(City), nameof(City.isOkToSendArmy))]
-    static class Patch_OkToSendArmy
-    {
-        static bool Prefix(City __instance, ref bool __result)
-        {
-            if (!Safety.On(Sys.Military)) return true;
-            try
-            {
-                if (!Military.On) return true;
-                bool ordered = Guard.Acting != null || (__instance.hasArmy() && Orders.Target(__instance.army) != null);
-                if (!ordered && (!__instance.hasArmy() || !LocalAI.Conservative(__instance.kingdom))) return true;
-                __result = ordered;
-                return false;
-            }
-            catch (Exception e) { Safety.Fail(Sys.Military, "出兵门槛", e); return true; }
-        }
-    }
-
+    // 城市不再替军队选取目标：已有指令的地方军继续执行，无指令时由效忠对象决定
     [HarmonyPatch(typeof(ai.behaviours.CityBehCheckAttackZone), nameof(ai.behaviours.CityBehCheckAttackZone.execute))]
     static class Patch_CheckAttackZone
     {
@@ -536,11 +530,31 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return true;
             try
             {
-                if (!Military.On || !pCity.hasArmy() || !Orders.Apply(pCity.army)) return true;
+                if (!Military.On) return true;
+                pCity.target_attack_city = null;
+                pCity.target_attack_zone = null;
+                if (pCity.hasArmy()) LocalAI.Decide(pCity, pCity.army);
                 __result = ai.behaviours.BehResult.Continue;
                 return false;
             }
             catch (Exception e) { Safety.Fail(Sys.Military, "军队指令", e); return true; }
+        }
+    }
+
+    [HarmonyPatch(typeof(ai.behaviours.BehVerifierAttackZone), nameof(ai.behaviours.BehVerifierAttackZone.execute))]
+    static class Patch_VerifyAttack
+    {
+        static bool Prefix(Actor pActor, ref ai.behaviours.BehResult __result)
+        {
+            if (!Safety.On(Sys.Military)) return true;
+            try
+            {
+                if (!Military.On) return true;
+                Kingdom enemy = Orders.AttackZone(pActor)?.city?.kingdom;
+                __result = !enemy.isRekt() && pActor.kingdom.isEnemy(enemy) ? ai.behaviours.BehResult.Continue : ai.behaviours.BehResult.Stop;
+                return false;
+            }
+            catch (Exception e) { Safety.Fail(Sys.Military, "进攻校验", e); return true; }
         }
     }
 }

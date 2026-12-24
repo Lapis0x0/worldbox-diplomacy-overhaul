@@ -23,7 +23,10 @@ namespace DiplomacyOverhaul
 
             // 被吞并方灭亡时会释放其附庸，需先暂存再移交
             List<Kingdom> vassals = Vassals.GetVassals(pAbsorbed);
-            foreach (City city in new List<City>(pAbsorbed.getCities())) city.joinAnotherKingdom(pSurvivor);
+            Guard.MergeKingdom(pAbsorbed, pSurvivor, () =>
+            {
+                foreach (City city in new List<City>(pAbsorbed.getCities())) city.joinAnotherKingdom(pSurvivor);
+            });
             foreach (Kingdom v in vassals)
             {
                 if (v == pSurvivor || !v.isAlive()) continue;

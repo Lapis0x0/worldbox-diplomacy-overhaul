@@ -79,7 +79,7 @@ Migrants are civilians who can still have children, together with their underage
 
 ### Army
 
-Sets the share of each non-capital city's soldier cap drafted into the central [Guard](military.md#the-guard-and-state-deployment); the remainder forms local armies. Capital troops always serve in the Guard.
+Sets the share of each non-capital city's soldier cap drafted into the central [Guard](military.md#the-guard-and-state-deployment); the remainder forms local armies. Capital troops always serve in the Guard. When a city rebels, its local army joins the revolt while the Guard stays loyal to the realm: a larger Guard share means weaker rebels but a heavier burden on the treasury.
 
 | Option | City Troops Drafted to Guard | Notes |
 |---|---|---|

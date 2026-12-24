@@ -203,6 +203,62 @@ namespace DiplomacyOverhaul
         }
     }
 
+    // 接管 BatchActors 批处理循环，逐单位隔离异常，避免波及同批单位
+    [HarmonyPatch(typeof(BatchActors), nameof(BatchActors.b4_checkTaskVerifier))]
+    static class Patch_IsolateVerifier
+    {
+        static bool Prefix(BatchActors __instance)
+        {
+            if (!__instance.check(__instance._cur_container) || World.world.isPaused()) return false;
+            Actor[] array = __instance._array;
+            int count = __instance._count;
+            float elapsed = __instance._elapsed;
+            for (int i = 0; i < count; i++)
+            {
+                try { array[i].b4_checkTaskVerifier(elapsed); }
+                catch (Exception e) { Isolation.ActorFailed(array[i], "b4_checkTaskVerifier", e); }
+            }
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(BatchActors), nameof(BatchActors.b6_0_updateDecision))]
+    static class Patch_IsolateDecision
+    {
+        static bool Prefix(BatchActors __instance)
+        {
+            if (!__instance.check(__instance._cur_container) || World.world.isPaused()) return false;
+            Actor[] array = __instance._array;
+            int count = __instance._count;
+            float elapsed = __instance._elapsed;
+            for (int i = 0; i < count; i++)
+            {
+                try { array[i].b6_0_updateDecision(elapsed); }
+                catch (Exception e) { Isolation.ActorFailed(array[i], "b6_0_updateDecision", e); }
+            }
+            __instance._cur_container.Clear();
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(BatchActors), nameof(BatchActors.b6_updateAI))]
+    static class Patch_IsolateActorAI
+    {
+        static bool Prefix(BatchActors __instance)
+        {
+            if (!__instance.check(__instance._cur_container) || World.world.isPaused()) return false;
+            Actor[] array = __instance._array;
+            int count = __instance._count;
+            float elapsed = __instance._elapsed;
+            for (int i = 0; i < count; i++)
+            {
+                try { array[i].b6_updateAI(elapsed); }
+                catch (Exception e) { Isolation.ActorFailed(array[i], "b6_updateAI", e); }
+            }
+            return false;
+        }
+    }
+
     // Mono 泛型共享使 Batch<Actor> 补丁对所有引用类型 Batch<T> 生效
     [HarmonyPatch(typeof(Batch<Actor>), "runUpdater")]
     static class Patch_IsolateJob

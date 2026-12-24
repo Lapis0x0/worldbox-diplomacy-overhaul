@@ -48,27 +48,52 @@ namespace DiplomacyOverhaul
     [HarmonyPatch(typeof(City), nameof(City.joinAnotherKingdom))]
     static class Hook_CityChanged
     {
-        static bool Prefix(City __instance, ref Kingdom pNewSetKingdom, bool pCaptured, out (Kingdom from, bool capital) __state)
+        static bool Prefix(City __instance, ref Kingdom pNewSetKingdom, bool pCaptured, out (Kingdom from, bool capital, bool last) __state)
         {
             // 先记录原属国与首都状态，后续分封可能修改 pNewSetKingdom
-            __state = (__instance.kingdom, pCaptured && __instance.isCapitalCity());
+            __state = (__instance.kingdom, pCaptured && __instance.isCapitalCity(), false);
+            if (Safety.On(Sys.Military))
+            {
+                try { __state.last = !Guard.Evacuate(__instance) && !pCaptured; }
+                catch (Exception e) { Safety.Fail(Sys.Military, "城市换国家·禁军", e); }
+            }
             if (!pCaptured || !Safety.On(Sys.Vassal)) return true;
             try { return !Feudal.TryConquest(__instance, ref pNewSetKingdom); }
             catch (Exception e) { Safety.Fail(Sys.Vassal, "城市换国家·分封", e); return __instance.kingdom == __state.from; }
         }
 
-        static void Postfix(City __instance, bool pCaptured, (Kingdom from, bool capital) __state)
+        static void Postfix(City __instance, (Kingdom from, bool capital, bool last) __state)
         {
             if (Safety.On(Sys.Cycle))
             {
                 try { Cycle.OnCityChanged(__state.from, __instance.kingdom, __state.capital); }
                 catch (Exception e) { Safety.Fail(Sys.Cycle, "城市换国家·周期", e); }
             }
-            if (Safety.On(Sys.Military))
+            if (__state.last && Safety.On(Sys.Military))
             {
-                try { Guard.OnCityChanged(__instance, pCaptured); }
-                catch (Exception e) { Safety.Fail(Sys.Military, "城市换国家·禁军", e); }
+                try { Guard.HandOver(__state.from, __instance.kingdom); }
+                catch (Exception e) { Safety.Fail(Sys.Military, "国家并入·禁军", e); }
             }
+        }
+    }
+
+    // 城市自立：起事、分封与原版分裂均经此方法
+    [HarmonyPatch(typeof(City), nameof(City.makeOwnKingdom))]
+    static class Hook_CityFounds
+    {
+        static void Prefix(City __instance, Actor pActor, out (Kingdom from, bool last) __state)
+        {
+            __state = (__instance.kingdom, false);
+            if (!Safety.On(Sys.Military)) return;
+            try { __state.last = !Guard.Evacuate(__instance, pActor); }
+            catch (Exception e) { Safety.Fail(Sys.Military, "城市自立·禁军", e); }
+        }
+
+        static void Postfix(Kingdom __result, (Kingdom from, bool last) __state)
+        {
+            if (!__state.last || !Safety.On(Sys.Military)) return;
+            try { Guard.HandOver(__state.from, __result); }
+            catch (Exception e) { Safety.Fail(Sys.Military, "整国自立·禁军", e); }
         }
     }
 
@@ -80,6 +105,9 @@ namespace DiplomacyOverhaul
             // 附庸系统熔断时仍需清理引用，防止其他系统访问已移除的宗主
             try { Vassals.OnKingdomRemoved(pKingdom); }
             catch (Exception e) { Safety.Fail(Sys.Vassal, "王国移除·释放附庸", e); }
+            // 军事系统熔断时仍需清理引用，防止编队归入复用同一实例的新国
+            try { Guard.OnKingdomRemoved(pKingdom); }
+            catch (Exception e) { Safety.Fail(Sys.Military, "王国移除·禁军", e); }
             try { ProjectileGuard.OnKingdomRemoved(pKingdom); }
             catch (Exception e) { Isolation.Report("王国移除·弹道检查", e); }
         }

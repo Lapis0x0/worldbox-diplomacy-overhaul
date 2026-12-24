@@ -6,11 +6,11 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 禁军编队不绑定城市（存档城号为空），读档后不会回挂至原版城市军队
+    // 禁军归国家所有：编队不绑定城市（存档城号为空），所属国存于 army._kingdom 并随存档保留。
+    // 原版要求士兵挂靠城市，禁军的户籍城仅提供兵源与补给，不决定归属
     public static class Guard
     {
         const string FlagGuard = "vd_guard";
-        const string FlagMember = "vd_guard_member";
         const string KeyArrears = "vd_guard_arrears";
         const string KeyDisarray = "vd_guard_disarray";
         public static int GroupCap => Tune.GroupCap.Int;
@@ -21,7 +21,7 @@ namespace DiplomacyOverhaul
 
         public static bool Is(Army pArmy) => pArmy?.data != null && pArmy.data.hasFlag(FlagGuard);
 
-        public static bool IsMember(Actor pActor) => pActor?.data != null && pActor.data.hasFlag(FlagMember);
+        public static bool IsMember(Actor pActor) => Is(pActor?.army);
 
         // 该城编入禁军的基础比例：首都 100%（封建征召 50%），其余按兵制（普遍动员 100%）
         public static float CityRate(City pCity) => Reforms.GuardRate(pCity, pCity.isCapitalCity() ? 1f : Rate(pCity.kingdom));
@@ -78,26 +78,46 @@ namespace DiplomacyOverhaul
                 pKingdom.data.removeFloat(KeyDisarray);
             }
             Ledger.GuardPayChanged(pKingdom, wasUnpaid, Unpaid(pKingdom));
-            foreach (City city in pKingdom.getCities())
-            {
-                List<Actor> warriors = Warriors(city);
-                if (warriors == null) continue;
-                foreach (Actor a in warriors)
-                    if (IsMember(a)) a.setStatsDirty();
-            }
+            foreach (Actor a in Members(pKingdom)) a.setStatsDirty();
         }
 
-        // 按 60 帧缓存全国禁军总数，避免征兵热点路径频繁遍历全城
-        static readonly Dictionary<long, (int frame, int count)> _members = WorldCache.Map<long, (int, int)>();
+        // 全国名册：遍历该国全部禁军编队
+        internal static List<Actor> Members(Kingdom pKingdom)
+        {
+            var list = new List<Actor>();
+            foreach (Army army in World.world.armies)
+            {
+                if (!Is(army) || Orders.KingdomOf(army) != pKingdom) continue;
+                foreach (Actor a in army.units)
+                    if (a.isAlive() && a.army == army && a.isWarrior()) list.Add(a);
+            }
+            return list;
+        }
+
+        // 征兵热点路径读取：各国人数一次遍历军队得出，与总名额均缓存 60 帧
+        const int CountFrames = 60;
+        static readonly Dictionary<long, int> _members = WorldCache.Map<long, int>();
+        static readonly Dictionary<long, (int frame, int quota)> _quotas = WorldCache.Map<long, (int, int)>();
+        static int _countedAt = -1;
+
+        static Guard() => WorldCache.OnClear(() => _countedAt = -1);
 
         internal static int KingdomMembers(Kingdom pKingdom)
         {
             int frame = Time.frameCount;
-            if (_members.TryGetValue(pKingdom.id, out var c) && frame - c.frame < 60 && frame >= c.frame) return c.count;
-            int n = 0;
-            foreach (City city in pKingdom.getCities()) n += CountMembers(city);
-            _members[pKingdom.id] = (frame, n);
-            return n;
+            if (_countedAt < 0 || frame - _countedAt >= CountFrames)
+            {
+                _countedAt = frame;
+                _members.Clear();
+                foreach (Army army in World.world.armies)
+                {
+                    Kingdom k = Is(army) ? Orders.KingdomOf(army) : null;
+                    if (k == null) continue;
+                    _members.TryGetValue(k.id, out int n);
+                    _members[k.id] = n + army.countUnits();
+                }
+            }
+            return _members.TryGetValue(pKingdom.id, out int count) ? count : 0;
         }
 
         internal static int Affordable(Kingdom pKingdom) =>
@@ -105,8 +125,11 @@ namespace DiplomacyOverhaul
 
         internal static int TotalQuota(Kingdom pKingdom)
         {
+            int frame = Time.frameCount;
+            if (_quotas.TryGetValue(pKingdom.id, out var c) && frame - c.frame < CountFrames) return c.quota;
             int n = 0;
             foreach (City city in pKingdom.getCities()) n += Quota(city);
+            _quotas[pKingdom.id] = (frame, n);
             return n;
         }
 
@@ -123,7 +146,8 @@ namespace DiplomacyOverhaul
         {
             Kingdom k = pCity.kingdom;
             if (k == null || Unpaid(k) || CountMembers(pCity) >= Quota(pCity)) return false;
-            return Affordable(k) >= KingdomMembers(k) + 1;
+            int members = KingdomMembers(k);
+            return members < TotalQuota(k) && Affordable(k) >= members + 1;
         }
 
         static bool WantsLocal(City pCity)
@@ -134,49 +158,16 @@ namespace DiplomacyOverhaul
             return pCity.getResourcesAmount("gold") >= (local + 1) * Treasury.PayPerWarrior;
         }
 
+        internal static bool LocalOverLimit(City pCity) => CountLocal(pCity) > pCity.getMaxWarriors() - Quota(pCity);
+
         public static bool CanRecruit(City pCity) => WantsMember(pCity) || WantsLocal(pCity);
 
         internal static void OnMadeWarrior(City pCity, Actor pActor)
         {
-            if (WantsMember(pCity))
-            {
-                pActor.data.addFlag(FlagMember);
-                _members.Remove(pCity.kingdom.id);
-            }
-            else pActor.data.removeFlag(FlagMember);
-        }
-
-        // 原版军队 AI 读取户籍城进攻目标；禁军士兵执行 AI 期间临时替换户籍城目标并立即还原
-        public struct Swap
-        {
-            public City city;
-            public City target;
-            public TileZone zone;
-        }
-
-        internal static Actor Acting;
-
-        public static Swap Enter(Actor pActor)
-        {
-            Army army = pActor.army;
-            if (army == null || !Is(army)) return default;
-            City city = pActor.city;
-            if (city == null) return default;
-            var swap = new Swap { city = city, target = city.target_attack_city, zone = city.target_attack_zone };
-            // 原版以 target_attack_zone 判空并据此读取目标城市，两字段须保持同步
-            City target = Orders.Target(army, out TileZone zone);
-            city.target_attack_city = zone == null ? null : target;
-            city.target_attack_zone = zone;
-            Acting = pActor;
-            return swap;
-        }
-
-        public static void Exit(Swap pSwap)
-        {
-            if (pSwap.city == null) return;
-            pSwap.city.target_attack_city = pSwap.target;
-            pSwap.city.target_attack_zone = pSwap.zone;
-            Acting = null;
+            if (!WantsMember(pCity)) return;
+            int members = KingdomMembers(pCity.kingdom);
+            Enlist(pActor);
+            _members[pCity.kingdom.id] = members + 1;
         }
 
         internal static void Enlist(Actor pActor)
@@ -281,8 +272,7 @@ namespace DiplomacyOverhaul
                 Kingdom kingdom = Orders.KingdomOf(army);
                 if (kingdom == null || !kingdom.isAlive())
                 {
-                    army.disband();
-                    army._kingdom = null;
+                    Dissolve(army);
                     continue;
                 }
                 if (army.countUnits() == 0) continue;
@@ -293,65 +283,169 @@ namespace DiplomacyOverhaul
         internal static void Rebalance()
         {
             if (!Military.On) return;
+            Reconcile();
+            _countedAt = -1;
+            _quotas.Clear();
+            var surplus = new List<Actor>();
+            var lacking = new List<(City city, int need)>();
             foreach (Kingdom kingdom in World.world.kingdoms)
             {
                 if (!kingdom.isAlive() || !kingdom.isCiv()) continue;
-                int room = Unpaid(kingdom) ? 0 : Affordable(kingdom) - KingdomMembers(kingdom);
+                surplus.Clear();
+                lacking.Clear();
+                int room = Unpaid(kingdom) ? 0 : Mathf.Min(Affordable(kingdom), TotalQuota(kingdom)) - KingdomMembers(kingdom);
                 foreach (City city in kingdom.getCities())
                 {
                     List<Actor> warriors = Warriors(city);
                     // 读档初期城市兵额尚未计算（为 0），跳过本轮调配
-                    if (warriors == null || warriors.Count == 0 || city.getMaxWarriors() == 0) continue;
-                    int diff = CountMembers(city) - Quota(city);
-                    if (diff > 0) room += Release(warriors, diff, kingdom);
-                    else if (diff < 0 && room > 0) room -= Draft(warriors, Mathf.Min(-diff, room), kingdom);
+                    int max = city.getMaxWarriors();
+                    if (warriors == null || max == 0) continue;
+                    int quota = Quota(city), members = CountMembers(city), extra = members - quota;
+                    if (extra < 0) lacking.Add((city, -extra));
+                    if (extra <= 0) continue;
+                    int released = Release(warriors, Mathf.Min(extra, max - quota - CountLocal(city)), kingdom);
+                    room += released;
+                    extra -= released;
+                    foreach (Actor a in warriors)
+                    {
+                        if (extra <= 0) break;
+                        if (!IsMember(a)) continue;
+                        surplus.Add(a);
+                        extra--;
+                    }
+                }
+                // 名额未满的城市先接收他城超编者的户籍，再自本城地方兵抽调
+                int next = 0;
+                foreach (var (city, need) in lacking)
+                {
+                    int left = need;
+                    for (; left > 0 && next < surplus.Count; left--) surplus[next++].joinCity(city);
+                    if (left > 0 && room > 0) room -= Draft(Warriors(city), Mathf.Min(left, room));
                 }
             }
         }
 
-        static bool AtHome(Actor pActor, Kingdom pKingdom) =>
-            !pActor.isInsideSomething() && !pActor.isFighting() && pActor.current_tile?.zone_city?.kingdom == pKingdom;
+        // 士兵个人改换国籍（如随配偶迁居）后不得留在原国编队
+        static void Reconcile()
+        {
+            foreach (Army army in World.world.armies)
+            {
+                if (!Is(army)) continue;
+                Kingdom kingdom = Orders.KingdomOf(army);
+                if (kingdom == null) continue;
+                for (int i = army.units.Count - 1; i >= 0; i--)
+                {
+                    Actor a = army.units[i];
+                    if (a.isAlive() && a.army == army && (a.kingdom != kingdom || !a.isWarrior())) Leave(a);
+                }
+            }
+        }
+
+        static bool AtHome(Actor pActor) =>
+            !pActor.isInsideSomething() && !pActor.isFighting() && pActor.current_tile?.zone_city?.kingdom == pActor.kingdom;
 
         static int Release(List<Actor> pWarriors, int pCount, Kingdom pKingdom)
         {
             int done = 0;
-            foreach (Actor a in new List<Actor>(pWarriors))
+            foreach (Actor a in pWarriors)
             {
                 if (done >= pCount) break;
-                if (!IsMember(a) || a.is_army_captain) continue;
-                if (a.hasArmy() && !AtHome(a, pKingdom)) continue;
-                a.data.removeFlag(FlagMember);
-                if (Is(a.army)) Leave(a);
+                if (!IsMember(a) || a.is_army_captain || a.kingdom != pKingdom || !AtHome(a)) continue;
+                Leave(a);
                 done++;
             }
             return done;
         }
 
-        static int Draft(List<Actor> pWarriors, int pCount, Kingdom pKingdom)
+        static int Draft(List<Actor> pWarriors, int pCount)
         {
             int done = 0;
-            foreach (Actor a in new List<Actor>(pWarriors))
+            foreach (Actor a in pWarriors)
             {
                 if (done >= pCount) break;
-                if (IsMember(a) || a.is_army_captain || !AtHome(a, pKingdom)) continue;
-                a.data.addFlag(FlagMember);
+                if (IsMember(a) || a.is_army_captain || !a.isAlive() || !AtHome(a)) continue;
                 if (a.hasArmy()) Leave(a);
+                Enlist(a);
                 done++;
             }
             return done;
         }
 
-        internal static void OnCityChanged(City pCity, bool pCaptured)
+        // 整国并入期间逐城转移，禁军随国并入而不逐城迁移户籍
+        static Kingdom _merging;
+
+        internal static void MergeKingdom(Kingdom pFrom, Kingdom pTo, Action pTransfer)
         {
-            List<Actor> warriors = Warriors(pCity);
-            if (warriors == null) return;
-            foreach (Actor a in new List<Actor>(warriors))
+            _merging = pFrom;
+            try { pTransfer(); }
+            finally { _merging = null; }
+            if (Military.On && Safety.On(Sys.Military)) HandOver(pFrom, pTo);
+        }
+
+        // 城市易主或毁灭前将当地禁军的户籍迁往本国其他城市，使其不随城转移；本国已无其他城市时返回 false。
+        // 原版随后按 city.units 与士兵名单批量改换国籍或解除武装，两份名单须同步移除
+        internal static bool Evacuate(City pCity, Actor pExcept = null)
+        {
+            Kingdom kingdom = pCity.kingdom;
+            if (!Military.On || kingdom.isRekt() || !kingdom.isCiv() || kingdom == _merging) return true;
+            City refuge = Refuge(kingdom, pCity);
+            if (refuge == null) return false;
+            bool moved = false;
+            foreach (Actor a in new List<Actor>(pCity.units))
             {
-                if (!IsMember(a)) continue;
-                a.data.removeFlag(FlagMember);
-                if (pCaptured) a.stopBeingWarrior();
-                else if (Is(a.army)) Leave(a);
+                if (a == pExcept || !a.isAlive() || a.city != pCity || !a.isWarrior() || !IsMember(a)) continue;
+                a.joinCity(refuge);
+                moved = true;
             }
+            if (!moved) return true;
+            pCity.units.RemoveAll(a => a.city != pCity);
+            Warriors(pCity)?.RemoveAll(a => a.city != pCity);
+            return true;
+        }
+
+        static City Refuge(Kingdom pKingdom, City pLost)
+        {
+            City capital = pKingdom.capital;
+            if (capital != null && capital != pLost && !capital.isRekt() && capital.kingdom == pKingdom) return capital;
+            City best = null;
+            foreach (City city in pKingdom.getCities())
+                if (city != pLost && !city.isRekt() && city.kingdom == pKingdom && (best == null || city.buildings.Count > best.buildings.Count)) best = city;
+            return best;
+        }
+
+        // 原国失去最后一座城且未被攻占：禁军整编转入新国
+        internal static void HandOver(Kingdom pFrom, Kingdom pTo)
+        {
+            if (pTo.isRekt() || !pTo.isCiv() || pFrom == pTo) return;
+            foreach (Army army in new List<Army>(World.world.armies))
+            {
+                if (!Is(army) || army._kingdom != pFrom) continue;
+                Orders.Clear(army);
+                army.data.removeInt(KeyTask);
+                army._kingdom = pTo;
+                army.updateColor(pTo.getColor());
+                Name(army);
+            }
+        }
+
+        // 最后一座城被攻占，国家随之灭亡
+        internal static void DisbandIn(City pCity)
+        {
+            foreach (Actor a in new List<Actor>(pCity.units))
+                if (a.isAlive() && a.city == pCity && IsMember(a)) a.stopBeingWarrior();
+        }
+
+        // 原版复用已销毁的王国实例，编队须在移除时解散，否则会归入后来的国家
+        internal static void OnKingdomRemoved(Kingdom pKingdom)
+        {
+            foreach (Army army in new List<Army>(World.world.armies))
+                if (Is(army) && army._kingdom == pKingdom) Dissolve(army);
+        }
+
+        static void Dissolve(Army pArmy)
+        {
+            pArmy.disband();
+            pArmy._kingdom = null;
         }
 
         // 离队须立即取消行为任务，防止队长进攻任务继续访问已置空的 army 引发空引用
@@ -359,6 +453,17 @@ namespace DiplomacyOverhaul
         {
             Remove(pActor);
             pActor.cancelAllBeh();
+        }
+
+        // 关闭军队大修后读入仍含禁军的存档
+        internal static void DisbandLeftover()
+        {
+            foreach (Army army in World.world.armies)
+                if (Is(army) && army.countUnits() > 0)
+                {
+                    DisbandAll();
+                    return;
+                }
         }
 
         internal static void DisbandAll()
@@ -375,27 +480,13 @@ namespace DiplomacyOverhaul
                 if (!k.isAlive()) continue;
                 k.data.removeInt(KeyArrears);
                 k.data.removeFloat(KeyDisarray);
-                foreach (City city in k.getCities())
-                {
-                    List<Actor> warriors = Warriors(city);
-                    if (warriors == null) continue;
-                    foreach (Actor a in warriors) a.data.removeFlag(FlagMember);
-                }
             }
-            _members.Clear();
-            Acting = null;
+            _countedAt = -1;
         }
 
         internal static void Pay(Kingdom pKingdom)
         {
-            var members = new List<Actor>();
-            foreach (City city in pKingdom.getCities())
-            {
-                List<Actor> warriors = Warriors(city);
-                if (warriors == null) continue;
-                foreach (Actor a in warriors)
-                    if (IsMember(a)) members.Add(a);
-            }
+            List<Actor> members = Members(pKingdom);
             int cost = Mathf.RoundToInt(members.Count * Treasury.PayPerWarrior);
             int due = Treasury.Due(pKingdom.data, KeyArrears, cost);
             int paid = Treasury.Take(pKingdom, due);
@@ -408,7 +499,6 @@ namespace DiplomacyOverhaul
                 if (!a.isAlive()) continue;
                 if (left < disband && !a.is_army_captain)
                 {
-                    a.data.removeFlag(FlagMember);
                     a.stopBeingWarrior();
                     left++;
                 }
@@ -421,9 +511,8 @@ namespace DiplomacyOverhaul
 
         internal static void Discharge(Kingdom pKingdom, List<Actor> pUnits)
         {
-            int guards = 0, guardCount = 0;
+            int guards = 0, guardCount = Members(pKingdom).Count;
             var locals = new Dictionary<City, int>();
-            foreach (City city in pKingdom.getCities()) guardCount += CountMembers(city);
             foreach (Actor a in pUnits)
             {
                 if (a == null || !a.isAlive() || !a.isWarrior()) continue;
@@ -435,131 +524,12 @@ namespace DiplomacyOverhaul
             foreach (Actor a in pUnits)
             {
                 if (a == null || !a.isAlive() || !a.isWarrior()) continue;
-                a.data.removeFlag(FlagMember);
                 a.stopBeingWarrior();
             }
             bool wasUnpaid = Unpaid(pKingdom);
             Treasury.WriteOff(pKingdom.data, KeyArrears, KeyDisarray, guards, guardCount);
             Ledger.GuardPayChanged(pKingdom, wasUnpaid, Unpaid(pKingdom));
             foreach (var p in locals) Treasury.WriteOff(p.Key, p.Value, counts[p.Key]);
-        }
-    }
-
-    // 挂钩 BatchActors 批处理循环以降低每帧调用开销，并逐单位隔离异常避免波及同批单位
-    [HarmonyPatch(typeof(BatchActors), nameof(BatchActors.b4_checkTaskVerifier))]
-    static class Patch_GuardVerifier
-    {
-        static bool Prefix(BatchActors __instance)
-        {
-            if (!__instance.check(__instance._cur_container) || World.world.isPaused()) return false;
-            Actor[] array = __instance._array;
-            int count = __instance._count;
-            float elapsed = __instance._elapsed;
-            for (int i = 0; i < count; i++)
-            {
-                Actor a = array[i];
-                try
-                {
-                    // 已完成更新或跳过行为的单位在原版方法内无操作，无需替换户籍城目标
-                    if (a.army == null || a._update_done || a._beh_skip || !Guard.Is(a.army))
-                    {
-                        a.b4_checkTaskVerifier(elapsed);
-                        continue;
-                    }
-                    Guard.Swap swap = Guard.Enter(a);
-                    try { a.b4_checkTaskVerifier(elapsed); }
-                    finally { Guard.Exit(swap); }
-                }
-                catch (System.Exception e) { Isolation.ActorFailed(a, "b4_checkTaskVerifier", e); }
-            }
-            return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(BatchActors), nameof(BatchActors.b6_0_updateDecision))]
-    static class Patch_GuardDecision
-    {
-        static bool Prefix(BatchActors __instance)
-        {
-            if (!__instance.check(__instance._cur_container) || World.world.isPaused()) return false;
-            Actor[] array = __instance._array;
-            int count = __instance._count;
-            float elapsed = __instance._elapsed;
-            for (int i = 0; i < count; i++)
-            {
-                Actor a = array[i];
-                try
-                {
-                    // 已完成更新或跳过行为的单位在原版方法内无操作，无需替换户籍城目标
-                    if (a.army == null || a._update_done || a._beh_skip || !Guard.Is(a.army))
-                    {
-                        a.b6_0_updateDecision(elapsed);
-                        continue;
-                    }
-                    Guard.Swap swap = Guard.Enter(a);
-                    try { a.b6_0_updateDecision(elapsed); }
-                    finally { Guard.Exit(swap); }
-                }
-                catch (System.Exception e) { Isolation.ActorFailed(a, "b6_0_updateDecision", e); }
-            }
-            __instance._cur_container.Clear();
-            return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(BatchActors), nameof(BatchActors.b6_updateAI))]
-    static class Patch_GuardAI
-    {
-        static bool Prefix(BatchActors __instance)
-        {
-            if (!__instance.check(__instance._cur_container) || World.world.isPaused()) return false;
-            Actor[] array = __instance._array;
-            int count = __instance._count;
-            float elapsed = __instance._elapsed;
-            for (int i = 0; i < count; i++)
-            {
-                Actor a = array[i];
-                try
-                {
-                    // 已完成更新或跳过行为的单位在原版方法内无操作，无需替换户籍城目标
-                    if (a.army == null || a._update_done || a._beh_skip || !Guard.Is(a.army))
-                    {
-                        a.b6_updateAI(elapsed);
-                        continue;
-                    }
-                    Guard.Swap swap = Guard.Enter(a);
-                    try { a.b6_updateAI(elapsed); }
-                    finally { Guard.Exit(swap); }
-                }
-                catch (System.Exception e) { Isolation.ActorFailed(a, "b6_updateAI", e); }
-            }
-            return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(ai.behaviours.BehCheckCityActorArmyGroup), nameof(ai.behaviours.BehCheckCityActorArmyGroup.execute))]
-    static class Patch_GuardJoin
-    {
-        static bool Prefix(Actor pActor, ref ai.behaviours.BehResult __result)
-        {
-            if (!Safety.On(Sys.Military)) return true;
-            try
-            {
-                if (!Military.On) return true;
-                if (!Guard.IsMember(pActor))
-                {
-                    if (Guard.Is(pActor.army)) Guard.Remove(pActor);
-                    return true;
-                }
-                if (!pActor.isKingdomCiv()) return true;
-                __result = ai.behaviours.BehResult.Continue;
-                Army army = pActor.army;
-                if (Guard.Is(army) && Orders.KingdomOf(army) == pActor.kingdom) return false;
-                if (army != null) Guard.Remove(pActor);
-                Guard.Enlist(pActor);
-                return false;
-            }
-            catch (Exception e) { Safety.Fail(Sys.Military, "禁军补员", e); return true; }
         }
     }
 
@@ -600,6 +570,61 @@ namespace DiplomacyOverhaul
                 return !__instance.tryToMakeWarrior(pActor);
             }
             catch (Exception e) { Safety.Fail(Sys.Military, "禁军征兵", e); return true; }
+        }
+    }
+
+    // 原版按全城士兵数裁汰超额者。禁军去留由国库决定；户籍迁入的禁军不得挤占本城地方兵的名额
+    [HarmonyPatch(typeof(City), nameof(City.checkIfWarriorStillOk))]
+    static class Patch_WarriorLimit
+    {
+        static bool Prefix(City __instance, Actor pActor, ref bool __result)
+        {
+            if (!Safety.On(Sys.Military)) return true;
+            try
+            {
+                if (!Military.On || (!Guard.IsMember(pActor) && Guard.LocalOverLimit(__instance))) return true;
+                __result = true;
+                return false;
+            }
+            catch (Exception e) { Safety.Fail(Sys.Military, "士兵超额", e); return true; }
+        }
+    }
+
+    // 攻占时原版先解除全城士兵武装再转移城市
+    [HarmonyPatch(typeof(City), "removeSoldiers")]
+    static class Patch_CapturedGuards
+    {
+        static void Prefix(City __instance)
+        {
+            if (!Safety.On(Sys.Military)) return;
+            try
+            {
+                if (!Guard.Evacuate(__instance)) Guard.DisbandIn(__instance);
+            }
+            catch (Exception e) { Safety.Fail(Sys.Military, "城市失守·禁军", e); }
+        }
+    }
+
+    [HarmonyPatch(typeof(City), nameof(City.destroyCity))]
+    static class Patch_DestroyedGuards
+    {
+        static void Prefix(City __instance)
+        {
+            if (!Safety.On(Sys.Military)) return;
+            try { Guard.Evacuate(__instance); }
+            catch (Exception e) { Safety.Fail(Sys.Military, "城市毁灭·禁军", e); }
+        }
+    }
+
+    // CityBehCheckDestruction 焚城时先调用本方法，再令全城居民解甲离城
+    [HarmonyPatch(typeof(Kingdom), nameof(Kingdom.decreaseHappinessFromRazedCity))]
+    static class Patch_RazedGuards
+    {
+        static void Prefix(City pCity)
+        {
+            if (!Safety.On(Sys.Military)) return;
+            try { Guard.Evacuate(pCity); }
+            catch (Exception e) { Safety.Fail(Sys.Military, "焚城·禁军", e); }
         }
     }
 
@@ -658,7 +683,9 @@ namespace DiplomacyOverhaul
             if (!Safety.On(Sys.Military)) return;
             try
             {
-                if (Military.On && Clock.Due(ref _last, 1.0)) Guard.Tick();
+                if (!Clock.Due(ref _last, 1.0)) return;
+                if (Military.On) Guard.Tick();
+                else Guard.DisbandLeftover();
             }
             catch (Exception e) { Safety.Fail(Sys.Military, "禁军调度", e); }
         }

@@ -197,6 +197,8 @@ namespace DiplomacyOverhaul.Perf
                     int army = strong != null && strong.army != null ? strong.army.countUnits() : 0;
                     int guardArmy = guard != null && guard.army != null ? guard.army.countUnits() : 0;
                     Dev.Log($"@sit who {k.data.name} warriors={k.countTotalWarriors()} top={top?.getName()}({top?.data.kills}, {top?.clan?.name}) strongman={strong?.getName()}({strong?.data.kills}, {strong?.clan?.name}, army={army}) guard={guard?.getName()}({guard?.data.kills}, {guard?.clan?.name}, army={guardArmy}) disarray={Guard.Disarray(k):F2} parliament={Settings.ParliamentEnabled} safety={Safety.On(Sys.Situation)}");
+                    Army troops = Mutiny.Troops(k);
+                    if (troops != null) Dev.Log("  兵变军队 " + GuardAI.Describe(troops));
                     break;
                 }
                 case "vacant":
