@@ -132,7 +132,8 @@ namespace DiplomacyOverhaul.Borders
                 _scanAt = now + ScanInterval;
                 Scan();
             }
-            if (!_whole && _reshape.Count == 0 && now < _paintAt)
+            // 王国与城市销毁后 data、asset 即为空，国名须在 Remap 之后刷新，到期时不走快速返回。
+            if (!_whole && _reshape.Count == 0 && now < _paintAt && !LabelsDue(now))
             {
                 if (Animate(now)) _calc.updatePixels();
                 UpdateLabels(now);
@@ -143,8 +144,9 @@ namespace DiplomacyOverhaul.Borders
             foreach (int id in _reshape) Shape(id);
             _reshape.Clear();
             Remap();
-            UpdateWars();
+            // UpdateSieges 清除攻守方已灭亡的攻城，须先于读取攻城记录的 UpdateWars。
             UpdateSieges();
+            UpdateWars();
             Recolor();
             // 空洞判定依赖颜色键，须在 Recolor 之后执行并重算受影响块及周围两圈几何。
             FindHoles();

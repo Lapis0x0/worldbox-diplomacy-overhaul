@@ -31,6 +31,7 @@ namespace DiplomacyOverhaul.Borders
             public float Trust, Radius, Min, Span;
             // 新开攻城时先跟随原版实际计数，待上一场退兵残影的显示进度回落后再同步。
             public bool Fresh;
+            public FrontMemo Memo;
         }
 
         sealed class FrontMemo
@@ -231,11 +232,13 @@ namespace DiplomacyOverhaul.Borders
         static void EndSiege(City pCity)
         {
             if (!_siegeOf.TryGetValue(pCity, out int id)) return;
-            Retreat(_sieges[id - 1], id, 0);
+            Siege siege = _sieges[id - 1];
+            Retreat(siege, id, 0);
             _sieges[id - 1] = null;
             _freeSieges.Push(id);
             _siegeOf.Remove(pCity);
-            if (_fronts.TryGetValue(pCity.id, out FrontMemo memo)) memo.At = World.world.getCurWorldTime();
+            // 城市可能已销毁，不得读取其 id。
+            if (siege.Memo != null) siege.Memo.At = World.world.getCurWorldTime();
         }
 
         static void Retreat(Siege pSiege, int pId, int pShown)
@@ -363,6 +366,7 @@ namespace DiplomacyOverhaul.Borders
             pSiege.Dir = dir;
             pSiege.Trust = trust;
             if (memo == null) _fronts[city.id] = memo = new FrontMemo();
+            pSiege.Memo = memo;
             memo.Dir = dir;
             memo.Trust = trust;
             memo.AtkRoot = atkRoot;

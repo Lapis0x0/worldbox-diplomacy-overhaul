@@ -114,6 +114,11 @@ namespace DiplomacyOverhaul.Borders
             LabelOverlay.Hide();
         }
 
+        // 原版已切换图层但国界仍按旧图层渲染的过渡帧跳过网格刷新，避免采集过渡色。
+        static bool LabelsDue(float pNow) =>
+            Tune.MapLabels.On && LabelLayer && pNow >= _labelAt && (_labelDirty || pNow >= _labelIdleAt)
+            && World.world.getCachedMapMetaAsset() == _layer;
+
         static void UpdateLabels(float pNow)
         {
             if (!Tune.MapLabels.On || !LabelLayer)
@@ -121,9 +126,7 @@ namespace DiplomacyOverhaul.Borders
                 LabelOverlay.Hide();
                 return;
             }
-            // 原版已切换图层但国界仍按旧图层渲染的过渡帧跳过网格刷新，避免采集过渡色。
-            bool settled = World.world.getCachedMapMetaAsset() == _layer;
-            if (settled && pNow >= _labelAt && (_labelDirty || pNow >= _labelIdleAt))
+            if (LabelsDue(pNow))
             {
                 _labelAt = pNow + LabelInterval;
                 _labelIdleAt = pNow + LabelIdle;
