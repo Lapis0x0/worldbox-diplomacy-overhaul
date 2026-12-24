@@ -86,6 +86,8 @@ Triggered when Mandate falls below 20, the capital falls during Decline, or via 
 2. **City Revolts**: Remaining cities with negative loyalty revolt independently, lowest loyalty first (requires at least 3 cities; uncapped, potentially leaving only the capital).
 3. **Vassal Revolts**: Each vassal rolls to revolt based on Integration—newly subjugated vassals almost always rise, while provinces rarely do. Revolting vassals join the same rebellion war and negotiate peace separately; those forced to submit return to vassalage.
 
+The rebellion war does not end the moment the realm is destroyed: vassals that fought at its side keep fighting the rebels until one side wins or they make peace.
+
 The realm immediately enters *Collapse* with a top-banner alert. Disabling vanilla's *Rebellions* world law prevents automatic Great Rebellions (Mandate bottoms out in Decline), though the **Great Rebellion** god power still functions.
 
 ## Weak Overlords
