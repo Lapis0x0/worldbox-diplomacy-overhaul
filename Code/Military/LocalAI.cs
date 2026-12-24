@@ -72,15 +72,17 @@ namespace DiplomacyOverhaul
                 if (!byKingdom.TryGetValue(k, out List<Army> list)) byKingdom[k] = list = new List<Army>();
                 list.Add(a);
             }
-            foreach (var kv in byKingdom) Update(kv.Key, kv.Value);
+            var borders = new Dictionary<NanoObject, List<(City city, List<Kingdom> foreign)>>();
+            var posts = new Dictionary<City, List<Army>>();
+            foreach (var kv in byKingdom) Deploy(kv.Key, kv.Value, borders, posts);
+            foreach (var kv in posts) Sally(kv.Key, kv.Value);
         }
 
-        static void Update(Kingdom pKingdom, List<Army> pArmies)
+        // 和平期归建，本城遇袭回防；其余编入最近的阵营边境城，由 Sally 决定出击或驻防
+        static void Deploy(Kingdom pKingdom, List<Army> pArmies, Dictionary<NanoObject, List<(City, List<Kingdom>)>> pBorders, Dictionary<City, List<Army>> pPosts)
         {
             bool war = World.world.wars.hasWars(pKingdom);
-            var frontier = war ? Frontier(pKingdom) : null;
-            var bases = new Dictionary<City, List<Army>>();
-
+            List<City> frontier = war ? Frontier(pKingdom, pBorders) : null;
             foreach (Army a in pArmies)
             {
                 int task = Task(a);
@@ -104,57 +106,86 @@ namespace DiplomacyOverhaul
                 }
                 if (task == TaskAttack && Orders.Target(a) != null) continue;
 
-                City station = frontier.Count > 0
-                    ? GuardAI.NearestCity(frontier, GuardAI.Position(a), GuardAI.Tile(a))
-                    : home;
-                if (station == null) continue;
-                if (!bases.TryGetValue(station, out List<Army> list)) bases[station] = list = new List<Army>();
+                City station = Post(pKingdom, frontier, a) ?? home;
+                if (!pPosts.TryGetValue(station, out List<Army> list)) pPosts[station] = list = new List<Army>();
                 list.Add(a);
-            }
-
-            foreach (var kv in bases)
-            {
-                City station = kv.Key;
-                List<Army> group = kv.Value;
-                int strength = 0;
-                foreach (Army a in group) strength += a.countUnits();
-                City target = null;
-                float best = 0f;
-                WorldTile from = station.getTile();
-                foreach (City n in station.neighbours_cities)
-                {
-                    if (n.isRekt() || n.kingdom == null || !n.kingdom.isAlive() || !n.kingdom.isEnemy(pKingdom) || from == null || !n.reachableFrom(station)) continue;
-                    if (strength < GuardAI.Defenders(n) * GuardAI.StrikeRatio) continue;
-                    float score = GuardAI.Score(n, from);
-                    if (score <= best) continue;
-                    best = score;
-                    target = n;
-                }
-                foreach (Army a in group)
-                {
-                    if (target != null)
-                    {
-                        Orders.Order(a, target);
-                        SetTask(a, TaskAttack);
-                        continue;
-                    }
-                    if (Orders.GetGarrison(a) != station) Orders.MoveArmy(a, station);
-                    SetTask(a, TaskStation);
-                }
             }
         }
 
-        static List<City> Frontier(Kingdom pKingdom)
+        // 盟邦与附庸的边境仅限同大陆，本国边境可跨海驻防
+        static City Post(Kingdom pKingdom, List<City> pFrontier, Army a)
         {
+            WorldTile from = GuardAI.Tile(a);
+            return GuardAI.NearestCity(pFrontier.FindAll(c => c.kingdom == pKingdom || (c.getTile()?.isSameIsland(from) ?? false)), GuardAI.Position(a), from);
+        }
+
+        // 同驻一城的各国地方军合并计算兵力，各自只进攻本国的交战方
+        static void Sally(City pStation, List<Army> pGroup)
+        {
+            WorldTile from = pStation.getTile();
+            var targets = new List<(City city, float score)>();
+            if (from != null)
+                foreach (City n in pStation.neighbours_cities)
+                {
+                    if (n.isRekt() || n.kingdom == null || !n.kingdom.isAlive() || !n.reachableFrom(pStation)) continue;
+                    int strength = 0;
+                    foreach (Army a in pGroup)
+                        if (Orders.KingdomOf(a)?.isEnemy(n.kingdom) == true) strength += a.countUnits();
+                    if (strength > 0 && strength >= GuardAI.Defenders(n) * GuardAI.StrikeRatio) targets.Add((n, GuardAI.Score(n, from)));
+                }
+            foreach (Army a in pGroup)
+            {
+                Kingdom kingdom = Orders.KingdomOf(a);
+                if (kingdom == null) continue;
+                City target = null;
+                float best = 0f;
+                foreach (var (city, score) in targets)
+                {
+                    if (score <= best || !kingdom.isEnemy(city.kingdom)) continue;
+                    target = city;
+                    best = score;
+                }
+                if (target != null)
+                {
+                    Orders.Order(a, target);
+                    SetTask(a, TaskAttack);
+                    continue;
+                }
+                if (Orders.GetGarrison(a) != pStation) Orders.MoveArmy(a, pStation);
+                SetTask(a, TaskStation);
+            }
+        }
+
+        // 阵营内与本国交战方接壤的城市。阵营外边界每轮按阵营计算一次，各成员国再按自身交战方筛选
+        static List<City> Frontier(Kingdom pKingdom, Dictionary<NanoObject, List<(City city, List<Kingdom> foreign)>> pBorders)
+        {
+            NanoObject camp = Camp.Of(pKingdom);
+            if (!pBorders.TryGetValue(camp, out var border)) pBorders[camp] = border = Border(camp);
             var list = new List<City>();
-            foreach (City c in pKingdom.getCities())
-                foreach (City n in c.neighbours_cities)
-                    if (n.kingdom != null && n.kingdom.isAlive() && n.kingdom.isEnemy(pKingdom))
-                    {
-                        list.Add(c);
-                        break;
-                    }
+            foreach (var (city, foreign) in border)
+                if (!city.kingdom.isEnemy(pKingdom) && foreign.Exists(k => k.isEnemy(pKingdom))) list.Add(city);
             return list;
+        }
+
+        static List<(City, List<Kingdom>)> Border(NanoObject pCamp)
+        {
+            var border = new List<(City, List<Kingdom>)>();
+            foreach (Kingdom member in World.world.kingdoms)
+            {
+                if (!member.isAlive() || !member.isCiv() || Camp.Of(member) != pCamp) continue;
+                foreach (City c in member.getCities())
+                {
+                    List<Kingdom> foreign = null;
+                    foreach (City n in c.neighbours_cities)
+                    {
+                        Kingdom k = n.kingdom;
+                        if (k == null || k == member || !k.isAlive() || (foreign != null && foreign.Contains(k))) continue;
+                        (foreign = foreign ?? new List<Kingdom>()).Add(k);
+                    }
+                    if (foreign != null) border.Add((c, foreign));
+                }
+            }
+            return border;
         }
     }
 }

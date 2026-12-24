@@ -316,7 +316,7 @@ namespace DiplomacyOverhaul
         // 休整保留出发时的 KeyStart 作为补员基准
         static bool Rest(Kingdom pKingdom, Army g)
         {
-            City home = NearestCity(pKingdom.getCities(), Position(g), Tile(g));
+            City home = NearestCity(CampCities(pKingdom), Position(g), Tile(g));
             if (home == null) return false;
             int start = Start(g);
             Orders.MoveArmy(g, home);
@@ -413,7 +413,7 @@ namespace DiplomacyOverhaul
 
         static void Standby(Kingdom pKingdom, Army g, Vector2 pToward)
         {
-            City post = NearestCity(pKingdom.getCities(), pToward, Tile(g));
+            City post = NearestCity(CampCities(pKingdom), pToward, Tile(g));
             if (post == null) return;
             if (Task(g) == TaskStandby && Orders.GetGarrison(g) == post) return;
             Orders.MoveArmy(g, post);
@@ -854,6 +854,17 @@ namespace DiplomacyOverhaul
                 bestDist = d;
             }
             return best;
+        }
+
+        // 本国与同阵营友邦的城市，休整与待命均可就近进驻
+        static IEnumerable<City> CampCities(Kingdom pKingdom)
+        {
+            NanoObject camp = Camp.Of(pKingdom);
+            foreach (Kingdom k in World.world.kingdoms)
+            {
+                if (k != pKingdom && (!k.isAlive() || !k.isCiv() || Camp.Of(k) != camp || k.isEnemy(pKingdom))) continue;
+                foreach (City c in k.getCities()) yield return c;
+            }
         }
 
         internal static City NearestCity(IEnumerable<City> pCities, Vector2 pTo, WorldTile pFrom)

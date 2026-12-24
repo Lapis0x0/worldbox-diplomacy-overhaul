@@ -18,7 +18,7 @@ Each month, the state assigns tasks to idle Guard companies until completed or i
 |---|---|---|
 | **Relief** | A domestic or vassal city is besieged by superior enemy numbers | One month after attackers withdraw; converts to an offensive to retake the city if lost |
 | **Offensive** | At war with no cities needing relief | Target captured, peace signed, or heavy losses force a retreat |
-| **Rest** | Heavy casualties taken during an offensive or relief | Refills at the nearest domestic city to 80% departure strength or after 6 months |
+| **Rest** | Heavy casualties taken during an offensive or relief | Refills at the nearest domestic or friendly city to 80% departure strength or after 6 months |
 | **Standby** | At war with no viable target, or below half strength in peacetime | Available for immediate assignment |
 
 - Relief pulls the nearest companies until enemy numbers are matched; capital defense holds highest priority and can recall active offensives.
@@ -39,8 +39,8 @@ Current tasks are shown in army tooltips and the army window.
 Local armies belong to city lords and are paid from city stockpiles. Under *Noble Retinues*, city lords send out their own armies (attacking the nearest enemy city at 70% cap). Under all other Army policies, they prioritize defense:
 
 - **Home Defense**: Return immediately if their own city comes under siege.
-- **Border Garrison**: Move to the nearest border city during war, advancing to captured enemy cities as new posts.
-- **Combined Sally**: Launch an attack once combined local forces at a post match or exceed an adjacent enemy city's garrison.
+- **Border Garrison**: Move to the nearest border city during war, advancing to captured enemy cities as new posts. Borders are counted across the whole camp (overlord, vassals, allies): realms that do not touch the enemy still march to a friendly border on the same landmass.
+- **Combined Sally**: Launch an attack once combined local forces at a post, friendly realms included, match or exceed an adjacent enemy city's garrison.
 - **Peacetime**: Return near their home city and resume vanilla behavior.
 
 ## Standard Armament

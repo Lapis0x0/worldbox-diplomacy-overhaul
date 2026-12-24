@@ -271,6 +271,11 @@ namespace DiplomacyOverhaul.Perf
                         .OrderByDescending(g => g.Count()).Select(g => g.Key + "×" + g.Count());
                     var sizes = World.world.armies.Where(x => Guard.Is(x) && Orders.HasUnits(x)).Select(x => x.countUnits()).ToList();
                     Log($"  禁军规模 编队={sizes.Count} 平均={(sizes.Count == 0 ? 0 : sizes.Average()):0} 1-4人={sizes.Count(n => n < 5)} 5-19人={sizes.Count(n => n >= 5 && n < 20)} 20-49人={sizes.Count(n => n >= 20 && n < 50)} 50人以上={sizes.Count(n => n >= 50)}");
+                    var locals = World.world.armies.Where(x => !Guard.Is(x) && Orders.HasUnits(x) && x.getCity() != null && Orders.KingdomOf(x) != null
+                        && World.world.wars.hasWars(Orders.KingdomOf(x)) && LocalAI.Conservative(Orders.KingdomOf(x))).ToList();
+                    int away = locals.Count(x => Orders.GetGarrison(x) != null && Orders.GetGarrison(x) != x.getCity());
+                    Log($"  交战国地方军 共={locals.Count} 出击={locals.Count(x => Orders.Target(x) != null)} 驻外城={away} 其中友邦城={locals.Count(x => Orders.GetGarrison(x) != null && Orders.GetGarrison(x).kingdom != Orders.KingdomOf(x))} 留本城={locals.Count(x => Orders.Target(x) == null && (Orders.GetGarrison(x) == null || Orders.GetGarrison(x) == x.getCity()))}"
+                        + $" 本国无接壤={locals.Count(x => !Orders.KingdomOf(x).getCities().Any(c => c.neighbours_cities.Any(n => n.kingdom != null && n.kingdom.isEnemy(Orders.KingdomOf(x)))))}");
                     Log("  进攻中的队长 " + string.Join(" ", doing));
                     Log($"  military={Military.On} armies={armies} guardArmies={guardArmies} guardUnits={guardUnits} members={members} foreign={foreign} attacking={attacking} cityTargets={World.world.cities.Count(c => c.target_attack_city != null)} stations={stations} unpaidKingdoms={unpaidKingdoms} unpaidCities={unpaidCities}");
                     break;
