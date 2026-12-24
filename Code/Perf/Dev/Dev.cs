@@ -269,6 +269,8 @@ namespace DiplomacyOverhaul.Perf
                         .GroupBy(x => (Guard.Is(x) ? "禁军" : "地方军") + (x.getCaptain().current_tile.isSameIsland(Orders.Target(x).getTile()) ? "同岛:" : "跨海:")
                             + (x.getCaptain().isFighting() ? "交战" : x.getCaptain().ai?.task?.id ?? "-"))
                         .OrderByDescending(g => g.Count()).Select(g => g.Key + "×" + g.Count());
+                    var sizes = World.world.armies.Where(x => Guard.Is(x) && Orders.HasUnits(x)).Select(x => x.countUnits()).ToList();
+                    Log($"  禁军规模 编队={sizes.Count} 平均={(sizes.Count == 0 ? 0 : sizes.Average()):0} 1-4人={sizes.Count(n => n < 5)} 5-19人={sizes.Count(n => n >= 5 && n < 20)} 20-49人={sizes.Count(n => n >= 20 && n < 50)} 50人以上={sizes.Count(n => n >= 50)}");
                     Log("  进攻中的队长 " + string.Join(" ", doing));
                     Log($"  military={Military.On} armies={armies} guardArmies={guardArmies} guardUnits={guardUnits} members={members} foreign={foreign} attacking={attacking} cityTargets={World.world.cities.Count(c => c.target_attack_city != null)} stations={stations} unpaidKingdoms={unpaidKingdoms} unpaidCities={unpaidCities}");
                     break;

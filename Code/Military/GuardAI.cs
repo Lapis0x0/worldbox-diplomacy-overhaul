@@ -208,7 +208,8 @@ namespace DiplomacyOverhaul
 
         static void Update(Kingdom pKingdom, List<Army> pGroups, Dictionary<Kingdom, List<Kingdom>> pVassals)
         {
-            MergeIdle(pGroups);
+            foreach (Army g in pGroups) Expire(pKingdom, g);
+            Merge(pGroups);
             var idle = new List<Army>();
             foreach (Army g in pGroups)
                 if (Keep(pKingdom, g)) continue;
@@ -257,6 +258,22 @@ namespace DiplomacyOverhaul
             else Peace(pKingdom, idle);
         }
 
+        // 任务已结束的编队先行解除，使其能参与本月合并；战损撤退在合并后判定
+        static void Expire(Kingdom pKingdom, Army g)
+        {
+            int task = Task(g);
+            bool over = false;
+            if (task == TaskAttack) over = Orders.Target(g) == null;
+            else if (task == TaskRescue)
+            {
+                City city = TaskCity(g);
+                if (city == null) over = true;
+                else if (Own(pKingdom, city.kingdom)) over = Pressure(city) == 0 && Since(g) >= LingerMonths * Clock.MonthLength;
+                else over = city.kingdom == null || !city.kingdom.isAlive() || !pKingdom.isEnemy(city.kingdom);
+            }
+            if (over) g.data.set(Guard.KeyTask, Guard.TaskNone);
+        }
+
         static bool Keep(Kingdom pKingdom, Army g)
         {
             int task = Task(g);
@@ -265,27 +282,20 @@ namespace DiplomacyOverhaul
                 case Guard.TaskPlayer:
                     return true;
                 case TaskAttack:
-                    if (Orders.Target(g) == null) return false;
                     if (g.countUnits() < Start(g) * BrokenShare) return Rest(pKingdom, g);
                     return true;
                 case TaskRescue:
                 {
                     City city = TaskCity(g);
-                    if (city == null) return false;
                     if (!Own(pKingdom, city.kingdom))
                     {
-                        if (city.kingdom == null || !city.kingdom.isAlive() || !pKingdom.isEnemy(city.kingdom)) return false;
                         Orders.Order(g, city);
                         SetTask(g, TaskAttack, city);
                         return true;
                     }
                     if (g.countUnits() < Start(g) * BrokenShare) return Rest(pKingdom, g);
-                    if (Pressure(city) > 0)
-                    {
-                        g.data.set(KeySince, (float)World.world.getCurWorldTime());
-                        return true;
-                    }
-                    return Since(g) < LingerMonths * Clock.MonthLength;
+                    if (Pressure(city) > 0) g.data.set(KeySince, (float)World.world.getCurWorldTime());
+                    return true;
                 }
                 case TaskRest:
                     if (g.countUnits() >= Start(g) * RestedShare) return false;
@@ -768,7 +778,13 @@ namespace DiplomacyOverhaul
             return strongest;
         }
 
-        static void MergeIdle(List<Army> pGroups)
+        internal static bool Resting(Army a) => Task(a) == TaskRest;
+
+        // 玩家指挥与兵变中的编队不接收新兵
+        internal static bool TakesRecruits(Army a) => Task(a) != Guard.TaskPlayer && Task(a) != TaskMutiny;
+
+        // 同城编队合计不超过上限时整队合并，不拆分编队补满他队
+        static void Merge(List<Army> pGroups)
         {
             pGroups.Sort((a, b) =>
             {
@@ -779,30 +795,32 @@ namespace DiplomacyOverhaul
             for (int i = 0; i < pGroups.Count; i++)
             {
                 Army a = pGroups[i];
-                if (!Mergeable(a)) continue;
+                if (!Present(a)) continue;
                 for (int j = pGroups.Count - 1; j > i; j--)
                 {
                     int room = Guard.GroupCap - a.countUnits();
                     if (room <= 0) break;
                     Army b = pGroups[j];
-                    if (!Mergeable(b) || Tile(b).zone_city != Tile(a).zone_city) continue;
-                    if (b.countUnits() > room)
-                    {
-                        Guard.Transfer(b, a, room);
-                        continue;
-                    }
+                    if (b.countUnits() > room || !Present(b) || Tile(b).zone_city != Tile(a).zone_city || !SameDuty(a, b)) continue;
                     Guard.Merge(b, a);
                     pGroups.RemoveAt(j);
                 }
             }
         }
 
-        static bool Mergeable(Army a)
+        static bool Present(Army a) =>
+            a.countUnits() > 0 && Tile(a).zone_city != null && !a.getCaptain().isRekt() && !a.getCaptain().isInsideSomething();
+
+        // 出征与救援中的编队仅与同一目标者合并；换防与玩家指挥的编队不参与
+        static bool SameDuty(Army a, Army b)
         {
-            int task = Task(a);
-            if (task == TaskAttack || task == TaskRescue || task == TaskRelieve || task == Guard.TaskPlayer) return false;
-            return a.countUnits() > 0 && Tile(a).zone_city != null && !a.getCaptain().isRekt() && !a.getCaptain().isInsideSomething();
+            int ta = Task(a), tb = Task(b);
+            if (ta == TaskRelieve || tb == TaskRelieve || ta == Guard.TaskPlayer || tb == Guard.TaskPlayer) return false;
+            if (Engaged(ta) || Engaged(tb)) return ta == tb && TaskCity(a) == TaskCity(b);
+            return true;
         }
+
+        static bool Engaged(int pTask) => pTask == TaskAttack || pTask == TaskRescue;
 
         static bool HasWar(Kingdom pKingdom) => World.world.wars.hasWars(pKingdom);
 

@@ -170,21 +170,27 @@ namespace DiplomacyOverhaul
             _members[pCity.kingdom.id] = members + 1;
         }
 
+        // 有老部队可补即不建新队：依次补入同大陆休整中、国内、境外的未满员编队，同级取最近。
+        // 编制当场计入，士兵自行前往队长处
         internal static void Enlist(Actor pActor)
         {
             Kingdom kingdom = pActor.kingdom;
             Army best = null;
+            int bestRank = int.MaxValue;
             float bestDist = float.MaxValue;
             foreach (Army army in World.world.armies)
             {
-                if (!Is(army) || Orders.KingdomOf(army) != kingdom || army.countUnits() == 0 || army.countUnits() >= GroupCap) continue;
+                if (!Is(army) || Orders.KingdomOf(army) != kingdom) continue;
+                int count = army.countUnits();
+                if (count == 0 || count >= GroupCap || !GuardAI.TakesRecruits(army)) continue;
                 Actor captain = army.getCaptain();
-                if (captain == null || captain.isRekt() || captain.isInsideSomething()) continue;
+                if (captain == null || captain.isRekt() || captain.is_inside_boat) continue;
                 if (!captain.current_tile.isSameIsland(pActor.current_tile)) continue;
-                if (captain.current_tile.zone_city?.kingdom != kingdom) continue;
+                int rank = GuardAI.Resting(army) ? 0 : captain.current_tile.zone_city?.kingdom == kingdom ? 1 : 2;
                 float d = Toolbox.SquaredDistVec2Float(captain.current_position, pActor.current_position);
-                if (d >= bestDist) continue;
+                if (rank > bestRank || (rank == bestRank && d >= bestDist)) continue;
                 best = army;
+                bestRank = rank;
                 bestDist = d;
             }
             if (best != null) Join(pActor, best);
@@ -224,18 +230,6 @@ namespace DiplomacyOverhaul
         {
             foreach (Actor a in new List<Actor>(pFrom.units))
                 if (a.army == pFrom) Move(a, pInto);
-        }
-
-        internal static void Transfer(Army pFrom, Army pInto, int pCount)
-        {
-            Actor captain = pFrom.getCaptain();
-            foreach (Actor a in new List<Actor>(pFrom.units))
-            {
-                if (pCount <= 0) break;
-                if (a == captain || a.isRekt() || a.army != pFrom) continue;
-                Move(a, pInto);
-                pCount--;
-            }
         }
 
         static void Move(Actor pActor, Army pInto)

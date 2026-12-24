@@ -7,7 +7,7 @@ Diplomacy Overhaul restructures military organization into two tiers: the **Guar
 All capital troops serve in the Guard; other cities contribute a share set by parliament's [Army](policies.md#army) policy, retaining the rest as local troops.
 
 - **Allegiance**: The Guard belongs to the realm; local armies belong to their city lords. When a city is captured, rebels, or is ceded, its local army goes with it, while the Guard stays with the realm and fights on.
-- **Organization**: Each city supplies Guard recruits up to its policy quota, replenished monthly. Guards left above quota after losing cities are not dismissed at once, but shrinking tax income can lead to unpaid wages and desertion. Each Guard company caps at 100 soldiers (named *Realm Guard I*, *II*, etc.); recruits join nearby under-strength companies, and companies garrisoned in the same city reinforce one another.
+- **Organization**: Each city supplies Guard recruits up to its policy quota, replenished monthly. Guards left above quota after losing cities are not dismissed at once, but shrinking tax income can lead to unpaid wages and desertion. Each Guard company caps at 100 soldiers (named *Realm Guard I*, *II*, etc.); recruits first refill resting companies, then those at home, then those at the front, and a new company forms only when all are full. Depleted companies in the same city merge into one.
 - **Banners & Survival**: Guard companies carry dark, gold-trimmed banners with a central gold star; local armies keep vanilla banners. Taking enemy cities cuts into their manpower and taxes; the Guard disbands when a realm loses its last city.
 
 ### Wartime Orders
