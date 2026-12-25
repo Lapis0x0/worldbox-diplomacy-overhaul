@@ -93,7 +93,7 @@ namespace DiplomacyOverhaul.Perf
                 foreach (Ledger.Entry e in Ledger.Entries(k))
                     if (e.key == "vd_ledger_guard_unpaid" || e.key == "vd_ledger_guard_paid") { log += $" {e.year}:{(e.key.EndsWith("unpaid") ? "欠" : "清")}"; events++; }
                 Dev.Log($"  [{k.id}] {k.data.name} lord={Vassals.GetOverlord(k)?.id.ToString() ?? "-"} cities={k.countCities()} war={World.world.wars.hasWars(k)} treasury={Treasury.Get(k)} reserve={Treasury.Reserve(k)} " +
-                        $"guard={members} pay={cost} locals={locals} tax={Ledger.LastYear(k, Ledger.Flow.Tax)} afford={Guard.Affordable(k)} quota={Guard.TotalQuota(k)} armyMax={MaxWarriors(k)} arrears={Guard.Arrears(k)} disarray={Guard.Disarray(k):0.00} discipline={Guard.Discipline(k):0.00} cycle={Cycle.Get(k)} localUnpaid={localUnpaid}/{k.countCities()}{log}");
+                        $"guard={members} pay={cost} locals={locals} tax={Ledger.LastYear(k, Ledger.Flow.Tax)} income={Ledger.AverageNet(k):0} afford={Guard.Affordable(k)} quota={Guard.TotalQuota(k)} armyMax={MaxWarriors(k)} arrears={Guard.Arrears(k)} disarray={Guard.Disarray(k):0.00} discipline={Guard.Discipline(k):0.00} cycle={Cycle.Get(k)} localUnpaid={localUnpaid}/{k.countCities()}{log}");
             }
             Dev.Log($"  @treasury kingdoms={list.Count} guardUnpaid={guardUnpaid} localUnpaidKingdoms={localUnpaidKingdoms} guardEvents={events} year={Date.getCurrentYear()}");
         }

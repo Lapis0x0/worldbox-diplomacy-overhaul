@@ -120,8 +120,27 @@ namespace DiplomacyOverhaul
             return _members.TryGetValue(pKingdom.id, out int count) ? count : 0;
         }
 
-        internal static int Affordable(Kingdom pKingdom) =>
-            Mathf.FloorToInt(Treasury.Get(pKingdom) * Discipline(pKingdom) / (Treasury.PayPerWarrior * Treasury.ReserveYears));
+        const float SpendYears = 10f, RefillYears = 3f;
+        const int CutMinYears = 3;
+        const float CutSlack = 1.1f, CutShare = 0.5f;
+
+        // 供养规模为 年饷 = 常年收入 + (存款 − 年饷 × 储备年数) ÷ 年数 的解：富余分 SpendYears 年花用，
+        // 不足分 RefillYears 年补足，两段在年饷等于常年收入处相接。尚无收入记录时只按存款
+        internal static int Affordable(Kingdom pKingdom)
+        {
+            float gold = Treasury.Get(pKingdom), pay = Treasury.PayPerWarrior, reserve = Treasury.ReserveYears;
+            float income = Ledger.AverageNet(pKingdom), years = gold < income * reserve ? RefillYears : SpendYears;
+            float budget = Ledger.IncomeYears(pKingdom) == 0 ? gold / reserve : (income * years + gold) / (years + reserve);
+            return Mathf.FloorToInt(Mathf.Min(budget * Discipline(pKingdom) / pay, 1e6f));
+        }
+
+        // 和平时期裁撤超出供养规模的禁军；战时不裁
+        static int Excess(Kingdom pKingdom, int pMembers)
+        {
+            if (Ledger.IncomeYears(pKingdom) < CutMinYears || World.world.wars.hasWars(pKingdom)) return 0;
+            int afford = Affordable(pKingdom);
+            return pMembers <= afford * CutSlack ? 0 : Mathf.CeilToInt((pMembers - afford) * CutShare);
+        }
 
         internal static int TotalQuota(Kingdom pKingdom)
         {
@@ -487,11 +506,12 @@ namespace DiplomacyOverhaul
             Ledger.Record(pKingdom, Ledger.Flow.Guard, paid);
             bool wasUnpaid = Unpaid(pKingdom);
             int disband = Treasury.Settle(pKingdom.data, KeyArrears, KeyDisarray, cost, due, paid, members.Count, out bool changed);
+            int cut = Excess(pKingdom, members.Count);
             int left = 0;
             foreach (Actor a in members)
             {
                 if (!a.isAlive()) continue;
-                if (left < disband && !a.is_army_captain)
+                if (!a.is_army_captain && (left < disband || (left < cut && AtHome(a))))
                 {
                     a.stopBeingWarrior();
                     left++;

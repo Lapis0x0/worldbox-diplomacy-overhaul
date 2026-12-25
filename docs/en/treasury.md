@@ -37,8 +37,8 @@ The current tier is displayed above the treasury row in the kingdom window and t
 
 Cities pay local troops from city stockpiles, while the treasury pays the [Guard](military.md#the-guard-and-state-deployment) at a base rate of 0.5 gold per soldier per year.
 
-- **Fiscal Discipline**: Cities recruit local troops only when stockpiles cover one year of local pay; the treasury reinforces the Guard only when it holds two years of Guard pay. Under *Central Collection*, cities keep little gold, curbing local armies and concentrating wealth and troops at the center.
-- **Declining Restraint**: During dynastic Decline, lower Mandate erodes fiscal caution, thinning the treasury buffer and making arrears far more likely whenever revenue dips.
+- **Fiscal Discipline**: Cities recruit local troops only when stockpiles cover one year of local pay; the size of the Guard follows the average net income of recent years, with some extra room when the treasury is full. In peacetime, a Guard larger than the state can afford is reduced each year, with discharged soldiers returning to civilian life; no cuts are made during war. Under *Central Collection*, cities keep little gold, curbing local armies and concentrating wealth and troops at the center.
+- **Declining Restraint**: During dynastic Decline, lower Mandate erodes fiscal caution, letting the Guard outgrow what the state can afford until it falls into arrears.
 - **Arrears**: Any annual shortfall accumulates as arrears owed alongside the next year's pay. Recruitment halts while in arrears; the longer pay goes unmet, the more soldiers desert each year, the weaker remaining troops fight, and the higher the risk of a Guard [Mutiny Crisis](situations.md#mutiny-crisis).
 - **Back Pay**: Clearing all arrears immediately restores troop morale and combat strength.
 

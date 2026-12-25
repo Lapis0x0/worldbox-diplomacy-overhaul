@@ -17,15 +17,20 @@
 
 士兵分为两类：地方兵由所属城市仓库发饷，[禁军](military.md#禁军)由国库发饷，基准军饷均为每名士兵每年 0.5 金币。
 
-**征兵财政门槛**：城市仓库须覆盖全体地方兵（含待征新兵）一年军饷方允许征召地方兵；禁军征召与月度补编统一校验国库门槛（与[军费储备](#军费储备)对齐）：
+**征兵财政门槛**：城市仓库须覆盖全体地方兵（含待征新兵）一年军饷方允许征召地方兵；禁军征召与月度补编以**供养规模**为上限（`Guard.Affordable`）：
 
 ```
-国库 ≥ 2 × (禁军人数 + 1) × 0.5 ÷ 纪律系数
+供养规模 = (常年收入 × N + 国库) ÷ (N + 2) ÷ 0.5 × 纪律系数
 ```
+
+其中 2 为军费储备年数、0.5 为单兵年饷。国库不低于两年常年收入时 N 为 10，富余存款缓慢用于扩军；低于时 N 为 3，优先补足存款（国库为 0 时仅动用 60% 的常年收入）。国库恰为两年常年收入时，供养规模等于常年收入可负担的人数。
+
+- **常年收入**（`Ledger.AverageNet`）：年终结账时以当年净收入更新的滑动平均，当年权重为 `max(0.2, 1 ÷ 已记录年数)`。净收入 = 城主上缴 + 附庸贡赋 − 统治者分成 − 征缴损耗 − 上缴宗主 − 改革经费 − 移民安置，不计战争赔款、军械、营建与密谋。尚无记录时供养规模为 `国库 ÷ 2 ÷ 0.5 × 纪律系数`。
+- **和平裁军**：和平时期年度发饷后，禁军超过供养规模 1.1 倍时裁撤超出部分的一半，仅限境内非战斗士兵，队长不裁，裁撤者复员为平民。交战国家与收入记录不足 3 年的国家不裁军。
 
 全国禁军达到总名额后停止征召（见[兵员与编队](military.md#兵员与编队)）。补足禁军名额时不校验城市仓库，亦不受原版「城市仓库金币 > 10 才征兵」限制。军队规模由此随财政收入动态收敛；在统收制下，城市留存金币减少，地方兵规模受限，兵力与财力同步向中枢集中。
 
-**纪律系数**：常态为 1。衰落与崩溃期，天命每低于 50 一点增加 0.02（天命 20 时为 1.6），使国库缓冲压缩为 `2 ÷ 纪律系数` 年，收入下滑时极易陷入欠饷。无王朝周期的国家恒为 1。
+**纪律系数**：常态为 1。衰落与崩溃期，天命每低于 50 一点增加 0.02（天命 20 时为 1.6），使供养规模按同一倍数超出实际财力，国库持续亏空直至欠饷。无王朝周期的国家恒为 1。
 
 **年度发饷结算**：各城先发放地方兵军饷，随后国库发放禁军军饷。应付额为当年军饷加历史积欠，未足额部分累计为积欠（地方兵按城计，禁军按国计）：
 
@@ -174,14 +179,14 @@
 |---|---|
 | `Treasury.cs` | 国库存取、税收分账、附庸贡赋、地方兵军饷与欠饷、密谋扣款 |
 | `Efficiency.cs` | 行政效率来源、修正计算、悬停提示与城市上限挂点 |
-| `Guard.cs` | 禁军军饷、积欠与纪律系数 |
+| `Guard.cs` | 禁军军饷、供养规模、和平裁军、积欠与纪律系数 |
 | `Buildings.cs` | 建筑增幅挂点、叠加倍数与营建上限放宽 |
 | `Works.cs` | 国家营建评分、立项、开工与立场缓存 |
 | `Ledger.cs` | 分类年账结算与账簿记录 |
 | `TreasuryWindow.cs`、`SankeyGraphic.cs` | 国库页签组装与桑基图绘制 |
 
 持久化数据键：
-- `kingdom.data`：`vd_treasury`、`vd_ledger_<类别序号>`、`vd_ledger_last_<类别序号>`、`vd_ledger_closed`、`vd_ledger_log`（制表符分隔：年份、键、名称、金额）、`vd_guard_arrears`、`vd_guard_disarray`、`vd_works_city`、`vd_works_type`、`vd_works_since`、`vd_works_need_total`、`vd_works_seats_total`、`vd_works_front_share`。
+- `kingdom.data`：`vd_treasury`、`vd_ledger_<类别序号>`、`vd_ledger_last_<类别序号>`、`vd_ledger_closed`、`vd_income_avg`、`vd_income_years`、`vd_ledger_log`（制表符分隔：年份、键、名称、金额）、`vd_guard_arrears`、`vd_guard_disarray`、`vd_works_city`、`vd_works_type`、`vd_works_since`、`vd_works_need_total`、`vd_works_seats_total`、`vd_works_front_share`。
 - `city.data`：`vd_ledger_tax`、`vd_ledger_tax_last`、`vd_arrears`、`vd_disarray`、`vd_works_<market|temple|barracks|tower|statue|windmill>`、`vd_works_<类型>_blocked`、`vd_works_need`、`vd_works_front`。
 
 原版挂点：

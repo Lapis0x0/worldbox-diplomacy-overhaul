@@ -161,7 +161,7 @@
   "vd_t_king_share": "国王分成",
   "vd_t_king_share Description": "城主上缴的税收中归君主个人的比例",
   "vd_t_reserve_years": "军费储备线",
-  "vd_t_reserve_years Description": "国库留足几年军饷后才征兵与拨款",
+  "vd_t_reserve_years Description": "禁军规模与拨款所依据的军饷储备年数",
   "vd_t_market": "市场收入",
   "vd_t_temple": "神庙忠诚",
   "vd_t_barracks": "兵营兵额",

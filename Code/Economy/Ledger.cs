@@ -72,8 +72,35 @@ namespace DiplomacyOverhaul
             return v;
         }
 
+        const string KeyIncome = "vd_income_avg", KeyIncomeYears = "vd_income_years";
+        const float IncomeWeight = 0.2f;
+
+        // 常年净收入：赔款与一次性开支不计。头几年按已有年数平均，避免首年数值长期主导
+        static void AverageIncome(Kingdom k)
+        {
+            int net = ThisYear(k, Flow.Tax) + ThisYear(k, Flow.Tribute) - ThisYear(k, Flow.King) - ThisYear(k, Flow.Lost)
+                      - ThisYear(k, Flow.Overlord) - ThisYear(k, Flow.Reform) - ThisYear(k, Flow.Migration);
+            k.data.get(KeyIncome, out float avg, 0f);
+            int years = IncomeYears(k) + 1;
+            k.data.set(KeyIncome, Mathf.Lerp(avg, net, Mathf.Max(IncomeWeight, 1f / years)));
+            k.data.set(KeyIncomeYears, years);
+        }
+
+        public static int IncomeYears(Kingdom pKingdom)
+        {
+            pKingdom.data.get(KeyIncomeYears, out int years, 0);
+            return years;
+        }
+
+        public static float AverageNet(Kingdom pKingdom)
+        {
+            pKingdom.data.get(KeyIncome, out float v, 0f);
+            return Mathf.Max(0f, v);
+        }
+
         public static void CloseYear(Kingdom k)
         {
+            AverageIncome(k);
             for (int i = 0; i < Count; i++)
             {
                 k.data.get(KeyThis + i, out int v, 0);

@@ -161,7 +161,7 @@
   "vd_t_king_share": "King's Share",
   "vd_t_king_share Description": "Share of city taxes kept by the monarch",
   "vd_t_reserve_years": "Treasury Reserve",
-  "vd_t_reserve_years Description": "Years of pay kept before recruiting or spending",
+  "vd_t_reserve_years Description": "Years of pay held back when sizing the Guard or spending",
   "vd_t_market": "Market Income",
   "vd_t_temple": "Temple Loyalty",
   "vd_t_barracks": "Barracks Troops",
