@@ -374,8 +374,12 @@ namespace DiplomacyOverhaul.Borders
             return color;
         }
 
+        static readonly List<LabelOverlay.Label> _previousLabels = new List<LabelOverlay.Label>();
+
         static void LayoutLabels(LabelEnt e)
         {
+            _previousLabels.Clear();
+            _previousLabels.AddRange(e.Labels);
             e.Labels.Clear();
             string text = e.Name?.Trim().ToUpperInvariant();
             if (string.IsNullOrEmpty(text) || !LabelOverlay.Measure(text, out float[] advance, out float minY, out float maxY)) return;
@@ -414,7 +418,7 @@ namespace DiplomacyOverhaul.Borders
             {
                 List<int> part = _parts[i];
                 if (i > 0 && (part.Count < LabelMinPart || part.Count < largest * LabelPart)) break;
-                LabelOverlay.Label label = LabelLayout.Part(part, text, advance, minY, maxY, _gw, _cellOwner, _w, _h);
+                LabelOverlay.Label label = LabelLayout.Part(part, text, advance, minY, maxY, _gw, _cellOwner, _w, _h, _previousLabels);
                 if (label == null) continue;
                 label.Color = LabelColor(label, e.Meta);
                 e.Labels.Add(label);

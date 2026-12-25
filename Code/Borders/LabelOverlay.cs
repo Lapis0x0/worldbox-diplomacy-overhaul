@@ -37,6 +37,7 @@ namespace DiplomacyOverhaul.Borders
             public Glyph[] Glyphs;
             public float Em, Mid;
             public int Tile, Tile2;
+            public LabelLayout.Arc Arc;
             public Color32 Color;
             public Tier Own;
             public Tier Up;
