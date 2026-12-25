@@ -257,7 +257,7 @@ namespace DiplomacyOverhaul
         {
             if (!On || pCity?.data == null) return 0;
             Kingdom k = pCity.kingdom;
-            if (k == null || !k.isCiv()) return 0;
+            if (!k.IsRealm()) return 0;
             bool capital = pCity.isCapitalCity();
             int v = 0;
             if (CityOn(pCity, Finance, R, 1)) v -= 15;

@@ -210,7 +210,7 @@ namespace DiplomacyOverhaul
                     foreach (City n in pCity.neighbours_cities)
                     {
                         Kingdom k = n.kingdom;
-                        if (k == null || k == pCtx.kingdom || !k.isCiv() || Camp.Same(k, pCtx.kingdom)) continue;
+                        if (k == pCtx.kingdom || !k.IsRealm() || Camp.Same(k, pCtx.kingdom)) continue;
                         need = Mathf.Max(need, k == pCtx.threat ? TowerThreat : TowerBorder);
                     }
                     return need;

@@ -119,7 +119,7 @@ namespace DiplomacyOverhaul
 
         public static string MakeVassal(Kingdom pLord, Kingdom pVassal, float pIntegration = Integration.Tribute)
         {
-            if (pLord == null || pVassal == null || pLord == pVassal) return "vd_tip_invalid";
+            if (pLord == null || pVassal == null || pLord == pVassal || pLord.isNeutral() || pVassal.isNeutral()) return "vd_tip_invalid";
             if (IsVassal(pLord)) return "vd_tip_lord_is_vassal";
             if (HasVassals(pVassal)) return "vd_tip_vassal_has_vassals";
             if (GetOverlord(pVassal) == pLord) return "vd_tip_already";
@@ -152,7 +152,7 @@ namespace DiplomacyOverhaul
         {
             pNew = null;
             Kingdom owner = pCity?.kingdom;
-            if (owner == null || !owner.isCiv()) return "vd_tip_invalid";
+            if (!owner.IsRealm()) return "vd_tip_invalid";
             if (pCity.isCapitalCity() || owner.countCities() < 2) return "vd_tip_city_is_capital";
             Kingdom lord = GetOverlord(owner) ?? owner;
 

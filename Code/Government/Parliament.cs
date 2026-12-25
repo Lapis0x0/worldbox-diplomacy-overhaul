@@ -526,7 +526,7 @@ namespace DiplomacyOverhaul
         static (int dissent, int grievance) CityModifiers(City pCity)
         {
             Kingdom k = pCity.kingdom;
-            if (k == null || !k.isCiv() || pCity.isCapitalCity() || !Settings.ParliamentEnabled) return (0, 0);
+            if (!k.IsRealm() || pCity.isCapitalCity() || !Settings.ParliamentEnabled) return (0, 0);
             int year = Date.getCurrentYear();
             if (!_modifiers.TryGetValue(k.id, out var entry) || entry.year != year)
             {

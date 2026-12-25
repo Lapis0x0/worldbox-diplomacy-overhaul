@@ -381,7 +381,7 @@ namespace DiplomacyOverhaul
         internal static bool Evacuate(City pCity, Actor pExcept = null)
         {
             Kingdom kingdom = pCity.kingdom;
-            if (!Military.On || kingdom.isRekt() || !kingdom.isCiv() || kingdom == _merging) return true;
+            if (!Military.On || !kingdom.IsRealm() || kingdom == _merging) return true;
             City refuge = Refuge(kingdom, pCity);
             if (refuge == null) return false;
             bool moved = false;

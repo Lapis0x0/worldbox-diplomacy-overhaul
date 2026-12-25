@@ -15,7 +15,7 @@ namespace DiplomacyOverhaul
         public static PlotAsset plot_tribute;
 
         internal static bool CanGrant(Kingdom pLord) =>
-            Settings.FeudalEnabled && pLord != null && pLord.isAlive() && pLord.isCiv() && !Vassals.IsVassal(pLord);
+            Settings.FeudalEnabled && pLord.IsRealm() && !Vassals.IsVassal(pLord);
 
         static float RebellionChance(Kingdom pLord)
         {
@@ -224,7 +224,7 @@ namespace DiplomacyOverhaul
 
         static bool WillSubmit(Kingdom pTarget, Kingdom pLord)
         {
-            if (!pTarget.isAlive() || !pTarget.isCiv() || pTarget.countCities() == 0) return false;
+            if (!pTarget.IsRealm() || pTarget.countCities() == 0) return false;
             if (Vassals.IsVassal(pTarget) || Vassals.HasVassals(pTarget)) return false;
             if (World.world.wars.hasWars(pTarget)) return false;
             if (Vassals.BlocPower(pLord) < Camp.Power(Camp.Of(pTarget)) * RequiredRatio(pLord)) return false;

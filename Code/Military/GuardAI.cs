@@ -769,7 +769,7 @@ namespace DiplomacyOverhaul
                 foreach (City n in c.neighbours_cities)
                 {
                     Kingdom k = n.kingdom;
-                    if (k == null || k == pKingdom || !k.isCiv() || Camp.Same(k, pKingdom)) continue;
+                    if (k == pKingdom || !k.IsRealm() || Camp.Same(k, pKingdom)) continue;
                     float p = Vassals.Power(k);
                     if (p <= pPower) continue;
                     strongest = k;

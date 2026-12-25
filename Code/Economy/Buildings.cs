@@ -133,7 +133,7 @@ namespace DiplomacyOverhaul
                 Building b = __instance.building;
                 if (b.asset.type != Buildings.Tower) return;
                 Kingdom k = b.kingdom;
-                if (k == null || !k.isCiv()) return;
+                if (!k.IsRealm()) return;
                 __instance._shooting_amount += Buildings.TowerArrowsPerTier * Armory.TierOf(k);
             }
             catch (Exception e) { Safety.Fail(Sys.Economy, "箭塔", e); }

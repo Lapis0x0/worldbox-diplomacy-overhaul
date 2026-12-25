@@ -271,7 +271,7 @@ namespace DiplomacyOverhaul
 
         public static void Update(Kingdom pKingdom)
         {
-            if (!pKingdom.isAlive() || !pKingdom.isCiv()) return;
+            if (!pKingdom.IsRealm()) return;
             KingdomData data = pKingdom.data;
             EnsureForm(pKingdom);
             RemoveLegacy(pKingdom);
