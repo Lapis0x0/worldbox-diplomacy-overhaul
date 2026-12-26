@@ -483,7 +483,7 @@ namespace DiplomacyOverhaul
         static Branch Parse(string pRaw, Clan pClan)
         {
             string[] f = pRaw.Split(',');
-            if (f.Length < 11) return null;
+            if (f.Length < 11) return Unreadable(pRaw, pClan);
             try
             {
                 var b = new Branch
@@ -500,7 +500,14 @@ namespace DiplomacyOverhaul
                 }
                 return b;
             }
-            catch (FormatException) { return null; }
+            catch (FormatException) { return Unreadable(pRaw, pClan); }
+        }
+
+        // 无法解析的支系不进入记录，该氏族下次写入存档时即永久丢失，须留下原文
+        static Branch Unreadable(string pRaw, Clan pClan)
+        {
+            Debug.LogWarning($"[外交大修] 氏族 {pClan.data?.name}（{pClan.id}）的支系数据无法解析，已忽略：{pRaw}");
+            return null;
         }
 
         static void Save(Clan pClan, Record pRecord)

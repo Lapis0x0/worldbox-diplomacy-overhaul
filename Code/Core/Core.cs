@@ -16,7 +16,18 @@ namespace DiplomacyOverhaul
 
         static Harmony _harmony;
 
+        // NML 停用加载失败的模组时不会卸载补丁，须自行卸载，防止已挂载的补丁在资源未注册时继续运行
         public static void Start(ModConfig pConfig, string pFolder)
+        {
+            try { Load(pConfig, pFolder); }
+            catch
+            {
+                Stop();
+                throw;
+            }
+        }
+
+        static void Load(ModConfig pConfig, string pFolder)
         {
             Settings.Config = pConfig;
             Tune.Load();
