@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-<img src="preview.png" alt="外交大修" width="320">
+<img src="docs/images/hero.jpg" alt="外交大修" width="100%">
 
 侯服于周，天命靡常。
 

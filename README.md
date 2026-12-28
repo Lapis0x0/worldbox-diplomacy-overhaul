@@ -2,7 +2,7 @@
 
 English | [中文](README.zh-CN.md)
 
-<img src="preview.png" alt="Diplomacy Overhaul" width="320">
+<img src="docs/images/hero.jpg" alt="Diplomacy Overhaul" width="100%">
 
 The mandate of Heaven is not forever.
 
