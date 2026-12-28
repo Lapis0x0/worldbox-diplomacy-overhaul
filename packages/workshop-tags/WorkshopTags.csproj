@@ -1,0 +1,12 @@
+<!-- 只改创意工坊标签的命令行工具，由 tools/workshop-tags.sh 运行；放在 packages/ 下是因为 NML 编译外交大修时跳过这个目录名 -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <GameContents>$(HOME)/Library/Application Support/Steam/steamapps/common/worldbox-native/worldbox.app/Contents</GameContents>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameContents)/Resources/Data/Managed/Facepunch.Steamworks.Posix.dll" />
+  </ItemGroup>
+</Project>
