@@ -2,7 +2,9 @@
 
 [English](README.md) | 中文
 
-<img src="docs/images/hero.jpg" alt="外交大修" width="100%">
+<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294"><img src="docs/images/hero.jpg" alt="外交大修" width="100%"></a>
+
+**[Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294)** · 依赖 [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader) · [玩家指南](#玩家指南)
 
 侯服于周，天命靡常。
 
@@ -11,10 +13,6 @@
 你可以旁观这些变化自然发生，也可以亲自指挥军队或动用神力干预。
 
 <img src="docs/images/map.png" alt="大地图上的国名" width="720">
-
-- Steam 创意工坊：https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294
-- 依赖：[NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader)
-- 玩家指南：[各章节一览](#玩家指南)
 
 ## 不再只是吞并与分裂
 

@@ -2,7 +2,9 @@
 
 English | [中文](README.zh-CN.md)
 
-<img src="docs/images/hero.jpg" alt="Diplomacy Overhaul" width="100%">
+<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294"><img src="docs/images/hero.jpg" alt="Diplomacy Overhaul" width="100%"></a>
+
+**[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294)** · Requires [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader) · [Player guide](#player-guide)
 
 The mandate of Heaven is not forever.
 
@@ -12,10 +14,7 @@ You can watch these changes unfold on their own, or command armies and use power
 
 <img src="docs/images/map.png" alt="Realm names on the world map" width="720">
 
-- Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294
-- Requires: [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader)
-- Player guide: [all chapters](#player-guide)
-- Fully localized in English and Chinese; follows the game's language setting
+Fully localized in English and Chinese; follows the game's language setting.
 
 ## More Than Conquest and Collapse
 
