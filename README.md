@@ -8,66 +8,79 @@ English | [中文](README.zh-CN.md)
 
 The mandate of Heaven is not forever.
 
-In Diplomacy Overhaul, great powers grant lands to royal relatives and press their neighbors into submission. Overlords and vassals fight side by side, and over time their ties may grow into provinces or end in independence. Every kingdom has its own form of government and its own parliament, where families form blocs, vie for power, and decide its policies and where the military budget goes. Finances sustain the central guard and public works across the realm, while endless wars and unpaid troops can bring an empire down from within. Dynasties rise and fall with the mood of their people and the course of their wars, growing from new foundations to their prime, then sliding toward collapse through decay, factional strife and coups. A dynasty that survives rebellion carries its wounds forward; after a change of dynasty, everything begins again.
+Diplomacy Overhaul brings an interconnected system of politics, diplomacy, and state finance to WorldBox. Realms no longer simply conquer and fracture: great powers carve out fiefs and press weak neighbors into submission, noble families clash and legislate in parliament, treasuries dictate military pay and public works, and even the mightiest empire must eventually reckon with the rise and fall of the Mandate of Heaven.
 
-You can watch these changes unfold on their own, or command armies and use powers to intervene.
+You can sit back and watch history unfold on its own, or step in at any time—commanding armies directly or using god powers to bend the course of events.
 
 <img src="docs/images/map.png" alt="Realm names on the world map" width="720">
 
-Fully localized in English and Chinese; follows the game's language setting.
-
 ## More Than Conquest and Collapse
 
-Great powers no longer have to rule everything themselves. They grant hard-to-govern frontiers and cities retaken from rebels to vassals, and send envoys to demand that weak neighbors submit. Overlords and vassals fight side by side, expanding together or holding off enemies; when unrest breaks out in a vassal, the overlord sends troops to help.
+Great powers don't have to govern everything themselves. Rather than stretching thin over distant frontiers or newly pacified cities, they grant them out as vassals—and send envoys to press weaker neighbors into submission. Once bound together, overlords and vassals march as one: expanding or defending side by side, with the overlord sending armies to put down unrest in its subjects' lands.
 
-Vassal ties don't stay fixed. A fief that has been loyal for long may grow into a province of its overlord and finally come under direct rule, while a vassal that drifts away will quietly plot for independence.
+These ties never stay static. A fief that remains loyal over the years gradually integrates into its overlord, becoming a province and eventually coming under direct rule. A disaffected vassal, meanwhile, quietly builds its strength and waits for the right moment to break free.
 
 ## Kingdoms Have Politics
 
-Every kingdom has its own parliament. Families win seats from the cities they hold and vote by their stances on domestic, military and foreign policy, shaping the kingdom's actual **regime**. Families court one another and form **blocs**; when the two largest blocs become bitter enemies, parliament falls into **factional strife**, government stalls, and at worst it ends in a dissolved parliament, civil war or a coup.
+Every kingdom has its own parliament. Families that hold cities claim seats here and vote according to their stances on domestic, military, and foreign policy, giving shape to the realm's actual **regime**.
+
+Along the way, families court allies and band together into **blocs**. When two rival blocs grow bitterly hostile, parliament sinks into **factional strife** and governance grinds to a halt—often ending in a dissolved parliament, civil war, or a coup.
 
 <img src="docs/images/parliament.png" alt="Parliament window" width="720">
 
-Governments change with the times, too. Monarchies and republics each have their own ways of succession and election, and changes of dynasty often play out as **situations** fought over in parliament for years: an empty throne after the royal line dies out, a minister seizing power under a weak new monarch, talk of a crown in a republic at its prime, or generals pressing the court in chaotic times or over unpaid wages. The families take sides by stance and interest, and together decide how it ends.
+Forms of government evolve with the times as well. Monarchies and republics follow their own rules for succession and elections, and pivotal struggles for power often unfold as **situations** fought out in parliament over several years:
+
+- A royal line dies out, leaving rival claimants vying for a vacant throne
+- A weak new monarch takes the crown, while an overmighty minister steadily sidelines royal authority
+- A republic reaches its prime, and talk of empire sweeps the court
+- In turbulent times or amid unpaid wages, generals with loyal armies press the court for power
+
+At each crossroads, families pick sides by stance and self-interest, pushing the realm toward its fate together.
 
 <img src="docs/images/situation.png" alt="Situations window" width="720">
 
 ## The Rise and Fall of Dynasties
 
-Even mighty kingdoms can't escape the cycle of rise and decline.
+No realm, however mighty, escapes the cycle of rise and decline.
 
-A great power holds the **Mandate of Heaven**, which rises and falls with the mood of its cities, the deeds of its ruler, the loyalty of its vassals and the course of its wars, and directly affects how well its armies fight. While its rule is secure, the kingdom reaches its prime; as problems pile up, unrest spreads, vassals drift away, and the dynasty slides step by step into decline.
+Great powers hold the **Mandate of Heaven**, which rises and falls with the mood of their cities, the deeds of their ruler, the loyalty of their vassals, and the tide of war—directly shaping how well their armies fight. Under secure rule, a dynasty enters its prime; as decay sets in, local unrest grows, vassals drift away, and the empire slides step by step into decline.
 
 <img src="docs/images/decline.png" alt="Dynastic Decline" width="720">
 
-When the capital falls or the Mandate runs out, a Great Rebellion may sweep the realm: families with long-held grudges rise up, cities that have lost all loyalty revolt on their own, and vassals break away. Even if the rebellion is put down, years of accumulated ills don't vanish overnight.
+If the capital falls or the Mandate runs dry, a Great Rebellion can sweep the realm: resentful families raise banners of revolt, disaffected cities rise up on their own, and vassals seize the chance to break away. Even if the uprising is crushed, years of accumulated decay don't vanish overnight.
 
-## War, Treasury and Armies
+## War, Treasury, and Armies
 
-Wars end according to how they went. Once a war has gone far enough, both sides sit down to talk peace, settling with peace, reparations, ceded vassals or submission. Besieging armies hunt down defenders and storm a city outright when they vastly outnumber them. We also redrew the borders on the map: smooth borders follow mountains and coastlines, and front lines shift as wars go back and forth.
+Wars no longer have to end in total annihilation—they conclude according to how the fighting went. Once a conflict has run far enough, both sides sit down for peace talks, settling for white peace, reparations, ceded vassals, or submission. Besieging armies also actively hunt down defenders and storm a city outright when they vastly outnumber the garrison.
 
-Military power rests on finances. Taxes from across the realm flow into the treasury to pay for the **central guard** under the kingdom's command, while local troops are kept by each city. **Administrative efficiency** decides how far orders and taxes actually reach; when the treasury has money to spare, parliament decides whether it goes to **public works** in the cities or to arming the Guard.
+World map borders have been redrawn as well: smooth lines hug mountains and coastlines, and front lines shift dynamically as territory changes hands.
 
-War costs money. Once the treasury runs dry and pay falls behind, armies fight worse; the longer it drags on, the more the troops lose heart, and the Guard may even mutiny.
+Every campaign rests on the treasury behind it. Taxes flow from the cities to the capital to fund the **central guard**, deployed under unified state command, while local armies are maintained by their home cities. How far decrees and taxes actually reach depends on **administrative efficiency**; when the treasury has funds to spare, parliament can channel the surplus into **public works** across the realm or better gear for the Guard.
+
+War is never cheap. Once the treasury runs dry and wages fall into arrears, armies lose their edge in battle—and the longer pay is delayed, the worse morale sinks, until the Guard itself may mutiny.
 
 <img src="docs/images/treasury.png" alt="Treasury page" width="480">
 
 ## Step In Yourself
 
-Besides watching the world run on its own, you can box-select armies and right-click to order them to attack, garrison or camp in the field, with boats arranged automatically for crossings by sea. The mod also adds a set of powers to reshape vassal ties, steer a dynasty's rise and fall, or command armies and redraw territory. In a clan's **Politics** tab, you can also drag it to a new stance or into another bloc.
+You don't have to stay a spectator—you can step in whenever you like:
+
+- **Command armies**: Box-select troops and right-click to order them to attack, garrison, or camp in the field, with transports arranged automatically for sea crossings.
+- **Wield god powers**: Use dedicated powers to reshape vassal ties, steer a dynasty's rise and fall, direct armies, or redraw territory.
+- **Meddle in politics**: Open a clan's **Politics** tab and drag it directly to a new stance—or even into another bloc.
 
 <img src="docs/images/clan-politics.png" alt="Clan Politics tab" width="360">
 
 ## Settings and Compatibility
 
-Everything is in the **Diplomacy Overhaul** tab at the bottom of the screen. Each module can be turned on or off separately, and values can be tuned in the settings.
+Everything lives in the **Diplomacy Overhaul** tab at the bottom of the screen. Each module can be toggled on or off independently, and its numbers can be tuned in the settings.
 
 <img src="docs/images/settings.png" alt="Settings panel" width="720">
 
-- **Existing saves**: the mod's data is stored in vanilla saves, so it works with existing worlds.
-- **Mobile**: works on mobile platforms that NeoModLoader runs on.
-- **Performance**: removes redundant calculations in vanilla for about 20% higher frame rate on large maps, with identical results. Also available as a standalone mod, [Performance Overhaul](https://steamcommunity.com/sharedfiles/filedetails/?id=3842906169), for players without Diplomacy Overhaul.
-- **Error protection**: when a patch throws an exception, it is isolated and the affected module is switched off, so errors can't bring the game down.
+- **Existing saves**: Mod data is stored inside vanilla saves, so you can drop it straight into existing worlds.
+- **Mobile**: Works on mobile platforms supported by NeoModLoader.
+- **Performance**: Cuts out redundant vanilla calculations for roughly 20% higher frame rates on large maps without changing vanilla outcomes. Also available standalone as [Performance Overhaul](https://steamcommunity.com/sharedfiles/filedetails/?id=3842906169) if you want the speedup without Diplomacy Overhaul.
+- **Error protection**: If a patch throws an exception, it is automatically isolated and its module is disabled so errors won't bring the game down.
 
 ## Player Guide
 
