@@ -4,7 +4,7 @@
 
 <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294"><img src="docs/images/hero.jpg" alt="外交大修" width="100%"></a>
 
-**[Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294)** · 依赖 [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader) · [玩家指南](#玩家指南)
+**[Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294)** · 依赖 [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader) · [玩家指南](#玩家指南) · [画廊](docs/gallery.md)
 
 侯服于周，天命靡常。
 

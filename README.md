@@ -4,7 +4,7 @@ English | [中文](README.zh-CN.md)
 
 <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294"><img src="docs/images/hero.jpg" alt="Diplomacy Overhaul" width="100%"></a>
 
-**[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294)** · Requires [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader) · [Player guide](#player-guide)
+**[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3817246294)** · Requires [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader) · [Player guide](#player-guide) · [Gallery](docs/gallery.md)
 
 The mandate of Heaven is not forever.
 
