@@ -379,7 +379,7 @@ namespace DiplomacyOverhaul
                     if (Reforms.Opposed(_kingdom, _dom, _side)) return LM.Get("vd_rf_verdict_receding");
                     if (Reforms.Stalled(_kingdom, _dom, _side)) return LM.Get("vd_rf_verdict_stalled");
                     float need = _lv - Reforms.Adoption(pRow.city, _dom, _side);
-                    int years = Mathf.Max(1, Mathf.CeilToInt(need / Mathf.Max(Reforms.Rate(_kingdom, pRow.city, Reforms.Pace(_kingdom, _dom, _side, _lv)), 0.001f) - 0.0001f));
+                    int years = Mathf.Max(1, Mathf.CeilToInt(need / Mathf.Max(Reforms.Rate(_kingdom, Reforms.Pace(_kingdom, _dom, _side, _lv)), 0.001f) - 0.0001f));
                     return LM.Get("vd_rf_city_active").Replace("$years$", years.ToString());
                 }
                 default: return side;

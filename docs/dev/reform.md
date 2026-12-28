@@ -297,8 +297,8 @@
 | 文件 | 职责 |
 |---|---|
 | `Code/Government/Reforms.cs` | 常量、数据读写、推行进度、立场与反对、推进系数、年结、废弛、完工推演、玩家操作与反对城的忠诚惩罚 |
-| `Code/Government/Reforms.Defs.cs` | 4 领域 × 2 支 × 3 级与 8 个新增档定义、行政效率梯度 |
-| `Code/Government/Reforms.Effects.cs` | 忠诚/好感资产注册、家族忠诚包装、所有供外部查询的效果接口与伤害签名缓存 |
+| `Code/Government/Reforms.Defs.cs` | 4 领域 × 2 支 × 3 级与 8 个新增档定义、行政效率梯度；改革数值的唯一来源，界面说明与实际效果均取自 `Define` |
+| `Code/Government/Reforms.Effects.cs` | 忠诚/好感资产注册、家族忠诚包装、所有供外部查询的效果接口（按效果种类 `Fx` 以 `Sum` 求和或 `Factor` 连乘取数，生效条件写在各接口中）、新增档数值常量与伤害签名缓存 |
 | `Code/Government/Reforms.Plot.cs` | 「推行改革」密谋、选支评分、动机计算与政策档开放查询 |
 | `Code/UI/ReformWindow.cs`、`ReformWindow.Panel.cs`、`ReformWindow.Map.cs` | 「国政」窗口改革页 |
 | `Code/Perf/Dev/ReformDev.cs` | 开发命令 `reform` |

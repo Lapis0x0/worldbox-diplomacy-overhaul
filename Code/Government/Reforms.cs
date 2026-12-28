@@ -268,7 +268,7 @@ namespace DiplomacyOverhaul
             return m * (m > 0f ? EfficiencyFactor(pKingdom) : 1f) / (Tune.ReformCityYears.Value * LevelYears[pLv - 1]);
         }
 
-        public static float Rate(Kingdom pKingdom, City pCity, float pPace) => pPace > 0f ? pPace * SpeedFactor(pKingdom, pCity) : pPace;
+        public static float Rate(Kingdom pKingdom, float pPace) => pPace > 0f ? pPace * SpeedFactor(pKingdom) : pPace;
 
         public static bool Stalled(Kingdom pKingdom, int pDom, int pSide)
         {
@@ -409,7 +409,7 @@ namespace DiplomacyOverhaul
                     c.data.set(KeyResist, years + 1);
                 }
                 float before = Adoption(c, dom, side);
-                float after = Mathf.Min(lv, before + Rate(pKingdom, c, pace));
+                float after = Mathf.Min(lv, before + Rate(pKingdom, pace));
                 SetAdoption(c, dom, side, after);
                 Crossed(pKingdom, c, dom, side, before, after, total);
             }
@@ -559,7 +559,7 @@ namespace DiplomacyOverhaul
             {
                 float a = Adoption(c, pDom, pSide);
                 if (a >= pLv - Eps) finish[c] = 0f;
-                else if (c == capital || a > pLv - 1 + Eps) finish[c] = (pLv - a) / Mathf.Max(Rate(pKingdom, c, pace), 0.001f);
+                else if (c == capital || a > pLv - 1 + Eps) finish[c] = (pLv - a) / Mathf.Max(Rate(pKingdom, pace), 0.001f);
                 else open.Add(c);
             }
             float last = 0f;
@@ -575,10 +575,10 @@ namespace DiplomacyOverhaul
                 if (best == null)
                 {
                     float t0 = last;
-                    foreach (City c in open) last = Mathf.Max(last, t0 + (pLv - Adoption(c, pDom, pSide)) / Mathf.Max(Rate(pKingdom, c, pace), 0.001f));
+                    foreach (City c in open) last = Mathf.Max(last, t0 + (pLv - Adoption(c, pDom, pSide)) / Mathf.Max(Rate(pKingdom, pace), 0.001f));
                     break;
                 }
-                float done = bestStart + (pLv - Adoption(best, pDom, pSide)) / Mathf.Max(Rate(pKingdom, best, pace), 0.001f);
+                float done = bestStart + (pLv - Adoption(best, pDom, pSide)) / Mathf.Max(Rate(pKingdom, pace), 0.001f);
                 finish[best] = done;
                 last = Mathf.Max(last, done);
                 open.Remove(best);

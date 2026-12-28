@@ -475,47 +475,47 @@ namespace DiplomacyOverhaul
             return rows;
         }
 
-        // 改革新增档的效果说明，数值与 Reforms.Effects 一致
+        // 改革新增档的效果说明
         static void TierEffects(List<(string, string)> pRows, Policy pPolicy, bool pLo, bool pRepublic)
         {
             switch (pPolicy.id)
             {
                 case Tax:
                     pRows.Add((pRepublic ? "vd_eff_tribute_republic" : "vd_eff_tribute", Percent(TributeRate(pLo ? 3 : 4))));
-                    if (pLo) pRows.Add(("vd_eff_noncapital_loyalty", Signed(25)));
+                    if (pLo) pRows.Add(("vd_eff_noncapital_loyalty", Signed(Reforms.TaxTierLoyalty)));
                     break;
                 case Army:
                     if (pLo)
                     {
-                        pRows.Add(("vd_eff_capital_guard", Percent(0.5f)));
-                        pRows.Add(("vd_eff_local_damage", Change(1.1f)));
+                        pRows.Add(("vd_eff_capital_guard", Percent(Reforms.CapitalGuardRate)));
+                        pRows.Add(("vd_eff_local_damage", Signed(Reforms.FeudalLocalDamage) + "%"));
                     }
-                    else pRows.Add(("vd_eff_guard_share", Percent(1f)));
+                    else pRows.Add(("vd_eff_guard_share", Percent(Reforms.FullGuardRate)));
                     break;
                 case Territory:
                     if (pLo)
                     {
-                        pRows.Add(("vd_eff_grant", Change(GrantFactors[Feudal] * 2f)));
-                        if (!pRepublic) pRows.Add(("vd_eff_appanage", Change(AppanageFactors[Feudal] * 2f)));
+                        pRows.Add(("vd_eff_grant", Change(GrantFactors[Feudal] * Reforms.GrantBoost)));
+                        if (!pRepublic) pRows.Add(("vd_eff_appanage", Change(AppanageFactors[Feudal] * Reforms.GrantBoost)));
                         pRows.Add(("vd_eff_no_reclaim", ""));
                     }
                     else
                     {
                         pRows.Add(("vd_eff_no_grant", ""));
-                        pRows.Add(("vd_eff_reclaim", Change(ReclaimFactors[DirectRule] * 2f)));
+                        pRows.Add(("vd_eff_reclaim", Change(ReclaimFactors[DirectRule] * Reforms.ReclaimBoost)));
                     }
                     break;
                 case Office:
                     if (pLo)
                     {
                         pRows.Add(("vd_eff_office_hereditary", ""));
-                        pRows.Add(("vd_eff_clan_penalty", Change(0.5f)));
+                        pRows.Add(("vd_eff_clan_penalty", Change(Reforms.HereditaryClanPenalty)));
                     }
                     else
                     {
                         pRows.Add(("vd_eff_office_merit", ""));
-                        pRows.Add(("vd_eff_governance", Signed(2)));
-                        pRows.Add(("vd_eff_nonruling_loyalty", Signed(-25)));
+                        pRows.Add(("vd_eff_governance", Signed(Reforms.MeritGovernance)));
+                        pRows.Add(("vd_eff_nonruling_loyalty", Signed(Reforms.MeritLoyalty)));
                     }
                     break;
             }
