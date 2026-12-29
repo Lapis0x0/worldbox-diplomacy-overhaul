@@ -49,7 +49,7 @@ namespace DiplomacyOverhaul
             _rows.Clear();
             ReformState st = SelState;
             var owners = new Dictionary<City, ParliamentClan>();
-            Dictionary<City, CityStance> stances = Reforms.Stances(_kingdom, out Dictionary<City, string> who, owners);
+            RealmStances stances = Reforms.Stances(_kingdom, out Dictionary<City, string> who, owners);
             int quad = Reforms.QuadOf(_dom, _side);
             List<City> reach = st == ReformState.Active ? Reforms.Reachable(_kingdom, _dom, _side, _lv) : null;
             float lost = st == ReformState.Done && Reforms.Level(_kingdom, _dom, _side) == _lv ? Reforms.Erosion(_kingdom, _dom, _side) : 0f;

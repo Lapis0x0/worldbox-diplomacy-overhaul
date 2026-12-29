@@ -115,6 +115,30 @@ namespace DiplomacyOverhaul.Perf
                     Dev.Log($"  king={(king != null ? king.getName() + " lv" + king.level + $" stew={king.stewardship} war={king.warfare} dip={king.diplomacy} int={king.intelligence}" : "none")} cool=" + string.Join(",", new[] { 0, 1, 2, 3 }.Select(d => Reforms.CoolUntil(k, d, 0) + "/" + Reforms.CoolUntil(k, d, 1))) + $" year={Date.getCurrentYear()}");
                     break;
                 }
+                case "sim":
+                {
+                    // reform sim <国家> [年数=300]：只推演该国改革年结，世界不推进；国库视为充足，立场固定为当前值
+                    int years = a.Length > 3 ? int.Parse(a[3]) : 300, begun = 0;
+                    var sb = new StringBuilder($"@reform sim {k.data.name}");
+                    for (int y = 1; y <= years; y++)
+                    {
+                        if (Reforms.Agenda(k) < 0)
+                        {
+                            int code = Reforms.Pick(k, true, out _);
+                            if (code >= 0)
+                            {
+                                Reforms.Decode(code, out int d, out int s, out int lv);
+                                Reforms.Start(k, d, s, lv);
+                                begun++;
+                            }
+                        }
+                        if (Treasury.Get(k) < 1000) Treasury.Add(k, 1000);
+                        Reforms.Update(k);
+                        if (y % 50 == 0) sb.Append($" {y}y=").Append(string.Join("/", Enumerable.Range(0, Reforms.QuadCount).Select(q => Reforms.QuadLevels(k, q)))).Append($"({begun})");
+                    }
+                    Dev.Log(sb.ToString());
+                    break;
+                }
                 case "stance":
                     // reform stance <国家>：各势力坐标、对掌权家族的好感，以及所辖城市对四象限改革的赞成程度
                     Stance(k);
@@ -123,7 +147,7 @@ namespace DiplomacyOverhaul.Perf
                     foreach (Kingdom kk in World.world.kingdoms)
                         if (kk.isAlive() && kk.isCiv() && kk.countCities() > 0) Line(kk);
                     break;
-                default: Dev.Log("! reform show|start|enact|halt|abolish|set|pick|stance|all"); break;
+                default: Dev.Log("! reform show|start|enact|halt|abolish|set|pick|stance|sim|all"); break;
             }
         }
 

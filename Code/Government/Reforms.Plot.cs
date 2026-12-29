@@ -1,9 +1,8 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 「推行改革」密谋：统治者按评分立项，执行即开始推行
+    // 「推行改革」密谋：统治者按掌权家族的立场立项，执行即开始推行
     public static partial class Reforms
     {
         const int PlotLevel = 1;
@@ -56,102 +55,82 @@ namespace DiplomacyOverhaul
 
         static float PlotMotive(Actor pActor)
         {
-            Pick(pActor.kingdom, false, out float score);
-            return Mathf.Min(score, 2f) * Motives.Personality(pActor, Motives.Stat(pActor, Motives.Administration), false);
+            Pick(pActor.kingdom, false, out float will);
+            return will * Motives.Personality(pActor, Motives.Stat(pActor, Motives.Administration), false);
         }
 
-        const float AptitudeWeight = 0.3f;
-        const int AptitudeSample = 3;
-        // 净反对超过此值时推行近乎停滞，统治者不主动立项；玩家仍可推行至过半为止
+        const int AbilitySample = 3;
+        // 净反对超过此值时推行迟缓且随时可能倒退，统治者不主动立项；玩家仍可推行至过半为止
         const float RulerLimit = 0.4f;
+        // 无积弊、无反对时的改革意愿，各家族相同，与立场是否极端无关
+        const float BaseWill = 1.15f;
 
-        // 评分最高的一线：统治者家族的立场 ×（1 − 反对人口占比）+ 积弊迫切度 + 统治者对该项改革领域的擅长
-        public static int Pick(Kingdom pKingdom, bool pIgnoreCooldown, out float pScore)
+        // 掌权家族的坐标即其理想的改革构成：选推成一级后全国构成最接近理想的象限，自身反对的象限不推；
+        // 象限内先推等级较低的一线，同级取净反对较低者。意愿另由国内反对与积弊决定
+        public static int Pick(Kingdom pKingdom, bool pIgnoreCooldown, out float pWill)
         {
-            pScore = 0f;
-            int best = -1;
-            Dictionary<City, CityStance> stances = null;
-            int year = Date.getCurrentYear();
+            pWill = 0f;
+            int best = -1, year = Date.getCurrentYear(), radical = 0, central = 0, total = 1;
             for (int q = 0; q < QuadCount; q++)
             {
-                float share = -1f, ruling = 0f;
+                int n = QuadLevels(pKingdom, q);
+                total += n;
+                radical += RadicalQuad(q) ? n : -n;
+                central += CentralQuad(q) ? n : -n;
+            }
+            RealmStances stances = CachedStances(pKingdom);
+            float bestGap = 0f, bestNet = 0f, bestShare = 0f;
+            for (int q = 0; q < QuadCount; q++)
+            {
+                if (stances.ruling != null && Resists(stances.ruling.toward[q])) continue;
+                float dx = (radical + (RadicalQuad(q) ? 1 : -1)) / (float)total - stances.radical;
+                float dy = (central + (CentralQuad(q) ? 1 : -1)) / (float)total - stances.central;
+                float gap = dx * dx + dy * dy, share = Opposition(pKingdom, q), net = 0f;
+                int code = -1, low = 0;
                 foreach (var (d, s) in Quads[q])
                 {
                     int lv = Level(pKingdom, d, s) + 1;
                     if (lv > 3 || State(pKingdom, d, s, lv) != ReformState.Open) continue;
                     if (!pIgnoreCooldown && CoolUntil(pKingdom, d, s) > year) continue;
-                    if (stances == null) stances = CachedStances(pKingdom);
-                    if (share < 0f)
-                    {
-                        share = Opposition(pKingdom, q);
-                        if (pKingdom.capital != null) ruling = StanceOf(stances, pKingdom.capital, q);
-                    }
-                    int domain = DomainOf(d, s, lv);
-                    if (share - Subdue(pKingdom, domain) > RulerLimit) continue;
-                    float score = (0.5f + 0.5f * ruling) * (1f - share) + 0.5f * Mathf.Clamp01(Cycle.DecayOf(pKingdom) / UrgencyDecay);
-                    if (score > 0f) score += Aptitude(pKingdom.king, domain);
-                    if (score > pScore) { pScore = score; best = Code(d, s, lv); }
+                    float n = share - Subdue(pKingdom, DomainOf(d, s, lv));
+                    if (n > RulerLimit || code >= 0 && (lv > low || lv == low && n >= net)) continue;
+                    code = Code(d, s, lv);
+                    low = lv;
+                    net = n;
                 }
+                if (code < 0 || best >= 0 && (gap > bestGap + Eps || gap > bestGap - Eps && net >= bestNet)) continue;
+                best = code;
+                bestGap = gap;
+                bestNet = net;
+                bestShare = share;
             }
+            if (best >= 0) pWill = BaseWill * (1f - bestShare) + 0.5f * Mathf.Clamp01(Cycle.DecayOf(pKingdom) / UrgencyDecay);
             return best;
         }
 
-        // 统治者擅长的领域：财政看管理、军制看军事、地方看外交、吏治看智力。
-        // 原版统治者的管理普遍偏高、军事偏低，按绝对值比较会让大多数国家推财政；
-        // 改为与当世统治者比较（标准分），最突出的一项得满分，最弱的一项为 0
-        static float Aptitude(Actor pRuler, int pDom)
-        {
-            if (pRuler == null || !pRuler.isAlive()) return 0f;
-            RulerNorms();
-            float min = float.MaxValue, max = float.MinValue, v = 0f;
-            for (int d = 0; d < DomainCount; d++)
-            {
-                float z = (Ability(pRuler, d) - _abilityMean[d]) / _abilitySd[d];
-                if (z < min) min = z;
-                if (z > max) max = z;
-                if (d == pDom) v = z;
-            }
-            return max - min < 0.0001f ? AptitudeWeight : AptitudeWeight * (v - min) / (max - min);
-        }
-
+        // 压制反对所看的能力：财政看管理、军制看军事、地方看外交、吏治看智力
         static int Ability(Actor pRuler, int pDom) =>
             pDom == Finance ? pRuler.stewardship : pDom == Army ? pRuler.warfare : pDom == Local ? pRuler.diplomacy : pRuler.intelligence;
 
-        static readonly float[] _abilityMean = new float[DomainCount], _abilitySd = new float[DomainCount];
+        static readonly float[] _abilityMean = new float[DomainCount];
         static int _abilityYear = int.MinValue;
 
-        // 当世统治者各项能力的均值与标准差，每年重算一次；统治者不足 3 人时不做标准化
+        // 当世统治者各项能力的均值，每年重算一次；统治者不足 3 人时为 0，按均值水平计
         static void RulerNorms()
         {
             int year = Date.getCurrentYear();
             if (_abilityYear == year) return;
             _abilityYear = year;
             var sum = new float[DomainCount];
-            var sq = new float[DomainCount];
             int n = 0;
             foreach (Kingdom k in World.world.kingdoms)
             {
                 Actor king = k.king;
                 if (!k.isAlive() || !k.isCiv() || king == null || !king.isAlive()) continue;
                 n++;
-                for (int d = 0; d < DomainCount; d++)
-                {
-                    float a = Ability(king, d);
-                    sum[d] += a;
-                    sq[d] += a * a;
-                }
+                for (int d = 0; d < DomainCount; d++) sum[d] += Ability(king, d);
             }
-            for (int d = 0; d < DomainCount; d++)
-            {
-                if (n < AptitudeSample)
-                {
-                    _abilityMean[d] = 0f;
-                    _abilitySd[d] = 1f;
-                    continue;
-                }
-                _abilityMean[d] = sum[d] / n;
-                _abilitySd[d] = Mathf.Max(1f, Mathf.Sqrt(Mathf.Max(0f, sq[d] / n - _abilityMean[d] * _abilityMean[d])));
-            }
+            for (int d = 0; d < DomainCount; d++) _abilityMean[d] = n < AbilitySample ? 0f : sum[d] / n;
         }
 
         public static bool TierOpen(Kingdom pKingdom, Policy pPolicy, int pSide)

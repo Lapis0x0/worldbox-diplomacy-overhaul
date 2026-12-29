@@ -20,6 +20,13 @@ namespace DiplomacyOverhaul
         public readonly float[] toward = new float[Reforms.QuadCount];
     }
 
+    // 一国各城的表态；ruling 为掌权家族的表态，radical、central 为其自身坐标，掌权家族无城时为空
+    public class RealmStances : Dictionary<City, CityStance>
+    {
+        public CityStance ruling;
+        public float radical, central;
+    }
+
     // 改革：推行进度记在城市上，生效与否以国家为单位。规则见 docs/dev/reform.md
     public static partial class Reforms
     {
@@ -38,6 +45,8 @@ namespace DiplomacyOverhaul
         const int ResistLoyalty = -5, ResistCap = -30;
         public const int Cooldown = 20, FailCooldown = 10;
         const float StanceStop = -0.2f;
+        // 每推成一级改革，各势力对对角象限改革的赞成程度降低的数值
+        const float Backlash = 0.1f;
         const float SubdueSlope = 0.2f, SubdueFrom = 0.5f, SubdueMax = 0.3f;
         const float StallPace = 0.1f;
         static readonly float[] LevelYears = { 0.8f, 1f, 1.4f };
@@ -183,10 +192,11 @@ namespace DiplomacyOverhaul
 
         // ---- 立场与反对 ----
 
-        // 各城城主所属势力的表态，沿用议会算法：立场在象限方向上的投影加上对掌权家族的好感，集团按议席加权一致行动
-        public static Dictionary<City, CityStance> Stances(Kingdom pKingdom, out Dictionary<City, string> pWho, Dictionary<City, ParliamentClan> pOwners = null)
+        // 各城城主所属势力的表态，沿用议会算法：立场在象限方向上的投影加上对掌权家族的好感，
+        // 减去对角象限已推行改革的受益者造成的抵触，集团按议席加权一致行动
+        public static RealmStances Stances(Kingdom pKingdom, out Dictionary<City, string> pWho, Dictionary<City, ParliamentClan> pOwners = null)
         {
-            var result = new Dictionary<City, CityStance>();
+            var result = new RealmStances();
             pWho = new Dictionary<City, string>();
             if (!Settings.ParliamentEnabled) return result;
             List<ParliamentClan> clans = Parliament.Clans(pKingdom);
@@ -204,7 +214,8 @@ namespace DiplomacyOverhaul
             for (int i = 0; i < clans.Count; i++) views[i].central = merged[i];
             for (int q = 0; q < QuadCount; q++)
             {
-                for (int i = 0; i < clans.Count; i++) scores[i] = Toward(clans[i], q) + Parliament.Favor(clans[i], ruling);
+                float backlash = Backlash * QuadLevels(pKingdom, Opposite(q));
+                for (int i = 0; i < clans.Count; i++) scores[i] = Toward(clans[i], q) + Parliament.Favor(clans[i], ruling) - backlash;
                 merged = Blocs.Merged(clans, blocs, scores, null);
                 for (int i = 0; i < clans.Count; i++) views[i].toward[q] = merged[i];
             }
@@ -218,6 +229,10 @@ namespace DiplomacyOverhaul
                     pWho[c] = who;
                     if (pOwners != null) pOwners[c] = clans[i];
                 }
+                if (clans[i] != ruling) continue;
+                result.ruling = views[i];
+                result.radical = ruling.x;
+                result.central = ruling.y;
             }
             return result;
         }
@@ -225,6 +240,16 @@ namespace DiplomacyOverhaul
         // 立场在象限方向上的投影，−1 至 1
         static float Toward(ParliamentClan pClan, int pQuad) =>
             ((RadicalQuad(pQuad) ? pClan.x : -pClan.x) + (CentralQuad(pQuad) ? pClan.y : -pClan.y)) / 2f;
+
+        static int Opposite(int pQuad) => QuadCount - 1 - pQuad;
+
+        // 该象限两条线已推行的等级之和
+        public static int QuadLevels(Kingdom pKingdom, int pQuad)
+        {
+            int sum = 0;
+            foreach (var (d, s) in Quads[pQuad]) sum += Level(pKingdom, d, s);
+            return sum;
+        }
 
         // 仅明确不赞成者计为反对，立场中立者视为默许
         public static bool Resists(float pStance) => pStance <= StanceStop;
@@ -235,7 +260,7 @@ namespace DiplomacyOverhaul
         // 反对该象限改革的城所占人口比例，未扣除统治者的压制
         public static float Opposition(Kingdom pKingdom, int pQuad)
         {
-            Dictionary<City, CityStance> stances = CachedStances(pKingdom);
+            RealmStances stances = CachedStances(pKingdom);
             int total = 0, oppose = 0;
             foreach (City c in pKingdom.getCities())
             {
@@ -268,11 +293,13 @@ namespace DiplomacyOverhaul
 
         public static float EfficiencyFactor(Kingdom pKingdom) => 0.7f + 0.006f * Efficiency.Value(pKingdom);
 
-        // 民意：净反对为 0 时 1，过半时转负，进度随之倒退
+        // 民意：净反对为 0 时 1，过半时转负，进度随之倒退；未过半时按平方减速，少数人反对影响有限，接近一半才骤降
         public static float Momentum(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
             float net = NetOpposition(pKingdom, pDom, pSide, pLv);
-            return Mathf.Abs(net - Majority) <= Eps ? 0f : 1f - net / Majority;
+            if (Mathf.Abs(net - Majority) <= Eps) return 0f;
+            float r = net / Majority;
+            return r > 0f && r < 1f ? 1f - r * r : 1f - r;
         }
 
         // 全国每年进度（1 = 一级），未计各城的速度修正。行政效率只加快推进，不加快倒退
@@ -416,7 +443,7 @@ namespace DiplomacyOverhaul
             }
             pKingdom.data.set(KeyShort, 0);
 
-            Dictionary<City, CityStance> stances = CachedStances(pKingdom);
+            RealmStances stances = CachedStances(pKingdom);
             int quad = QuadOf(dom, side), total = 0;
             foreach (City c in pKingdom.getCities()) total += Population(c);
             foreach (City c in Reachable(pKingdom, dom, side, lv))

@@ -232,14 +232,14 @@ namespace DiplomacyOverhaul
 
         // ---- 城市忠诚 ----
 
-        static readonly Dictionary<long, Dictionary<City, CityStance>> _clanStance = WorldCache.Map<long, Dictionary<City, CityStance>>();
+        static readonly Dictionary<long, RealmStances> _clanStance = WorldCache.Map<long, RealmStances>();
 
         internal static void ForgetStances(long pKingdom) => _clanStance.Remove(pKingdom);
 
         // 立场按国家缓存，年结、等级变化与支系立场或集团归属改写时失效；密谋判定与忠诚计算共用，避免反复重算议会
-        internal static Dictionary<City, CityStance> CachedStances(Kingdom pKingdom)
+        internal static RealmStances CachedStances(Kingdom pKingdom)
         {
-            if (!_clanStance.TryGetValue(pKingdom.id, out Dictionary<City, CityStance> map))
+            if (!_clanStance.TryGetValue(pKingdom.id, out RealmStances map))
             {
                 map = Stances(pKingdom, out _);
                 _clanStance[pKingdom.id] = map;
