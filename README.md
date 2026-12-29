@@ -111,10 +111,10 @@ If you prefer not to use the Steam Workshop:
 
 When updating, remove the previous `DiplomacyOverhaul` folder before extracting the new release. Do not install manually if you are already subscribed on the Workshop, as duplicate copies will conflict.
 
-## Development
+## Open Source
+
+Diplomacy Overhaul is open source under the [MIT license](LICENSE). If the code gives you new ideas, or happens to fit your own mod, feel free to use it. There's no need to ask me first; just keep the license notice.
+
+My only hope is that you go on to create something you're truly proud of and truly love.
 
 Full rules, implementation notes and the local development workflow are in the [developer docs](docs/dev/README.md) (Chinese).
-
-## License
-
-MIT, see [LICENSE](LICENSE).
