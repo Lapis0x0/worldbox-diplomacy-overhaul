@@ -53,8 +53,6 @@ If the capital falls or the Mandate runs dry, a Great Rebellion can sweep the re
 
 Wars no longer have to end in total annihilation—they conclude according to how the fighting went. Once a conflict has run far enough, both sides sit down for peace talks, settling for white peace, reparations, ceded vassals, or submission. Besieging armies also actively hunt down defenders and storm a city outright when they vastly outnumber the garrison.
 
-World map borders have been redrawn as well: smooth lines hug mountains and coastlines, and front lines shift dynamically as territory changes hands.
-
 Every campaign rests on the treasury behind it. Taxes flow from the cities to the capital to fund the **central guard**, deployed under unified state command, while local armies are maintained by their home cities. How far decrees and taxes actually reach depends on **administrative efficiency**; when the treasury has funds to spare, parliament can channel the surplus into **public works** across the realm or better gear for the Guard.
 
 War is never cheap. Once the treasury runs dry and wages fall into arrears, armies lose their edge in battle—and the longer pay is delayed, the worse morale sinks, until the Guard itself may mutiny.
