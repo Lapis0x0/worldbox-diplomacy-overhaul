@@ -430,6 +430,12 @@ namespace DiplomacyOverhaul
         static void Advance(Kingdom pKingdom, int pAgenda)
         {
             Decode(pAgenda, out int dom, out int side, out int lv);
+            // 革除积弊无人反对、不会倒退，积弊过深时须主动放弃，以免长期占用议程
+            if (dom == Relief && Stalled(pKingdom, dom, side, lv))
+            {
+                Fail(pKingdom);
+                return;
+            }
             float pace = Pace(pKingdom, dom, side, lv);
             if (pace < 0f)
             {
@@ -644,7 +650,8 @@ namespace DiplomacyOverhaul
         // ---- 议程与玩家操作 ----
 
         public static bool CanStart(Kingdom pKingdom, int pDom, int pSide, int pLv) =>
-            On && Eligible(pKingdom) && pLv >= 1 && pLv <= 3 && State(pKingdom, pDom, pSide, pLv) == ReformState.Open && !Opposed(pKingdom, pDom, pSide, pLv);
+            On && Eligible(pKingdom) && pLv >= 1 && pLv <= 3 && State(pKingdom, pDom, pSide, pLv) == ReformState.Open && !Opposed(pKingdom, pDom, pSide, pLv)
+            && (pDom != Relief || !Stalled(pKingdom, pDom, pSide, pLv));
 
         // 立为议程；另有议程时直接替换，旧议程各城进度保留
         public static void Start(Kingdom pKingdom, int pDom, int pSide, int pLv, Actor pBy = null, Bloc pBloc = null)
