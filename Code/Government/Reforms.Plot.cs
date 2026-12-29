@@ -7,6 +7,8 @@ namespace DiplomacyOverhaul
     {
         const int PlotLevel = 1;
         const int PlotCost = 20;
+        // 与原版「撰写书籍」同权重：10 级以上且国库充裕的统治者随时可写书，按默认权重 1 改革几乎抽不中
+        const int PlotWeight = 5;
         const float UrgencyDecay = 30f;
 
         public static PlotAsset plot_reform;
@@ -20,6 +22,7 @@ namespace DiplomacyOverhaul
                 group_id = "diplomacy",
                 min_level = PlotLevel,
                 money_cost = PlotCost,
+                pot_rate = PlotWeight,
                 can_be_done_by_king = true,
                 check_target_kingdom = true,
                 check_is_possible = pActor => Tune.AiReform.On && CanPlot(pActor) && !Motives.IsPlotRunning(plot_reform, pActor.kingdom),
