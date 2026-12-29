@@ -22,7 +22,8 @@ While policies set a realm's immediate direction through parliamentary votes, **
 - **Opposite Corners**: Every enacted tier creates people who benefit from it and resist its opposite. Radical Central stands against Conservative Local, and Conservative Central against Radical Local: the more is enacted in one, the more every house resists the other. Neighboring quadrants are unaffected.
 - **Subdued Opposition**: A ruler strong in the matching skill (stewardship for Finance, warfare for Military, diplomacy for Regions, intelligence for Officials) subdues part of the opposition: 10% of the population at the average of contemporary rulers, up to 30% at twice the average. Subdued people no longer count as opposed. The share is recalculated whenever the ruler changes.
 - **Receding**: If a majority still opposes a reform in progress, it stops advancing and city progress falls each year, at no cost to the treasury. Once all progress is gone the reform fails, and the ruler will not propose that line again for 10 years.
-- **Treasury Shortfalls**: If the treasury cannot cover the year's reform funding, rollout pauses nationwide. After 5 consecutive years of shortfall, the agenda is abandoned; city progress is kept, and the ruler will not propose that line again for 10 years.
+- **Treasury Shortfalls**: If the treasury cannot cover the year's reform funding, rollout pauses nationwide. After 5 consecutive years of shortfall, the agenda is abandoned, and the ruler will not propose that line again for 10 years.
+- **Unfinished Reforms**: Once a reform is interrupted, its unfinished progress fades each year, with a full tier gone in about 20 years. Resuming it earlier picks up from what is left. Enacted tiers are not affected.
 - **Lapses**: Enacted reforms do not lapse when borders change. However, while a majority still opposes them once subdued people are excluded, they erode year by year and lose a tier once fully eroded; their effects last until then. Only one reform per quadrant erodes at a time, starting with the highest tier, and a tier still being rolled out recedes first. Once opposition falls below half, the lost ground is recovered over time. If Tier III lapses, its completion bonus is lost.
 
 ## Interface and Player Controls
@@ -33,9 +34,9 @@ Players can intervene directly using the buttons beside the selected reform:
 
 | Action | Available When | Effect |
 |---|---|---|
-| **Begin** | Open and not opposed by a majority | Sets the tier as the active agenda (replacing any current agenda while keeping its city progress) |
+| **Begin** | Open and not opposed by a majority | Sets the tier as the active agenda (replacing any current agenda, whose city progress then fades) |
 | **Decree** | Enacting | Immediately completes the tier in every city, cuts decay as normal, and ends the agenda |
-| **Halt** | Enacting | Ends the agenda and stops funding while keeping progress for a later attempt; blocks the ruler from picking that line for 20 years |
+| **Halt** | Enacting | Ends the agenda and stops funding; progress then fades each year but can be resumed until it is gone; blocks the ruler from picking that line for 20 years |
 | **Abolish** | Outermost enacted tier | Steps the realm back one tier; abolishing Tier III also removes its completion bonus |
 
 ## Reforms by Quadrant

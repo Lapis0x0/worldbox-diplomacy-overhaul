@@ -50,6 +50,8 @@ namespace DiplomacyOverhaul
         const float Backlash = 0.1f;
         const float SubdueSlope = 0.2f, SubdueFrom = 0.5f, SubdueMax = 0.3f;
         const float StallPace = 0.1f;
+        // 未在推行的改革每年消退的进度，一级 20 年退尽
+        const float FadeRate = 0.05f;
         static readonly float[] LevelYears = { 0.8f, 1f, 1.4f };
 
         static readonly string[,] _cityKey = new string[DomainCount + 1, 2];
@@ -338,7 +340,27 @@ namespace DiplomacyOverhaul
             }
             else End(pKingdom);
             Refresh(pKingdom);
+            // 须在 Refresh 之后：新国家所带城市全部推满时先计为已推行，再判断哪些进度属于未完成
+            Fade(pKingdom);
             RefreshDamage(pKingdom);
+        }
+
+        // 未在推行的改革，各城超出已推行等级的进度逐年消退
+        static void Fade(Kingdom pKingdom)
+        {
+            if (Suspended(pKingdom)) return;
+            int agenda = Agenda(pKingdom), dom = -1, side = -1;
+            if (agenda >= 0) Decode(agenda, out dom, out side, out _);
+            foreach (City c in pKingdom.getCities())
+                for (int d = 0; d <= Relief; d++)
+                    for (int s = 0; s < 2; s++)
+                    {
+                        if (d == dom && s == side) continue;
+                        float a = Adoption(c, d, s);
+                        if (a <= 0f) continue;
+                        int level = Level(pKingdom, d, s);
+                        if (a > level) SetAdoption(c, d, s, Mathf.Max(level, a - FadeRate));
+                    }
         }
 
         // ---- 废弛 ----
