@@ -21,7 +21,7 @@ Triggered when two parliamentary blocs each hold over 30% of seats and harbor mu
 
 | Stability Restored (Left) | Breakdown (Right) |
 |---|---|
-| **Compromise**: Both blocs step back and parliament resumes normal work | **Parliament Dissolved**: In monarchies or military republics where the ruling clan belongs to one rival bloc, the ruler closes parliament for 30 years and the opposition records deep resentment and may take up arms at once or later |
+| **Compromise**: Both blocs step back, each having the [reform](reform.md) it opposes most abolished (if any), and parliament resumes normal work | **Parliament Dissolved**: In monarchies or military republics where the ruling clan belongs to one rival bloc, the ruler closes parliament for 30 years and the opposition records deep resentment and may take up arms at once or later |
 | **One-Party Dominance**: One bloc shrinks below a quarter of the other's seats or dissolves | **Civil War**: Otherwise, the opposition (or more hostile bloc) rises up with its cities (disabled if vanilla *Rebellions* law is off) |
 | | **Military Coup**: A prominent general with strong forces seizes the moment to take power |
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using NeoModLoader.General;
 using UnityEngine;
 
 namespace DiplomacyOverhaul
@@ -249,7 +250,10 @@ namespace DiplomacyOverhaul
             if (a == null || b == null) return;
             WorldLogs.Add(WorldLogs.StrifeSettled, Regime.Location(pKingdom), null,
                 new[] { pKingdom.data.name, Blocs.Name(a), Blocs.Name(b) }, new[] { pKingdom, pKingdom, pKingdom });
-            Situations.SetResult(pKingdom, Def, "vd_sit_strife_compromise_result", "$a$", Blocs.Name(a), "$b$", Blocs.Name(b));
+            List<ReformLevel> gone = Reforms.Concede(pKingdom, a, b);
+            string key = gone.Count == 0 ? "vd_sit_strife_compromise_result" : gone.Count == 1 ? "vd_sit_strife_concede_result" : "vd_sit_strife_concede_both_result";
+            Situations.SetResult(pKingdom, Def, key, "$a$", Blocs.Name(a), "$b$", Blocs.Name(b),
+                "$reform$", gone.Count > 0 ? LM.Get(gone[0].Name) : "", "$other$", gone.Count > 1 ? LM.Get(gone[1].Name) : "");
         }
 
         static void Dominance(Kingdom pKingdom, ParliamentClan pBy)

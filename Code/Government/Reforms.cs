@@ -594,6 +594,51 @@ namespace DiplomacyOverhaul
             EffectsChanged(pKingdom);
         }
 
+        // ---- 派系妥协 ----
+
+        // 两党妥协：各自要求废除最反对的象限中等级最高的一级，没有明确反对者不提；返回被废除的各级。
+        // 两党的要求按妥协前的形势同时确定，指向同一象限时只废一级
+        internal static List<ReformLevel> Concede(Kingdom pKingdom, Bloc pA, Bloc pB)
+        {
+            var result = new List<ReformLevel>();
+            if (!On || Suspended(pKingdom)) return result;
+            int a = Grievance(pKingdom, pA), b = Grievance(pKingdom, pB);
+            Yield(a);
+            if (b != a) Yield(b);
+            if (result.Count > 0) Refresh(pKingdom);
+            return result;
+
+            void Yield(int pQuad)
+            {
+                if (pQuad < 0) return;
+                int dom = -1, side = 0, top = 0;
+                foreach (var (d, s) in Quads[pQuad])
+                {
+                    int lv = Level(pKingdom, d, s);
+                    if (lv <= top) continue;
+                    dom = d;
+                    side = s;
+                    top = lv;
+                }
+                if (dom < 0) return;
+                if (IsAgenda(pKingdom, dom, side, top + 1)) End(pKingdom);
+                Drop(pKingdom, dom, side, top);
+                Log(WorldLogs.ReformConceded, pKingdom, dom, side, top);
+                result.Add(Level(dom, side, top));
+            }
+        }
+
+        // 该集团在已有改革的象限中最反对的一个，均不反对则为 −1
+        static int Grievance(Kingdom pKingdom, Bloc pBloc)
+        {
+            if (pBloc?.leader == null || pBloc.leader.cities.Count == 0
+                || !CachedStances(pKingdom).TryGetValue(pBloc.leader.cities[0], out CityStance view)) return -1;
+            int worst = -1;
+            for (int q = 0; q < QuadCount; q++)
+                if (Resists(view.toward[q]) && QuadLevels(pKingdom, q) > 0 && (worst < 0 || view.toward[q] < view.toward[worst])) worst = q;
+            return worst;
+        }
+
         // ---- 易手与改朝换代 ----
 
         // 城市易手时各线进度降一级，避免新国家全盘继承旧国改革的忠诚惩罚；宗主与附庸之间的移交不计

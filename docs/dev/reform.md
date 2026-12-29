@@ -215,6 +215,16 @@
 - **废弛**：流失满 1 时等级降一级，全国各城该支进度高于新等级者降为新等级，记「改革废弛」世界日志，次年起流失下一项。第 3 级废弛时推满奖励一并失效。
 - **恢复**：净反对回落到一半以下时，已流失的部分按 `民意系数 × 行政效率系数 ÷ (单城推行耗时 × 等级系数)` 逐年恢复，不拨款、不再次削减积弊。过半但未轮到流失的项目保持原状。
 
+## 派系妥协
+
+[派系之争](situations.md#派系之争)以「两派妥协」收场时（`Reforms.Concede`），两党各提一项要求：
+
+1. 在已有改革的象限中，取该党赞成程度最低且不高于 −0.2 者；没有则不提。两党的要求按妥协前的形势同时确定。
+2. 废除该象限两条线中等级较高的一级，效果同「废除」；该线正在推行下一级时议程一并中止。
+3. 两党指向同一象限时只废一级，因此一次妥协废除 0–2 级。
+
+每废一级记「以平息派系之争」世界日志，并写入局势结局句。
+
 ## 积弊削减
 
 任何一级改革在一座城首次推满时（含玩家「颁行」与跨级补推；每城每级只削一次，记于 `vd_rf_cut`，废弛或废除后重推不再削减），按该城人口占比削减[王朝周期](cycle.md)的积弊：
@@ -248,6 +258,7 @@
 | `WorldLogs.ReformDone` | `vd_log_reform_done` | 正面 | `$kingdom$ 推行「$reform$」改革成功` | `$kingdom$ enacts the $reform$ reform` |
 | `WorldLogs.ReformFailed` | `vd_log_reform_failed` | 警告 | `$kingdom$ 未能推行「$reform$」改革` | `$kingdom$ fails to enact the $reform$ reform` |
 | `WorldLogs.ReformWaned` | `vd_log_reform_waned` | 警告 | `$kingdom$ 的「$reform$」改革废弛` | `The $reform$ reform lapses in $kingdom$` |
+| `WorldLogs.ReformConceded` | `vd_log_reform_conceded` | 中性 | `$kingdom$ 废除「$reform$」改革，以平息派系之争` | `$kingdom$ abolishes the $reform$ reform to settle its factional strife` |
 
 玩家「颁行」沿用推行成功日志；中止、废除、继承造成的生效与推满奖励不记日志。
 
