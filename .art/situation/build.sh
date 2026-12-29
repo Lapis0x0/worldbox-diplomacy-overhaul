@@ -9,4 +9,8 @@ out=../../GameResources/ui/Icons
 py=${PYTHON:-python3}
 $py ../pixelize_grid.py draft.png 2 2 "$out/" vd_situation@29.5 - - - >/dev/null
 $py crown.py "$out/vd_situation.png"
-echo "已生成 $out/vd_situation.png"
+# 局势标记开关：由原版密谋标记开关的底座与局势图标的闪电合成，原版图标由 ../extract_icons.py 抽取
+vanilla=$(mktemp -d)
+$py ../extract_icons.py "$vanilla" iconPlotsToggle >/dev/null
+$py marks.py "$vanilla/iconPlotsToggle.png" "$out/vd_situation.png" "$out/vd_situation_marks.png"
+echo "已生成 $out/vd_situation.png、$out/vd_situation_marks.png"

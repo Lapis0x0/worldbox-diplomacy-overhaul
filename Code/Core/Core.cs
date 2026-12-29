@@ -75,9 +75,11 @@ namespace DiplomacyOverhaul
             ReformWindow.Init();
             SettingsWindow.Init();
             BlocListWindow.Init();
+            SituationListWindow.Init();
             BlocWindow.Init();
             ModTab.Build();
             BlocMapView.BuildButton();
+            SituationListWindow.BuildButtons();
         }
 
         public static void Stop()

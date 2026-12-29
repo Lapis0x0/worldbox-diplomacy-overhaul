@@ -73,6 +73,17 @@ namespace DiplomacyOverhaul
             Refresh();
         }
 
+        // 打开窗口并选中该国进行中的指定局势
+        internal static void Open(Kingdom pKingdom, SituationDef pDef)
+        {
+            _kingdom = pKingdom;
+            _selected = pDef.id;
+            Open(pKingdom);
+        }
+
+        internal static string InitiatorName(Kingdom pKingdom, SituationDef pDef) =>
+            Situations.Initiator(pKingdom, pDef, Parliament.Clans(pKingdom))?.clan.name ?? "";
+
         static void Tick()
         {
             if (!_shell.IsOpen) return;
@@ -232,12 +243,13 @@ namespace DiplomacyOverhaul
             ? Years(pEntry.mandate - Decline.Bottom, pEntry.per)
             : Years(pEntry.toward > 0f ? 100f - pEntry.progress : pEntry.progress, pEntry.toward);
 
-        // 右下角按钮的悬停提示：各进行中局势的去向与时间
-        internal static List<(string name, string text, Color color)> Outlook(Kingdom pKingdom)
+        // 悬停提示：各进行中局势的去向与时间；pOnly 限定其中一项
+        internal static List<(string name, string text, Color color)> Outlook(Kingdom pKingdom, SituationDef pOnly = null)
         {
             var lines = new List<(string, string, Color)>();
             foreach (Entry e in Ongoing(pKingdom))
             {
+                if (pOnly != null && e.def != pOnly) continue;
                 (string text, Color color) = Short(e);
                 if (color != Muted && !(e.decline && e.toward < 0f))
                     text = LM.Get(e.def.monthly ? "vd_sit_eta_end_month" : "vd_sit_eta_end").Replace("$n$", ToEnd(e))
@@ -563,7 +575,7 @@ namespace DiplomacyOverhaul
 
         static int EndOf(Entry pEntry) => pEntry.ended == null ? 0 : pEntry.ended.right ? 1 : -1;
 
-        static Color StageColor(int pStage) => Color.Lerp(StageFrom, StageTo, pStage / (float)(Situations.StageCount - 1));
+        internal static Color StageColor(int pStage) => Color.Lerp(StageFrom, StageTo, pStage / (float)(Situations.StageCount - 1));
 
         static Color Light(Color pColor) => Color.Lerp(pColor, Color.white, 0.35f);
 

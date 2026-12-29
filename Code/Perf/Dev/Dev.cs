@@ -502,8 +502,13 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 case "uihover":
                     if (ScrollWindow._all_windows.TryGetValue(a[1], out ScrollWindow hoverWin) && hoverWin != null && hoverWin.transform.Find(string.Join(" ", a.Skip(2))) is Transform hovered)
+                    {
                         UnityEngine.EventSystems.ExecuteEvents.Execute(hovered.gameObject, new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current),
                             UnityEngine.EventSystems.ExecuteEvents.pointerEnterHandler);
+                        // 列表条目以指针移动触发提示
+                        UnityEngine.EventSystems.ExecuteEvents.Execute(hovered.gameObject, new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current),
+                            UnityEngine.EventSystems.ExecuteEvents.pointerMoveHandler);
+                    }
                     else Log("  ! no node " + a[1] + " " + (a.Length > 2 ? a[2] : ""));
                     break;
                 case "power":

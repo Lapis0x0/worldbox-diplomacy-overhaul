@@ -73,21 +73,7 @@ namespace DiplomacyOverhaul
             PowerButton clan = PowerButton.get("clan_layer");
             if (clan == null) return;
             Transform tab = clan.transform.parent;
-            for (int i = tab.childCount - 1; i >= 0; i--)
-            {
-                GameObject child = tab.GetChild(i).gameObject;
-                if (child.name != PowerId && child.name != SpaceName && child.name != BlocListWindow.ButtonId) continue;
-                PowerButton old = child.GetComponent<PowerButton>();
-                if (old != null)
-                {
-                    PowerButton.power_buttons.Remove(old);
-                    PowerButton.toggle_buttons.Remove(old);
-                }
-                child.SetActive(false);
-                // Destroy 延至帧末执行，先移出父节点，避免旧按钮占位影响下方的插入位置
-                child.transform.SetParent(null, false);
-                UnityEngine.Object.Destroy(child);
-            }
+            ListShell.RemoveButtons(tab, PowerId, SpaceName, BlocListWindow.ButtonId);
             if (!Settings.ParliamentEnabled) return;
 
             // 插在氏族列表与氏族图层这一列之前
