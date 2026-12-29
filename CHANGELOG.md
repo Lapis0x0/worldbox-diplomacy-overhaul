@@ -2,6 +2,56 @@
 
 每个版本的中文、英文说明。GitHub Release 和创意工坊的更新说明都从这里取。
 
+## 0.18.0
+
+### 中文
+
+1. 引入「革除积弊」改革：可反复推行的特殊改革，削减积弊但会留下沉疴
+2. 引入改革倒退机制，城市易手或改朝换代后，已推行的改革会降低一级
+3. 引入改革消退机制，中断的改革会逐年失去未完成的进度
+4. 新增集团推动改革，集团领袖可按自身立场在国内推行改革
+5. 新增局势列表与地图标记，可查看全世界正在进行的局势
+6. 优化改革系统的内容，引入激进、保守、集权、分权四个方向的改革路线
+7. 优化派系之争的妥协结局，两派和解时可能会废除被反对的改革
+8. 优化改革页的疆域地图样式与动画效果
+9. 优化未达条件的小国与附庸国的改革页面设计
+10. 优化摄政与执政选举，未成年人不再担任摄政、重臣或参选执政，年幼的新君更容易触发「王权旁落」
+11. 优化氏族特质，移除四个政见特质，家族立场统一改由立场图拖动调整
+12. 优化局势窗口的落幕记录，保留年限由 20 年延长至 50 年
+13. 优化国政、选举与局势窗口的标题，国名与政体合为一行
+14. 优化军队的归属与调度逻辑
+15. 优化国家禁军规模的控制逻辑，减少部分情况下国家反复欠饷的问题
+16. 优化地图国名展示算法的设计与观感
+17. 修复大国可能会威逼无人地区为附庸的问题
+18. 修复攻城途中进攻方灭亡或城市被毁时，平滑边界报错并可能停用的问题
+19. 修复守军覆灭后，城市边缘的箭塔仍会阻止占领的问题，攻城部队现在会主动拆除箭塔
+20. 修复氏族消亡后，支系认定偶发报错并导致新支系丢失家族恩怨的问题
+21. 修复集团改名后，议会议席图仍显示原名的问题
+
+### English
+
+1. Introduced the Purge of Decay reform: a special reform that can be enacted repeatedly, reducing Decay but leaving Old Wounds
+2. Introduced reform regression: enacted reforms drop one tier when a city changes hands or a new dynasty takes over
+3. Introduced reform fading: interrupted reforms lose their unfinished progress year by year
+4. Added bloc-led reforms: bloc leaders can push reforms in their kingdom according to their own stance
+5. Added a situation list and map icons for viewing every ongoing situation in the world
+6. Improved the Reforms system with four reform paths: Radical, Conservative, Central and Local
+7. Improved the compromise outcome of Factional Strife: reforms the blocs oppose may be abolished when they reconcile
+8. Improved the look and animation of the territory map on the Reforms page
+9. Improved the Reforms page for vassals and small kingdoms that do not yet qualify
+10. Improved regencies and consul elections: minors can no longer serve as regents or chief ministers or run for consul, and young new rulers are more likely to trigger Power Behind the Throne
+11. Improved clan traits: removed the four political traits, with clan stances now adjusted only by dragging on the stance chart
+12. Improved the record of ended situations, now kept for 50 years instead of 20
+13. Improved the titles of the State Affairs, Elections and Situations windows, with the kingdom name and government on one line
+14. Improved how armies are assigned and deployed
+15. Improved how kingdoms control the size of their central guard, reducing repeated unpaid wages in some cases
+16. Improved the placement and look of kingdom names on the map
+17. Fixed major powers sometimes coercing uninhabited areas into vassalage
+18. Fixed smooth borders throwing errors and possibly shutting down when the attacker fell or the city was destroyed mid-siege
+19. Fixed watchtowers at the city's edge still blocking capture after all defenders were killed; besieging troops now tear them down
+20. Fixed occasional errors in cadet branch detection after a clan died out, which made new branches lose their family grudges
+21. Fixed the parliament seat chart still showing a bloc's old name after it was renamed
+
 ## 0.17.0
 
 ### 中文
