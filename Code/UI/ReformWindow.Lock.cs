@@ -9,7 +9,7 @@ namespace DiplomacyOverhaul
     {
         const string VassalIcon = "ui/Icons/vd_power_make_vassal";
         const float LockIconSize = 36f, LockBoxH = 34f, LockBoxIcon = 18f, LockTextX = 33f, LockPadR = 11f;
-        static readonly Color PipOff = Hex("#2a2c25"), DomLocked = Hex("#a8a392");
+        static readonly Color PipOff = Hex("#2a2c25");
 
         static bool _locked;
 
@@ -26,8 +26,7 @@ namespace DiplomacyOverhaul
         {
             RectTransform card = Sliced(pRow, "ui/special/windowInnerSlicedRound", pX, pY, CardW, CardH);
             bool done = pState == ReformState.Done;
-            RectTransform content = Face(card, pLevel, pDom, done ? 0.85f : 0.42f, done ? 0.3f : 0.15f);
-            Text(content, Tags(pLevel), 4f, 17f, CardW - 6f, 10f, 5, Muted, TextAnchor.MiddleLeft);
+            Face(card, pLevel, done, done ? 0.3f : 0.08f, Tags(pLevel), Muted);
             if (done) Straight(card, 0.55f, 1f);
             CardTip(card, pDom, pSide, pLv, pState, pState == ReformState.Locked ? 0f : Reforms.Coverage(_kingdom, pDom, pSide, pLv));
         }
@@ -40,7 +39,7 @@ namespace DiplomacyOverhaul
             float h = LockIconSize + 4f + 16f + (paused ? 13f : 0f) + 9f + LockBoxH, y = PanelY + (PanelH - h) / 2f;
             Icon(_body, ParliamentWindow.LockIcon, (W - LockIconSize) / 2f, y, LockIconSize);
             y += LockIconSize + 4f;
-            Text(_body, LM.Get(paused ? "vd_rf_lock_paused" : "vd_rf_lock_title"), PadX, y, RowW, 16f, 12, Gold, TextAnchor.MiddleCenter);
+            Text(_body, LM.Get(paused ? "vd_rf_lock_paused" : "vd_rf_lock_title"), PadX, y, RowW, 16f, 12, Gold, TextAnchor.MiddleCenter, true);
             y += 16f;
             if (paused)
             {

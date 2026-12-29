@@ -488,7 +488,7 @@ namespace DiplomacyOverhaul
                     if (pLo)
                     {
                         pRows.Add(("vd_eff_capital_guard", Percent(Reforms.CapitalGuardRate)));
-                        pRows.Add(("vd_eff_local_damage", Signed(Reforms.FeudalLocalDamage) + "%"));
+                        pRows.Add(("vd_eff_local_damage", Signed(Reforms.MilitiaLocalDamage) + "%"));
                     }
                     else pRows.Add(("vd_eff_guard_share", Percent(Reforms.FullGuardRate)));
                     break;

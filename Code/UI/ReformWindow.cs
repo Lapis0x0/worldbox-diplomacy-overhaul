@@ -8,32 +8,34 @@ using Object = UnityEngine.Object;
 
 namespace DiplomacyOverhaul
 {
-    // 王国窗口「国政」的「改革」页：上为四个领域的改革串轴，下为所选改革、人口方格与疆域地图。设计见设计稿「改革界面定稿」
+    // 王国窗口「国政」的「改革」页：上为四象限坐标图，下为所选改革、人口方格与疆域地图。设计见设计稿「改革 · 四象限」
     public static partial class ReformWindow
     {
         const string WindowId = "vd_reform";
         public const float W = 560f, H = PanelY + PanelH + 8f;
         const float Top = 26f;
         const float PadX = 10f, RowW = W - 2f * PadX;
-        const float RowY = Top + 23f, RowH = 38f, RowGap = 3f;
-        const float EndW = 34f, CardW = 64f, CardH = 32f, Gap = 6f, DomW = 52f;
-        const float PanelY = RowY + 4f * (RowH + RowGap) + 2f;
+        const float EndW = 34f, CardW = 66f, CardH = 32f, Gap = 6f, LineGap = 4f, QuadPad = 3f;
+        // 象限：每象限两条线，每线自轴心向外依次为 1 至 3 级卡片与端点政策档；AxisW、AxisH 为象限之间留给坐标轴的宽高
+        const float QuadY = Top + 23f, QuadW = 2f * QuadPad + EndW + 3f * (CardW + Gap), QuadH = 2f * QuadPad + 2f * CardH + LineGap;
+        const float AxisW = RowW - 2f * QuadW, AxisH = 14f, ChartH = 2f * QuadH + AxisH;
+        const float PanelY = QuadY + ChartH + 4f;
         // 疆域地图为正方形，下栏高度由它决定
         const float MapW = 128f, PanelH = MapW + 12f;
 
         internal static readonly Color DoneGold = Hex("#e0a22a"), ActiveGold = Hex("#8a6a26"), Dark = Hex("#3a3e33");
         static readonly Color LineDone = Hex("#ffb52e"), LineActive = Hex("#9a7428"), LineEmpty = Hex("#4a4d42"), LineEdge = Hex("#1a1a18");
         static readonly Color TierOff = Hex("#3a3d35"), TierLabelOn = Hex("#d8b25a"), TierLabelOff = Hex("#7d796b");
-        static readonly Color Benefit = Hex("#7390a6"), Cost = Hex("#a8836a");
-        static readonly Color LocalColor = Hex("#5fd0b4"), CentralColor = Hex("#7fb2ff");
-        static readonly Color Bad = Hex("#ff8a6a"), RowBack = Hex("#2e302a"), DomBack = Hex("#1f211c");
+        static readonly Color Benefit = Hex("#8fc1ee"), Cost = Hex("#e0a07c");
+        static readonly Color CentralColor = Hex("#7fb2ff"), LocalColor = Hex("#5fd0b4"), RadicalColor = Hex("#ff8a6a"), ConservativeColor = Hex("#e8c872");
+        static readonly Color AxisColor = Hex("#a3a78f"), Bad = Hex("#ff8a6a"), RowBack = Hex("#2e302a"), HubBack = Hex("#1f211c"), HubEdge = Hex("#6b705f");
 
         static KingdomTabWindow _shell;
         static Kingdom _kingdom;
         static UiSection _body;
         static int _dom = -1, _side, _lv;
-        // 两个方向当前流失的领域，无则为 −1
-        static readonly int[] _waning = { -1, -1 };
+        // 各象限当前流失的线（以领域表示），无则为 −1
+        static readonly int[] _waning = { -1, -1, -1, -1 };
 
         public static void Init()
         {
@@ -75,8 +77,8 @@ namespace DiplomacyOverhaul
             Reforms.Decode(agenda, out int dom, out int side, out int lv);
             string verdict;
             Color color = Bad;
-            if (Reforms.Opposed(pKingdom, dom, side)) verdict = LM.Get("vd_rf_verdict_receding");
-            else if (Reforms.Stalled(pKingdom, dom, side)) verdict = LM.Get("vd_rf_verdict_stalled");
+            if (Reforms.Opposed(pKingdom, dom, side, lv)) verdict = LM.Get("vd_rf_verdict_receding");
+            else if (Reforms.Stalled(pKingdom, dom, side, lv)) verdict = LM.Get("vd_rf_verdict_stalled");
             else
             {
                 verdict = LM.Get("vd_rf_verdict_years").Replace("$years$", Reforms.ForecastYears(pKingdom, dom, side, lv).ToString());
@@ -139,7 +141,7 @@ namespace DiplomacyOverhaul
                 sb.Append('|').Append(Mathf.RoundToInt(Reforms.Coverage(_kingdom, ad, asd, al) * 1000f));
             }
             // 反对与压制随城主、统治者更替即时变化，不等年结
-            for (int s = 0; s < 2; s++) sb.Append('|').Append(Mathf.RoundToInt(Reforms.Opposition(_kingdom, s) * 1000f));
+            for (int q = 0; q < Reforms.QuadCount; q++) sb.Append('|').Append(Mathf.RoundToInt(Reforms.Opposition(_kingdom, q) * 1000f));
             for (int d = 0; d < Reforms.DomainCount; d++)
             {
                 sb.Append('|').Append(Mathf.RoundToInt(Reforms.Subdue(_kingdom, d) * 1000f));
@@ -158,8 +160,8 @@ namespace DiplomacyOverhaul
                 Reforms.Decode(agenda, out _dom, out _side, out _lv);
                 return;
             }
-            for (int d = 0; d < Reforms.DomainCount; d++)
-                for (int s = 1; s >= 0; s--)
+            for (int q = 0; q < Reforms.QuadCount; q++)
+                foreach (var (d, s) in Reforms.Quads[q])
                 {
                     int lv = Reforms.Level(_kingdom, d, s) + 1;
                     if (lv > 3) continue;
@@ -185,22 +187,86 @@ namespace DiplomacyOverhaul
         {
             _locked = !Reforms.Eligible(_kingdom);
             Header(_body, PadX, Top, RowW, LM.Get("vd_reform"), Reforms.Icon);
-            Text(_body, "◂ " + LM.Get(Reforms.SideKeys[Reforms.L]), PadX + 24f, Top, 80f, 18f, 8, LocalColor, TextAnchor.MiddleLeft);
-            Text(_body, LM.Get(Reforms.SideKeys[Reforms.R]) + " ▸", PadX + RowW - 104f, Top, 80f, 18f, 8, CentralColor, TextAnchor.MiddleRight);
-            for (int s = 0; s < 2; s++) _waning[s] = _locked ? -1 : Reforms.WaneTarget(_kingdom, s);
-            for (int d = 0; d < Reforms.DomainCount; d++) Row(d, RowY + d * (RowH + RowGap));
+            FitCards();
+            Axes();
+            for (int q = 0; q < Reforms.QuadCount; q++)
+            {
+                _waning[q] = _locked ? -1 : Reforms.WaneTarget(_kingdom, q);
+                Quad(q);
+            }
             if (_locked) LockPanel();
             else Panel();
         }
 
-        // ---- 改革串轴 ----
+        // 本页文字按设计稿使用较重的硬阴影，名称、标题与数值用粗体
+        static RectTransform Text(Transform pParent, string pText, float pX, float pY, float pW, float pH, int pSize, Color pColor, TextAnchor pAlign, bool pBold = false) =>
+            UiKit.Text(pParent, pText, pX, pY, pW, pH, pSize, pColor, pAlign, pBold, 1f);
 
-        static float CardX(int pSide, int pLv)
+        // ---- 四象限 ----
+
+        // 卡片与新增档的字号全页统一：取当前语言下全部名称都放得下的最大字号
+        static int _nameSize, _tagSize, _tierSize;
+
+        static void FitCards()
         {
-            float center = PadX + RowW / 2f;
-            float inner = DomW / 2f + Gap + (pLv - 1) * (CardW + Gap);
-            return pSide == Reforms.R ? center + inner : center - inner - CardW;
+            var names = new List<string>();
+            var tags = new List<string>();
+            var tiers = new List<string>();
+            foreach (ReformBranch br in Reforms.Branches)
+            {
+                tiers.Add(LM.Get(br.tierKey));
+                foreach (ReformLevel level in br.levels)
+                {
+                    names.Add(LM.Get(level.Name));
+                    tags.Add(Tags(level, false));
+                }
+            }
+            _nameSize = Largest(names, 9, 6, CardW - 6f, true);
+            _tagSize = Largest(tags, 6, 4, CardW - 5f);
+            _tierSize = Largest(tiers, 6, 4, EndW + 4f);
         }
+
+        static int Largest(List<string> pTexts, int pMax, int pMin, float pWidth, bool pBold = false)
+        {
+            int size = pMax;
+            foreach (string t in pTexts)
+                while (size > pMin && Measure(t, size, pBold) > pWidth) size--;
+            return size;
+        }
+
+        static bool Waning(int pDom, int pSide) => _waning[Reforms.QuadOf(pDom, pSide)] == pDom;
+
+        // 坐标轴：上集权、下分权、左激进、右保守，交点为改革徽记
+        static void Axes()
+        {
+            const float labelH = 10f, hub = 20f;
+            float midX = PadX + RowW / 2f, midY = QuadY + QuadH + AxisH / 2f;
+            string radical = LM.Get("vd_parliament_radical"), conservative = LM.Get("vd_parliament_conservative");
+            float left = Measure(radical, 8, true) + 5f, right = Measure(conservative, 8, true) + 5f;
+            Rect(_body, midX - 2f, QuadY + labelH + 1f, 4f, ChartH - 2f * labelH - 2f, LineEdge);
+            Rect(_body, PadX + left, midY - 2f, RowW - left - right, 4f, LineEdge);
+            Rect(_body, midX - 1f, QuadY + labelH + 1f, 2f, ChartH - 2f * labelH - 2f, AxisColor);
+            Rect(_body, PadX + left, midY - 1f, RowW - left - right, 2f, AxisColor);
+            Pole("vd_parliament_central", QuadY, CentralColor);
+            Pole("vd_parliament_local", QuadY + ChartH - labelH, LocalColor);
+            Text(_body, radical, PadX, midY - AxisH / 2f, left, AxisH, 8, RadicalColor, TextAnchor.MiddleLeft, true);
+            Text(_body, conservative, PadX + RowW - right, midY - AxisH / 2f, right, AxisH, 8, ConservativeColor, TextAnchor.MiddleRight, true);
+            RectTransform box = Rect(_body, midX - hub / 2f, midY - hub / 2f, hub, hub, HubBack);
+            box.gameObject.AddComponent<Outline>().effectColor = HubEdge;
+            Icon(box, Reforms.Icon, 3f, 3f, hub - 6f);
+
+            // 纵轴名写在象限之间的窄栏内，较长的译名缩小字号
+            void Pole(string pKey, float pY, Color pColor)
+            {
+                string text = LM.Get(pKey);
+                int size = Largest(new List<string> { text }, 8, 4, AxisW - 1f, true);
+                Text(_body, text, midX - AxisW / 2f, pY, AxisW, labelH, size, pColor, TextAnchor.MiddleCenter, true);
+            }
+        }
+
+        // 激进两象限在左，1 级卡片靠近纵轴，向外依次升级
+        static float CardX(bool pRadical, int pLv) =>
+            pRadical ? QuadPad + EndW + Gap + (3 - pLv) * (CardW + Gap) : QuadPad + (pLv - 1) * (CardW + Gap);
 
         static Color StateColor(ReformState pState) =>
             _locked ? pState == ReformState.Done ? LineActive : LineEmpty
@@ -222,45 +288,40 @@ namespace DiplomacyOverhaul
             Rect(pRow, pX, pY - 1f, pW, 2f, pColor);
         }
 
-        static void Row(int pDom, float pY)
+        static void Quad(int pQuad)
         {
-            RectTransform row = Rect(_body, PadX, pY, RowW, RowH, RowBack);
-            row.name = "row_" + pDom;
-            row.gameObject.AddComponent<Outline>().effectColor = Edge;
-            float mid = RowH / 2f;
-            // 轴线：从端点菱形经各卡片至领域方框，每段颜色取其外侧一级的状态
-            for (int s = 0; s < 2; s++)
+            bool radical = Reforms.RadicalQuad(pQuad);
+            RectTransform quad = Rect(_body, radical ? PadX : PadX + RowW - QuadW, Reforms.CentralQuad(pQuad) ? QuadY : QuadY + QuadH + AxisH, QuadW, QuadH, RowBack);
+            quad.name = "quad_" + pQuad;
+            quad.gameObject.AddComponent<Outline>().effectColor = Edge;
+            for (int i = 0; i < 2; i++)
             {
-                for (int l = 1; l <= 3; l++)
-                {
-                    ReformState st = Reforms.State(_kingdom, pDom, s, l);
-                    float x = CardX(s, l) - PadX;
-                    float from = s == Reforms.R ? x - Gap : x + CardW, w = Gap;
-                    Link(row, from, mid, w, StateColor(st));
-                }
-                bool tier = !_locked && Reforms.Has(_kingdom, pDom, s, 3);
-                float end = s == Reforms.R ? CardX(s, 3) - PadX + CardW : 0f;
-                // 端点：轴线自菱形中心连到最外一级卡片，菱形压在线上，档名写在菱形下方
-                float dx = s == Reforms.R ? RowW - EndW : 0f, cx = dx + EndW / 2f;
-                Link(row, s == Reforms.R ? end : cx, mid, s == Reforms.R ? cx - end : EndW - cx, tier ? LineDone : LineEmpty);
-                Diamond(row, cx, mid, 7f, LineEdge);
-                Diamond(row, cx, mid, 4f, tier ? LineDone : TierOff);
-                ReformBranch br = Reforms.Branches[pDom, s];
-                Text(row, Fit(LM.Get(br.tierKey), 5, EndW + 6f), dx - 3f, mid + 5f, EndW + 6f, 8f, 5, tier ? TierLabelOn : TierLabelOff, TextAnchor.MiddleCenter);
-                RectTransform hover = Rect(row, dx, mid - 9f, EndW, 24f, new Color(0f, 0f, 0f, 0f));
-                hover.name = "tier_" + pDom + s;
-                ParliamentWindow.TierTip(hover, _kingdom, Policies.Get(br.policy), br.tierOption, true);
+                (int dom, int side) = Reforms.Quads[pQuad][i];
+                Line(quad, dom, side, radical, QuadPad + i * (CardH + LineGap));
             }
-            float domX = PadX + RowW / 2f - DomW / 2f - PadX;
-            RectTransform dom = Rect(row, domX, mid - 12f, DomW, 24f, DomBack);
-            dom.gameObject.AddComponent<Outline>().effectColor = Edge;
-            bool active = !_locked && Reforms.Agenda(_kingdom) >= 0 && Reforms.Agenda(_kingdom) / 100 == pDom;
-            RectTransform icon = Icon(dom, Reforms.DomainIcons[pDom], 4f, 5f, 14f);
-            if (_locked) icon.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.55f);
-            Text(dom, LM.Get(Reforms.DomainKeys[pDom]), 18f, 0f, DomW - 20f, 24f, 8, active ? Gold : _locked ? DomLocked : Ink, TextAnchor.MiddleCenter);
-            for (int s = 0; s < 2; s++)
-                for (int l = 1; l <= 3; l++)
-                    Card(row, pDom, s, l, CardX(s, l) - PadX, mid - CardH / 2f);
+        }
+
+        // 一条线：相邻卡片之间与端点政策档的连线颜色取其外侧一级的状态
+        static void Line(RectTransform pQuad, int pDom, int pSide, bool pRadical, float pY)
+        {
+            float mid = pY + CardH / 2f;
+            for (int l = 2; l <= 3; l++)
+            {
+                float x = CardX(pRadical, l);
+                Link(pQuad, pRadical ? x + CardW : x - Gap, mid, Gap, StateColor(Reforms.State(_kingdom, pDom, pSide, l)));
+            }
+            // 端点：连线自菱形中心连到最外一级卡片，菱形压在线上，档名写在菱形下方
+            bool tier = !_locked && Reforms.Has(_kingdom, pDom, pSide, 3);
+            float ex = pRadical ? QuadPad : QuadW - QuadPad - EndW, cx = ex + EndW / 2f;
+            Link(pQuad, pRadical ? cx : cx - EndW / 2f - Gap, mid, EndW / 2f + Gap, tier ? LineDone : LineEmpty);
+            Diamond(pQuad, cx, mid, 7f, LineEdge);
+            Diamond(pQuad, cx, mid, 4f, tier ? LineDone : TierOff);
+            ReformBranch br = Reforms.Branches[pDom, pSide];
+            Text(pQuad, Fit(LM.Get(br.tierKey), _tierSize, EndW + 4f), ex - 2f, mid + 5.5f, EndW + 4f, 8f, _tierSize, tier ? TierLabelOn : TierLabelOff, TextAnchor.MiddleCenter);
+            RectTransform hover = Rect(pQuad, ex, mid - 9f, EndW, 24f, new Color(0f, 0f, 0f, 0f));
+            hover.name = "tier_" + pDom + pSide;
+            ParliamentWindow.TierTip(hover, _kingdom, Policies.Get(br.policy), br.tierOption, true);
+            for (int l = 1; l <= 3; l++) Card(pQuad, pDom, pSide, l, CardX(pRadical, l), pY);
         }
 
         static void Card(RectTransform pRow, int pDom, int pSide, int pLv, float pX, float pY)
@@ -275,12 +336,11 @@ namespace DiplomacyOverhaul
             bool selected = pDom == _dom && pSide == _side && pLv == _lv;
             RectTransform card = Button(pRow, pX, pY, CardW, CardH, "ui/special/windowInnerSlicedRound", () => Select(pDom, pSide, pLv));
             bool lit = st == ReformState.Done || st == ReformState.Active;
-            RectTransform content = Face(card, level, pDom, lit ? 1f : st == ReformState.Open ? 0.78f : 0.4f, lit ? 0.3f : 0.15f);
             float lost = st == ReformState.Done && Reforms.Level(_kingdom, pDom, pSide) == pLv ? Reforms.Erosion(_kingdom, pDom, pSide) : 0f;
-            bool waning = st == ReformState.Done && Reforms.Level(_kingdom, pDom, pSide) == pLv && _waning[pSide] == pDom;
+            bool waning = st == ReformState.Done && Reforms.Level(_kingdom, pDom, pSide) == pLv && Waning(pDom, pSide);
             string label = st == ReformState.Active ? LM.Get("vd_rf_active") : waning ? LM.Get("vd_rf_waning") : null;
             // 状态语占用取舍标签一行，避免与较长的名称重叠
-            Text(content, label ?? Tags(level), 4f, 17f, CardW - 6f, 10f, 5, label == null ? Muted : waning ? Bad : Gold, TextAnchor.MiddleLeft);
+            Face(card, level, st != ReformState.Locked, lit ? 0.4f : st == ReformState.Open ? 0.22f : 0.08f, label ?? Tags(level), waning ? Bad : Gold);
 
             // 边框即推行进度：推行中、流失中与中止后留有进度的一级按进度点亮，已推行描满
             float cov = st == ReformState.Locked ? 0f : Reforms.Coverage(_kingdom, pDom, pSide, pLv) * (1f - lost);
@@ -289,30 +349,34 @@ namespace DiplomacyOverhaul
                 if (selected) Frame(card, -2f);
                 else Straight(card, 1f, 1f);
             }
-            else if (st == ReformState.Active || cov > 0f) Progress(card, cov, pSide == Reforms.L, selected);
+            else if (st == ReformState.Active || cov > 0f) Progress(card, cov, Reforms.RadicalQuad(Reforms.QuadOf(pDom, pSide)), selected);
             else if (selected) Frame(card, -2f);
             CardTip(card, pDom, pSide, pLv, st, cov);
         }
 
-        // 卡片底面：领域图标水印与改革名
-        static RectTransform Face(RectTransform pCard, ReformLevel pLevel, int pDom, float pAlpha, float pMark)
+        static readonly Color NameOff = Hex("#8d8a7c");
+
+        // 卡片底面：领域图标水印、改革名与下方一行；未解锁的名称用灰字，下方一行减半
+        static void Face(RectTransform pCard, ReformLevel pLevel, bool pOpen, float pMark, string pLine, Color pLineColor)
         {
             RectTransform content = Box(pCard, 0f, 0f, CardW, CardH, "content");
-            content.gameObject.AddComponent<CanvasGroup>().alpha = pAlpha;
-            RectTransform wm = Icon(content, Reforms.DomainIcons[pDom], CardW - 20f, CardH - 20f, 22f);
+            RectTransform wm = Icon(content, Reforms.DomainIcons[pLevel.domain], CardW - 20f, CardH - 20f, 22f);
             wm.GetComponent<Image>().color = new Color(1f, 1f, 1f, pMark);
-            Text(content, Fit(LM.Get(pLevel.Name), 7, CardW - 6f), 4f, 2f, CardW - 6f, 12f, 7, Color.white, TextAnchor.MiddleLeft);
-            return content;
+            Text(content, Fit(LM.Get(pLevel.Name), _nameSize, CardW - 6f, true), 4f, 3f, CardW - 6f, 12f, _nameSize, pOpen ? Color.white : NameOff, TextAnchor.MiddleLeft, true);
+            RectTransform line = Text(content, pLine, 4f, 17f, CardW - 6f, 10f, _tagSize, pLineColor, TextAnchor.MiddleLeft);
+            if (!pOpen) line.gameObject.AddComponent<CanvasGroup>().alpha = 0.5f;
         }
 
-        static string Tags(ReformLevel pLevel)
+        static string Tags(ReformLevel pLevel, bool pColor = true)
         {
             var sb = new StringBuilder();
             foreach (string t in pLevel.tags)
             {
                 if (sb.Length > 0) sb.Append(' ');
                 Color c = t[0] == '+' ? Benefit : Cost;
-                sb.Append("<color=").Append(Tag(c)).Append('>').Append(t[1] == '^' ? "▲" : "▼").Append(LM.Get(t.Substring(2))).Append("</color>");
+                if (pColor) sb.Append("<color=").Append(Tag(c)).Append('>');
+                sb.Append(t[1] == '^' ? "▲" : "▼").Append(LM.Get(t.Substring(2)));
+                if (pColor) sb.Append("</color>");
             }
             return sb.ToString();
         }
@@ -325,7 +389,7 @@ namespace DiplomacyOverhaul
             return _white;
         }
 
-        // 进度框：暗轨打底，亮框按比例自顶端扇形显露；分权一侧顺时针，集权一侧逆时针
+        // 进度框：暗轨打底，亮框按比例自顶端扇形显露；左侧两象限顺时针，右侧两象限逆时针
         static void Progress(RectTransform pCard, float pFill, bool pClockwise, bool pSelected)
         {
             Frame(pCard, -2f).GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.3f);

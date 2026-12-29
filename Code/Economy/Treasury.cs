@@ -260,7 +260,7 @@ namespace DiplomacyOverhaul
             int toCity = (int)(rest * 0.5f);
             pActor.city.addResourcesToRandomStockpile("gold", toCity);
             pActor.addMoney(rest - toCity);
-            float exact = tribute * Efficiency.Loss(pActor.kingdom) * Reforms.LossFactor(pActor.kingdom);
+            float exact = tribute * Efficiency.Loss(pActor.kingdom);
             int lost = (int)exact;
             if (Randy.randomChance(exact - lost)) lost++;
             int arrived = tribute - lost;

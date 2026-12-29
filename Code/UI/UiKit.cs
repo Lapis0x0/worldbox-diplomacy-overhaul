@@ -306,12 +306,13 @@ namespace DiplomacyOverhaul
             return rt;
         }
 
-        public static RectTransform Text(Transform pParent, string pText, float pX, float pY, float pW, float pH, int pSize, Color pColor, TextAnchor pAlign)
+        public static RectTransform Text(Transform pParent, string pText, float pX, float pY, float pW, float pH, int pSize, Color pColor, TextAnchor pAlign, bool pBold = false, float pShadow = 0.6f)
         {
             RectTransform rt = Box(pParent, pX, pY, pW, pH, "text");
             UnityEngine.UI.Text t = rt.gameObject.AddComponent<UnityEngine.UI.Text>();
             t.font = LocalizedTextManager.current_font;
             t.fontSize = pSize;
+            if (pBold) t.fontStyle = FontStyle.Bold;
             t.color = pColor;
             t.alignment = pAlign;
             t.supportRichText = true;
@@ -321,30 +322,31 @@ namespace DiplomacyOverhaul
             t.text = pText;
             var shadow = rt.gameObject.AddComponent<Shadow>();
             shadow.effectColor = Hex("#151515");
-            shadow.effectDistance = new Vector2(0.6f, -0.6f);
+            shadow.effectDistance = new Vector2(pShadow, -pShadow);
             return rt;
         }
 
-        public static float Measure(string pText, int pSize)
+        public static float Measure(string pText, int pSize, bool pBold = false)
         {
             Font font = LocalizedTextManager.current_font;
-            font.RequestCharactersInTexture(pText, pSize);
+            FontStyle style = pBold ? FontStyle.Bold : FontStyle.Normal;
+            font.RequestCharactersInTexture(pText, pSize, style);
             float w = 0f;
             foreach (char c in pText)
             {
-                if (font.GetCharacterInfo(c, out CharacterInfo info, pSize)) w += info.advance;
+                if (font.GetCharacterInfo(c, out CharacterInfo info, pSize, style)) w += info.advance;
                 else w += pSize;
             }
             return w;
         }
 
-        public static string Fit(string pText, int pSize, float pWidth)
+        public static string Fit(string pText, int pSize, float pWidth, bool pBold = false)
         {
-            if (Measure(pText, pSize) <= pWidth) return pText;
+            if (Measure(pText, pSize, pBold) <= pWidth) return pText;
             for (int n = pText.Length - 1; n > 0; n--)
             {
                 string s = pText.Substring(0, n) + "…";
-                if (Measure(s, pSize) <= pWidth) return s;
+                if (Measure(s, pSize, pBold) <= pWidth) return s;
             }
             return "…";
         }

@@ -64,10 +64,20 @@ namespace DiplomacyOverhaul
         }
 
         static int DamageSignature(Kingdom pKingdom) =>
-            (!On || Suspended(pKingdom) ? 1000 : 0) + Level(pKingdom, Army, R) * 10 + Level(pKingdom, Army, L) + 100 * Policies.Get(Policies.Army).Raw(pKingdom);
+            (!On || Suspended(pKingdom) ? 1000 : 0) + Reached(pKingdom, Fx.GuardDamage) * 10 + Reached(pKingdom, Fx.LocalDamage) + 100 * Policies.Get(Policies.Army).Raw(pKingdom);
 
-        // 原「城」范围的效果：改为所属国家推行即对全国各城生效
-        static bool CityOn(City pCity, int pDom, int pSide, int pLv) => pCity?.kingdom != null && Has(pCity.kingdom, pDom, pSide, pLv);
+        // 授予该效果的各级中已推行者，按位记录
+        static int Reached(Kingdom pKingdom, Fx pFx)
+        {
+            int mask = 0;
+            for (int i = 0; i < pFx.sources.Length; i++)
+                if (Level(pKingdom, pFx.sources[i].dom, pFx.sources[i].side) >= pFx.sources[i].lv) mask |= 1 << i;
+            return mask;
+        }
+
+        // 是否已推行授予该效果的改革，供数值为 0 的规则类效果查询
+        static bool Grants(Kingdom pKingdom, Fx pFx) =>
+            On && pKingdom?.data != null && !Suspended(pKingdom) && Reached(pKingdom, pFx) != 0;
 
         // 该国已推行的各级改革中，此项效果的数值之和
         static float Sum(Kingdom pKingdom, Fx pFx)
@@ -89,27 +99,17 @@ namespace DiplomacyOverhaul
             return factor;
         }
 
-        // 指定一级改革授予的数值，未推行时为 0
-        static float Granted(Kingdom pKingdom, int pDom, int pSide, int pLv, Fx pFx)
-        {
-            if (!Has(pKingdom, pDom, pSide, pLv)) return 0f;
-            foreach (var (dom, side, lv, value) in pFx.sources)
-                if (dom == pDom && side == pSide && lv == pLv) return value;
-            return 0f;
-        }
-
         public static float UnitDamageFactor(Actor pActor)
         {
             Kingdom k = pActor.kingdom;
             if (!On || k?.data == null) return 1f;
-            if (Guard.IsMember(pActor)) return DamageFactor(k, true);
-            return DamageFactor(k, false) * LocalDamageFactor(pActor.city);
+            return DamageFactor(k, Guard.IsMember(pActor));
         }
 
         // ---- 政策新增档：数值由此处与 Policies.TierEffects 共用 ----
 
         public const int TaxTierLoyalty = 25, MeritLoyalty = -25, MeritGovernance = 2;
-        public const float CapitalGuardRate = 0.5f, FullGuardRate = 1f, FeudalLocalDamage = 10f;
+        public const float CapitalGuardRate = 0.5f, FullGuardRate = 1f, MilitiaLocalDamage = 10f;
         public const float GrantBoost = 2f, ReclaimBoost = 2f, HereditaryClanPenalty = 0.5f;
 
         // ---- 财政 ----
@@ -118,33 +118,26 @@ namespace DiplomacyOverhaul
 
         public static float TributeShift(City pCity) => Sum(pCity?.kingdom, Fx.Tribute) / 100f;
 
-        public static float LossFactor(Kingdom pKingdom) => Factor(pKingdom, Fx.TaxWaste);
-
         public static float TreasuryFactor(Kingdom pKingdom) => Factor(pKingdom, Fx.TreasuryIncome);
 
         public static float WorksCostFactor(Kingdom pKingdom) => Factor(pKingdom, Fx.WorksCost);
 
         // ---- 军制 ----
 
-        public static float ArmsCostFactor(Kingdom pKingdom) => Factor(pKingdom, Fx.ArmsCost);
-
-        // 地方军伤害中，武装自治与兵制新增档相加，领主卫队另行相乘（LocalDamageFactor）
+        // 同类军队的各项伤害修正相加，再与其他来源相乘
         public static float DamageFactor(Kingdom pKingdom, bool pGuard)
         {
             if (!On || pKingdom?.data == null || Suspended(pKingdom)) return 1f;
-            float pct = pGuard ? Sum(pKingdom, Fx.GuardDamage) : Granted(pKingdom, Army, L, 3, Fx.LocalDamage);
-            if (!pGuard && Policies.Get(Policies.Army).Tier(pKingdom) < 0) pct += FeudalLocalDamage;
+            float pct = Sum(pKingdom, pGuard ? Fx.GuardDamage : Fx.LocalDamage);
+            if (!pGuard && Policies.Get(Policies.Army).Tier(pKingdom) < 0) pct += MilitiaLocalDamage;
             return 1f + pct / 100f;
         }
-
-        // 领主卫队的地方军伤害
-        public static float LocalDamageFactor(City pCity) => 1f + Granted(pCity?.kingdom, Army, L, 2, Fx.LocalDamage) / 100f;
 
         public static float GuardQuotaFactor(City pCity) => Factor(pCity?.kingdom, Fx.GuardQuota);
 
         public static float LocalQuotaFactor(City pCity) => Factor(pCity?.kingdom, Fx.LocalQuota);
 
-        // 兵制新增档：封建征召限定首都的禁军比例，普遍动员限定非首都城的禁军比例
+        // 兵制新增档：民兵制限定首都的禁军比例，普遍义务限定非首都城的禁军比例
         public static float GuardRate(City pCity, float pRate)
         {
             int tier = On ? Policies.Get(Policies.Army).Tier(pCity.kingdom) : 0;
@@ -193,11 +186,11 @@ namespace DiplomacyOverhaul
 
         public static int IntegrationDrift(Kingdom pLord) => (int)Sum(pLord, Fx.Integration);
 
-        public static float IndependenceFactor(Kingdom pLord) => pLord != null && Has(pLord, Local, L, 3) ? 0.5f : 1f;
+        public static float IndependenceFactor(Kingdom pLord) => Grants(pLord, Fx.Independence) ? 0.5f : 1f;
 
-        public static float ForeignPenaltyFactor(City pCity) => On && CityOn(pCity, Local, L, 1) ? 0.5f : 1f;
+        public static float ForeignPenaltyFactor(City pCity) => Grants(pCity?.kingdom, Fx.ForeignPenalty) ? 0.5f : 1f;
 
-        public static bool BlocksAssimilation(City pCity) => On && CityOn(pCity, Local, L, 1);
+        public static bool BlocksAssimilation(City pCity) => Grants(pCity?.kingdom, Fx.NoAssimilation);
 
         // 新增档：永世分封禁止收归直辖、分封概率翻倍；疆土一体禁止分封、收归直辖意愿翻倍
         static int TerritoryTier(Kingdom pKingdom) => On ? Policies.Get(Policies.Territory).Tier(pKingdom) : 0;
@@ -210,7 +203,7 @@ namespace DiplomacyOverhaul
 
         public static float DissentFactor(Kingdom pKingdom) => Factor(pKingdom, Fx.Dissent);
 
-        public static float RulerPenaltyFactor(Kingdom pKingdom) => Has(pKingdom, Office, R, 1) ? 0.5f : 1f;
+        public static float RulerPenaltyFactor(Kingdom pKingdom) => Grants(pKingdom, Fx.RulerMandate) ? 0.5f : 1f;
 
         // 贵族共治：沿用世袭选任；文官治国：沿用唯才是举
         public static bool Hereditary(Kingdom pKingdom) => On && Policies.Get(Policies.Office).Tier(pKingdom) < 0;
@@ -239,15 +232,14 @@ namespace DiplomacyOverhaul
 
         // ---- 城市忠诚 ----
 
-        // 各城对集权方向的立场
-        static readonly Dictionary<long, Dictionary<City, float>> _clanStance = WorldCache.Map<long, Dictionary<City, float>>();
+        static readonly Dictionary<long, Dictionary<City, CityStance>> _clanStance = WorldCache.Map<long, Dictionary<City, CityStance>>();
 
         internal static void ForgetStances(long pKingdom) => _clanStance.Remove(pKingdom);
 
         // 立场按国家缓存，年结、等级变化与支系立场或集团归属改写时失效；密谋判定与忠诚计算共用，避免反复重算议会
-        internal static Dictionary<City, float> CachedStances(Kingdom pKingdom)
+        internal static Dictionary<City, CityStance> CachedStances(Kingdom pKingdom)
         {
-            if (!_clanStance.TryGetValue(pKingdom.id, out Dictionary<City, float> map))
+            if (!_clanStance.TryGetValue(pKingdom.id, out Dictionary<City, CityStance> map))
             {
                 map = Stances(pKingdom, out _);
                 _clanStance[pKingdom.id] = map;
@@ -255,7 +247,7 @@ namespace DiplomacyOverhaul
             return map;
         }
 
-        static float CentralStance(City pCity) => CachedStances(pCity.kingdom).TryGetValue(pCity, out float v) ? v : 0f;
+        static float CentralStance(City pCity) => CachedStances(pCity.kingdom).TryGetValue(pCity, out CityStance v) ? v.central : 0f;
 
         static bool RulingClanCity(City pCity)
         {

@@ -12,13 +12,11 @@ namespace DiplomacyOverhaul
 
         public static readonly Fx CityIncome = new Fx("vd_rf_e_city_income");
         public static readonly Fx Loyalty = new Fx("vd_rf_e_loyalty");
-        public static readonly Fx TaxWaste = new Fx("vd_rf_e_tax_waste");
         public static readonly Fx TreasuryIncome = new Fx("vd_rf_e_treasury_income");
         public static readonly Fx LoyaltyNonCapital = new Fx("vd_rf_e_loyalty_noncapital");
         public static readonly Fx Tribute = new Fx("vd_rf_e_tribute");
         public static readonly Fx WorksCost = new Fx("vd_rf_e_works_cost");
         public static readonly Fx GuardDamage = new Fx("vd_rf_e_guard_damage");
-        public static readonly Fx ArmsCost = new Fx("vd_rf_e_arms_cost");
         public static readonly Fx GuardQuota = new Fx("vd_rf_e_guard_quota");
         public static readonly Fx LocalQuota = new Fx("vd_rf_e_local_quota");
         public static readonly Fx LocalDamage = new Fx("vd_rf_e_local_damage");
@@ -59,6 +57,8 @@ namespace DiplomacyOverhaul
     public class ReformLevel
     {
         public int dom, side, lv;
+        // 卡片所属领域，决定图标与对应的统治者能力；可与所在线的领域不同
+        public int domain;
         public string id;
         public readonly List<ReformEffect> effects = new List<ReformEffect>();
         // 取舍标签：+ 为利、- 为弊，其后为箭头方向（^ 升、v 降）与标签键
@@ -70,7 +70,7 @@ namespace DiplomacyOverhaul
 
     public class ReformBranch
     {
-        public int dom, side;
+        public int dom, side, quad;
         public readonly ReformLevel[] levels = new ReformLevel[3];
         // 第 3 级解锁的新增政策档：政策 id 与存储值
         public string policy;
@@ -87,20 +87,41 @@ namespace DiplomacyOverhaul
 
         public static readonly string[] DomainKeys = { "vd_rf_dom_finance", "vd_rf_dom_army", "vd_rf_dom_local", "vd_rf_dom_office" };
         public static readonly string[] DomainIcons = { "ui/Icons/iconMoney", "ui/Icons/iconArmy", "ui/Icons/iconVillages", "ui/Icons/iconLeaders" };
-        public static readonly string[] SideKeys = { "vd_rf_side_local", "vd_rf_side_central" };
 
+        // 八条线沿用（领域，支）编号存档；横轴（激进 / 保守）与纵轴（集权 / 分权）划出四个象限，每象限两条线
         public static readonly ReformBranch[,] Branches = new ReformBranch[DomainCount, 2];
 
-        // 行政效率梯度：财政、地方、吏治三个领域，集权支每级 +1 / +1 / +2，分权支取负；军制不参与
+        public const int QuadCount = 4;
+        // 象限按界面排布：左上激进集权、右上保守集权、左下激进分权、右下保守分权
+        public static readonly (int dom, int side)[][] Quads =
+        {
+            new[] { (Finance, R), (Office, R) },
+            new[] { (Army, R), (Local, R) },
+            new[] { (Finance, L), (Army, L) },
+            new[] { (Local, L), (Office, L) }
+        };
+
+        public static bool RadicalQuad(int pQuad) => pQuad % 2 == 0;
+        public static bool CentralQuad(int pQuad) => pQuad < 2;
+        public static int QuadOf(int pDom, int pSide) => Branches[pDom, pSide].quad;
+        public static int DomainOf(int pDom, int pSide, int pLv) => Level(pDom, pSide, pLv).domain;
+
+        // 行政效率梯度按线计：财政、地方、吏治三线集权支每级 +1 / +1 / +2，分权支取负；军制两线不参与
         public static readonly int[] Gradient = { 1, 1, 2 };
         public static bool HasGradient(int pDom) => pDom != Army;
         public static int GradientOf(int pDom, int pSide, int pLv) => HasGradient(pDom) ? (pSide == R ? 1 : -1) * Gradient[pLv - 1] : 0;
 
         static ReformLevel Lv(int pDom, int pSide, int pLv, string[] pTags, params ReformEffect[] pEffects)
         {
-            var level = new ReformLevel { dom = pDom, side = pSide, lv = pLv, id = "vd_rf_" + pDom + "_" + pSide + "_" + pLv, tags = pTags };
+            var level = new ReformLevel { dom = pDom, side = pSide, lv = pLv, domain = pDom, id = "vd_rf_" + pDom + "_" + pSide + "_" + pLv, tags = pTags };
             level.effects.AddRange(pEffects);
             return level;
+        }
+
+        static ReformLevel As(int pDomain, ReformLevel pLevel)
+        {
+            pLevel.domain = pDomain;
+            return pLevel;
         }
 
         static void Branch(int pDom, int pSide, string pPolicy, int pTier, ReformLevel a, ReformLevel b, ReformLevel c)
@@ -119,38 +140,44 @@ namespace DiplomacyOverhaul
         // 数值为 0 的效果由代码中的规则实现
         static void Define()
         {
+            // 激进集权
             Branch(Finance, R, Policies.Tax, 4,
                 Lv(Finance, R, 1, new[] { "+^vd_rf_tag_tax", "-vvd_rf_tag_loyalty" }, N(Fx.CityIncome, 10, "%"), N(Fx.Loyalty, -15)),
-                Lv(Finance, R, 2, new[] { "+vvd_rf_tag_waste" }, N(Fx.TaxWaste, -50, "%")),
-                Lv(Finance, R, 3, new[] { "+^vd_rf_tag_treasury", "-vvd_rf_tag_loyalty" }, N(Fx.TreasuryIncome, 10, "%"), N(Fx.LoyaltyNonCapital, -25)));
-            Branch(Finance, L, Policies.Tax, 3,
-                Lv(Finance, L, 1, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_tribute" }, N(Fx.Loyalty, 15), N(Fx.Tribute, -5, "%")),
-                Lv(Finance, L, 2, new[] { "+vvd_rf_tag_cost" }, N(Fx.WorksCost, -15, "%")),
-                Lv(Finance, L, 3, new[] { "+^vd_rf_tag_loyalty" }, N(Fx.Loyalty, 25)));
+                Lv(Finance, R, 2, new[] { "+^vd_rf_tag_treasury" }, N(Fx.TreasuryIncome, 10, "%")),
+                Lv(Finance, R, 3, new[] { "+^vd_rf_tag_treasury", "-vvd_rf_tag_loyalty" }, N(Fx.TreasuryIncome, 15, "%"), N(Fx.LoyaltyNonCapital, -25)));
+            Branch(Office, R, Policies.Office, 4,
+                Lv(Office, R, 1, new[] { "+^vd_rf_tag_mandate", "-vvd_rf_tag_loyalty" }, N(Fx.RulerMandate), N(Fx.LoyaltyLocalClans, -15)),
+                Lv(Office, R, 2, new[] { "+^vd_rf_tag_reform", "-vvd_rf_tag_loyalty" }, N(Fx.ReformSpeed, 20, "%"), N(Fx.Loyalty, -15)),
+                Lv(Office, R, 3, new[] { "+^vd_rf_tag_efficiency", "-vvd_rf_tag_loyalty" }, N(Fx.Efficiency, 3), N(Fx.LoyaltyNonRuling, -25)));
+            // 保守集权
             Branch(Army, R, Policies.Army, 5,
                 Lv(Army, R, 1, new[] { "+^vd_rf_tag_guard" }, N(Fx.GuardDamage, 5, "%")),
-                Lv(Army, R, 2, new[] { "+vvd_rf_tag_arms" }, N(Fx.ArmsCost, -15, "%")),
+                Lv(Army, R, 2, new[] { "+^vd_rf_tag_guard" }, N(Fx.GuardDamage, 5, "%")),
                 Lv(Army, R, 3, new[] { "+^vd_rf_tag_quota", "-vvd_rf_tag_loyalty" }, N(Fx.GuardQuota, 10, "%"), N(Fx.Loyalty, -15)));
-            Branch(Army, L, Policies.Army, 4,
-                Lv(Army, L, 1, new[] { "+^vd_rf_tag_quota" }, N(Fx.LocalQuota, 15, "%")),
-                Lv(Army, L, 2, new[] { "+^vd_rf_tag_garrison" }, N(Fx.LocalDamage, 10, "%")),
-                Lv(Army, L, 3, new[] { "+^vd_rf_tag_garrison", "-vvd_rf_tag_guard" }, N(Fx.LocalDamage, 10, "%"), N(Fx.GuardDamage, -5, "%")));
             Branch(Local, R, Policies.Territory, 4,
                 Lv(Local, R, 1, new[] { "+^vd_rf_tag_governance", "-vvd_rf_tag_favor" }, N(Fx.Governance, 2), N(Fx.Overreach, -OverreachCost), N(Fx.VassalFavor, -5)),
-                Lv(Local, R, 2, new[] { "+^vd_rf_tag_settle", "+^vd_rf_tag_governance" }, N(Fx.HarshLand), N(Fx.Governance, 3), N(Fx.Overreach, -OverreachCost)),
+                Lv(Local, R, 2, new[] { "+^vd_rf_tag_governance" }, N(Fx.Governance, 3), N(Fx.Overreach, -OverreachCost)),
                 Lv(Local, R, 3, new[] { "+^vd_rf_tag_governance", "-vvd_rf_tag_favor" }, N(Fx.Governance, 3), N(Fx.Integration, 1), N(Fx.Overreach, -OverreachCost), N(Fx.VassalFavor, -10)));
+            // 激进分权
+            Branch(Finance, L, Policies.Tax, 3,
+                Lv(Finance, L, 1, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_tribute" }, N(Fx.Loyalty, 15), N(Fx.Tribute, -5, "%")),
+                As(Local, Lv(Finance, L, 2, new[] { "+^vd_rf_tag_settle", "+vvd_rf_tag_cost" }, N(Fx.HarshLand), N(Fx.WorksCost, -15, "%"))),
+                Lv(Finance, L, 3, new[] { "+^vd_rf_tag_loyalty" }, N(Fx.Loyalty, 25)));
+            Branch(Army, L, Policies.Army, 4,
+                As(Local, Lv(Army, L, 1, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_assimilation" }, N(Fx.ForeignPenalty), N(Fx.NoAssimilation))),
+                Lv(Army, L, 2, new[] { "+^vd_rf_tag_quota" }, N(Fx.LocalQuota, 15, "%")),
+                Lv(Army, L, 3, new[] { "+^vd_rf_tag_garrison", "-vvd_rf_tag_guard" }, N(Fx.LocalDamage, 10, "%"), N(Fx.GuardDamage, -5, "%")));
+            // 保守分权
             Branch(Local, L, Policies.Territory, 3,
-                Lv(Local, L, 1, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_assimilation" }, N(Fx.ForeignPenalty), N(Fx.NoAssimilation)),
+                As(Army, Lv(Local, L, 1, new[] { "+^vd_rf_tag_garrison" }, N(Fx.LocalDamage, 10, "%"))),
                 Lv(Local, L, 2, new[] { "+^vd_rf_tag_favor" }, N(Fx.VassalFavor, 15)),
                 Lv(Local, L, 3, new[] { "+vvd_rf_tag_independence" }, N(Fx.Independence)));
             Branch(Office, L, Policies.Office, 3,
                 Lv(Office, L, 1, new[] { "+^vd_rf_tag_loyalty" }, N(Fx.Dissent, -25, "%")),
                 Lv(Office, L, 2, new[] { "+^vd_rf_tag_loyalty" }, N(Fx.HereditaryLoyalty, 15)),
-                Lv(Office, L, 3, new[] { "+^vd_rf_tag_loyalty", "-vvd_rf_tag_reform" }, N(Fx.LoyaltyNonRuling, 25), N(Fx.ReformSpeed, -15, "%")));
-            Branch(Office, R, Policies.Office, 4,
-                Lv(Office, R, 1, new[] { "+^vd_rf_tag_mandate", "-vvd_rf_tag_loyalty" }, N(Fx.RulerMandate), N(Fx.LoyaltyLocalClans, -15)),
-                Lv(Office, R, 2, new[] { "+^vd_rf_tag_reform", "-vvd_rf_tag_loyalty" }, N(Fx.ReformSpeed, 20, "%"), N(Fx.Loyalty, -15)),
-                Lv(Office, R, 3, new[] { "+^vd_rf_tag_efficiency", "-vvd_rf_tag_loyalty" }, N(Fx.Efficiency, 3), N(Fx.LoyaltyNonRuling, -25)));
+                Lv(Office, L, 3, new[] { "+^vd_rf_tag_loyalty" }, N(Fx.LoyaltyNonRuling, 25)));
+            for (int q = 0; q < QuadCount; q++)
+                foreach (var (dom, side) in Quads[q]) Branches[dom, side].quad = q;
             IndexEffects();
         }
 

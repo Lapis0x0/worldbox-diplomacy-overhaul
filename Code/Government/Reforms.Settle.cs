@@ -7,12 +7,12 @@ using UnityEngine;
 
 namespace DiplomacyOverhaul
 {
-    // 常设官署：本国可在沙漠、沼泽、冻土建城、扩张与营建，不论亚种有无对应的适应特质
+    // 拓荒法令：本国可在沙漠、沼泽、冻土建城、扩张与营建，不论亚种有无对应的适应特质
     public static partial class Reforms
     {
         static readonly HashSet<string> SettleTags = new HashSet<string> { "can_build_in_biome_desert", "can_build_in_biome_swamp", "can_build_in_biome_permafrost" };
 
-        public static bool OpensHarshLand(Kingdom pKingdom) => Has(pKingdom, Local, R, 2);
+        public static bool OpensHarshLand(Kingdom pKingdom) => Grants(pKingdom, Fx.HarshLand);
 
         // 原版不允许时再按改革判定；pOwner 为发起判定的单位或城市
         internal static bool CanSettle(TileZone pZone, Subspecies pSubspecies, object pOwner)

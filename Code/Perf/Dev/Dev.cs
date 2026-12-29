@@ -342,6 +342,8 @@ namespace DiplomacyOverhaul.Perf
                     break;
                 case "lang":
                     if (a.Length > 1) LocalizedTextManager.instance.setLanguage(a[1]);
+                    // 其他模组在切换语言时报错会弹出控制台，遮挡截图
+                    World.world.console.Hide();
                     Log("  language = " + LocalizedTextManager.instance.language);
                     break;
                 case "record":

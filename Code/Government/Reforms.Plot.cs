@@ -65,37 +65,34 @@ namespace DiplomacyOverhaul
         // 净反对超过此值时推行近乎停滞，统治者不主动立项；玩家仍可推行至过半为止
         const float RulerLimit = 0.4f;
 
-        // 评分最高的一支：统治者家族的立场 ×（1 − 反对人口占比）+ 积弊迫切度 + 统治者对该领域的擅长
+        // 评分最高的一线：统治者家族的立场 ×（1 − 反对人口占比）+ 积弊迫切度 + 统治者对该项改革领域的擅长
         public static int Pick(Kingdom pKingdom, bool pIgnoreCooldown, out float pScore)
         {
             pScore = 0f;
             int best = -1;
-            Dictionary<City, float> stances = null;
-            float ruling = 0f;
-            int total = 0;
+            Dictionary<City, CityStance> stances = null;
             int year = Date.getCurrentYear();
-            for (int d = 0; d < DomainCount; d++)
-                for (int s = 0; s < 2; s++)
+            for (int q = 0; q < QuadCount; q++)
+            {
+                float share = -1f, ruling = 0f;
+                foreach (var (d, s) in Quads[q])
                 {
                     int lv = Level(pKingdom, d, s) + 1;
                     if (lv > 3 || State(pKingdom, d, s, lv) != ReformState.Open) continue;
                     if (!pIgnoreCooldown && CoolUntil(pKingdom, d, s) > year) continue;
-                    if (stances == null)
+                    if (stances == null) stances = CachedStances(pKingdom);
+                    if (share < 0f)
                     {
-                        stances = CachedStances(pKingdom);
-                        City capital = pKingdom.capital;
-                        if (capital != null) stances.TryGetValue(capital, out ruling);
-                        foreach (City c in pKingdom.getCities()) total += Population(c);
+                        share = Opposition(pKingdom, q);
+                        if (pKingdom.capital != null) ruling = StanceOf(stances, pKingdom.capital, q);
                     }
-                    float oppose = 0f;
-                    foreach (City c in pKingdom.getCities())
-                        if (Resists(StanceToward(StanceOf(stances, c), s))) oppose += Population(c);
-                    float share = total > 0 ? oppose / total : 0f;
-                    if (share - Subdue(pKingdom, d) > RulerLimit) continue;
-                    float score = (0.5f + 0.5f * StanceToward(ruling, s)) * (1f - share) + 0.5f * Mathf.Clamp01(Cycle.DecayOf(pKingdom) / UrgencyDecay);
-                    if (score > 0f) score += Aptitude(pKingdom.king, d);
+                    int domain = DomainOf(d, s, lv);
+                    if (share - Subdue(pKingdom, domain) > RulerLimit) continue;
+                    float score = (0.5f + 0.5f * ruling) * (1f - share) + 0.5f * Mathf.Clamp01(Cycle.DecayOf(pKingdom) / UrgencyDecay);
+                    if (score > 0f) score += Aptitude(pKingdom.king, domain);
                     if (score > pScore) { pScore = score; best = Code(d, s, lv); }
                 }
+            }
             return best;
         }
 

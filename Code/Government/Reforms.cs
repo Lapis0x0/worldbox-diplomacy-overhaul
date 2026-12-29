@@ -13,6 +13,13 @@ namespace DiplomacyOverhaul
         Done
     }
 
+    // 一城的表态：central 为集权坐标，toward 为对四个象限改革的赞成程度
+    public class CityStance
+    {
+        public float central;
+        public readonly float[] toward = new float[Reforms.QuadCount];
+    }
+
     // 改革：推行进度记在城市上，生效与否以国家为单位。规则见 docs/dev/reform.md
     public static partial class Reforms
     {
@@ -30,7 +37,7 @@ namespace DiplomacyOverhaul
         const float DecayCut = 0.2f;
         const int ResistLoyalty = -5, ResistCap = -30;
         public const int Cooldown = 20, FailCooldown = 10;
-        const float StanceStop = -0.3f;
+        const float StanceStop = -0.2f;
         const float SubdueSlope = 0.2f, SubdueFrom = 0.5f, SubdueMax = 0.3f;
         const float StallPace = 0.1f;
         static readonly float[] LevelYears = { 0.8f, 1f, 1.4f };
@@ -176,103 +183,110 @@ namespace DiplomacyOverhaul
 
         // ---- 立场与反对 ----
 
-        // 各城对集权方向的立场（−1 分权至 +1 集权）：城主所属势力的集权坐标；集团成员取集团按人口加权的平均
-        public static Dictionary<City, float> Stances(Kingdom pKingdom, out Dictionary<City, string> pWho, Dictionary<City, ParliamentClan> pOwners = null)
+        // 各城城主所属势力的表态，沿用议会算法：立场在象限方向上的投影加上对掌权家族的好感，集团按议席加权一致行动
+        public static Dictionary<City, CityStance> Stances(Kingdom pKingdom, out Dictionary<City, string> pWho, Dictionary<City, ParliamentClan> pOwners = null)
         {
-            var result = new Dictionary<City, float>();
+            var result = new Dictionary<City, CityStance>();
             pWho = new Dictionary<City, string>();
             if (!Settings.ParliamentEnabled) return result;
             List<ParliamentClan> clans = Parliament.Clans(pKingdom);
             List<Bloc> blocs = Blocs.Of(pKingdom, clans);
-            foreach (ParliamentClan pc in clans)
+            ParliamentClan ruling = clans.Find(c => c.ruling);
+            var scores = new float[clans.Count];
+            var views = new CityStance[clans.Count];
+            for (int i = 0; i < clans.Count; i++)
             {
-                Bloc bloc = Blocs.Find(blocs, pc);
-                float y = pc.y;
-                string who = pc.clan?.data?.name ?? "";
-                if (bloc != null)
+                scores[i] = clans[i].y;
+                views[i] = new CityStance();
+            }
+            // 不传提案方：掌权家族所在集团若一律支持，前朝留下的反向改革便不会废弛
+            float[] merged = Blocs.Merged(clans, blocs, scores, null);
+            for (int i = 0; i < clans.Count; i++) views[i].central = merged[i];
+            for (int q = 0; q < QuadCount; q++)
+            {
+                for (int i = 0; i < clans.Count; i++) scores[i] = Toward(clans[i], q) + Parliament.Favor(clans[i], ruling);
+                merged = Blocs.Merged(clans, blocs, scores, null);
+                for (int i = 0; i < clans.Count; i++) views[i].toward[q] = merged[i];
+            }
+            for (int i = 0; i < clans.Count; i++)
+            {
+                Bloc bloc = Blocs.Find(blocs, clans[i]);
+                string who = bloc != null ? Blocs.Name(bloc) : clans[i].clan?.data?.name ?? "";
+                foreach (City c in clans[i].cities)
                 {
-                    float sum = 0f, w = 0f;
-                    foreach (ParliamentClan m in bloc.members)
-                    {
-                        int pop = 0;
-                        foreach (City c in m.cities) pop += Population(c);
-                        sum += m.y * pop;
-                        w += pop;
-                    }
-                    if (w > 0f) y = sum / w;
-                    who = Blocs.Name(bloc);
-                }
-                foreach (City c in pc.cities)
-                {
-                    result[c] = y;
+                    result[c] = views[i];
                     pWho[c] = who;
-                    if (pOwners != null) pOwners[c] = pc;
+                    if (pOwners != null) pOwners[c] = clans[i];
                 }
             }
             return result;
         }
 
-        public static float StanceToward(float pCentral, int pSide) => pSide == R ? pCentral : -pCentral;
+        // 立场在象限方向上的投影，−1 至 1
+        static float Toward(ParliamentClan pClan, int pQuad) =>
+            ((RadicalQuad(pQuad) ? pClan.x : -pClan.x) + (CentralQuad(pQuad) ? pClan.y : -pClan.y)) / 2f;
 
-        // 反对：朝该方向的立场 ≤ −0.3
+        // 仅明确不赞成者计为反对，立场中立者视为默许
         public static bool Resists(float pStance) => pStance <= StanceStop;
 
-        static float StanceOf(Dictionary<City, float> pStances, City pCity) => pStances.TryGetValue(pCity, out float v) ? v : 0f;
+        internal static float StanceOf(Dictionary<City, CityStance> pStances, City pCity, int pQuad) =>
+            pStances.TryGetValue(pCity, out CityStance v) ? v.toward[pQuad] : 0f;
 
-        // 反对该方向的城所占人口比例，未扣除统治者的压制
-        public static float Opposition(Kingdom pKingdom, int pSide)
+        // 反对该象限改革的城所占人口比例，未扣除统治者的压制
+        public static float Opposition(Kingdom pKingdom, int pQuad)
         {
-            Dictionary<City, float> stances = CachedStances(pKingdom);
+            Dictionary<City, CityStance> stances = CachedStances(pKingdom);
             int total = 0, oppose = 0;
             foreach (City c in pKingdom.getCities())
             {
                 int pop = Population(c);
                 total += pop;
-                if (Resists(StanceToward(StanceOf(stances, c), pSide))) oppose += pop;
+                if (Resists(StanceOf(stances, c, pQuad))) oppose += pop;
             }
             return total > 0 ? (float)oppose / total : 0f;
         }
 
         // 统治者压制的反对人口比例：按其对应领域的能力与当世统治者均值之比折算；无统治者时为 0
-        public static float Subdue(Kingdom pKingdom, int pDom)
+        public static float Subdue(Kingdom pKingdom, int pDomain)
         {
             Actor king = pKingdom.king;
             if (king == null || !king.isAlive()) return 0f;
             RulerNorms();
-            float mean = _abilityMean[pDom];
+            float mean = _abilityMean[pDomain];
             // 当世统治者不足以求均值时按中等能力计
-            float ratio = mean > 0f ? Ability(king, pDom) / mean : 1f;
+            float ratio = mean > 0f ? Ability(king, pDomain) / mean : 1f;
             return Mathf.Clamp(SubdueSlope * (ratio - SubdueFrom), 0f, SubdueMax);
         }
 
         // 净反对可为负：压制有余时推行更快
-        public static float NetOpposition(Kingdom pKingdom, int pDom, int pSide) => Opposition(pKingdom, pSide) - Subdue(pKingdom, pDom);
+        public static float NetOpposition(Kingdom pKingdom, int pDom, int pSide, int pLv) =>
+            Opposition(pKingdom, QuadOf(pDom, pSide)) - Subdue(pKingdom, DomainOf(pDom, pSide, pLv));
 
-        public static bool Opposed(Kingdom pKingdom, int pDom, int pSide) => NetOpposition(pKingdom, pDom, pSide) > Majority + Eps;
+        public static bool Opposed(Kingdom pKingdom, int pDom, int pSide, int pLv) => NetOpposition(pKingdom, pDom, pSide, pLv) > Majority + Eps;
 
         // ---- 推进 ----
 
         public static float EfficiencyFactor(Kingdom pKingdom) => 0.7f + 0.006f * Efficiency.Value(pKingdom);
 
         // 民意：净反对为 0 时 1，过半时转负，进度随之倒退
-        public static float Momentum(Kingdom pKingdom, int pDom, int pSide)
+        public static float Momentum(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
-            float net = NetOpposition(pKingdom, pDom, pSide);
+            float net = NetOpposition(pKingdom, pDom, pSide, pLv);
             return Mathf.Abs(net - Majority) <= Eps ? 0f : 1f - net / Majority;
         }
 
         // 全国每年进度（1 = 一级），未计各城的速度修正。行政效率只加快推进，不加快倒退
         public static float Pace(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
-            float m = Momentum(pKingdom, pDom, pSide);
+            float m = Momentum(pKingdom, pDom, pSide, pLv);
             return m * (m > 0f ? EfficiencyFactor(pKingdom) : 1f) / (Tune.ReformCityYears.Value * LevelYears[pLv - 1]);
         }
 
         public static float Rate(Kingdom pKingdom, float pPace) => pPace > 0f ? pPace * SpeedFactor(pKingdom) : pPace;
 
-        public static bool Stalled(Kingdom pKingdom, int pDom, int pSide)
+        public static bool Stalled(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
-            float m = Momentum(pKingdom, pDom, pSide);
+            float m = Momentum(pKingdom, pDom, pSide, pLv);
             return m >= 0f && m < StallPace;
         }
 
@@ -311,23 +325,27 @@ namespace DiplomacyOverhaul
             if (Erosion(pKingdom, pDom, pSide) != pValue) pKingdom.data.set(_waneKey[pDom, pSide], pValue);
         }
 
-        // 该方向当前流失的领域，无则为 −1：每次只流失一项，推行中的一级先退，其次为等级最高、流失最多者
-        public static int WaneTarget(Kingdom pKingdom, int pSide)
+        // 该象限当前流失的线，以领域表示，无则为 −1：每次只流失一项，推行中的一级先退，其次为等级最高、流失最多者
+        public static int WaneTarget(Kingdom pKingdom, int pQuad)
         {
             int agenda = Agenda(pKingdom);
             if (agenda >= 0)
             {
-                Decode(agenda, out int ad, out int side, out _);
-                if (side == pSide && Opposed(pKingdom, ad, side)) return -1;
+                Decode(agenda, out int ad, out int aside, out int alv);
+                if (QuadOf(ad, aside) == pQuad && Opposed(pKingdom, ad, aside, alv)) return -1;
             }
-            int best = -1;
-            for (int d = 0; d < DomainCount; d++)
+            int best = -1, top = 0;
+            float lost = 0f;
+            foreach (var (d, s) in Quads[pQuad])
             {
-                int lv = Level(pKingdom, d, pSide);
+                int lv = Level(pKingdom, d, s);
                 if (lv == 0) continue;
-                int top = best < 0 ? 0 : Level(pKingdom, best, pSide);
-                if (lv < top || lv == top && Erosion(pKingdom, d, pSide) <= Erosion(pKingdom, best, pSide)) continue;
-                if (Opposed(pKingdom, d, pSide)) best = d;
+                float e = Erosion(pKingdom, d, s);
+                if (best >= 0 && (lv < top || lv == top && e <= lost)) continue;
+                if (!Opposed(pKingdom, d, s, lv)) continue;
+                best = d;
+                top = lv;
+                lost = e;
             }
             return best;
         }
@@ -341,10 +359,10 @@ namespace DiplomacyOverhaul
 
         internal static void Wane(Kingdom pKingdom)
         {
-            for (int s = 0; s < 2; s++)
+            for (int q = 0; q < QuadCount; q++)
             {
-                int target = WaneTarget(pKingdom, s);
-                for (int d = 0; d < DomainCount; d++)
+                int target = WaneTarget(pKingdom, q);
+                foreach (var (d, s) in Quads[q])
                 {
                     int lv = Level(pKingdom, d, s);
                     if (lv == 0) continue;
@@ -398,12 +416,12 @@ namespace DiplomacyOverhaul
             }
             pKingdom.data.set(KeyShort, 0);
 
-            Dictionary<City, float> stances = CachedStances(pKingdom);
-            int total = 0;
+            Dictionary<City, CityStance> stances = CachedStances(pKingdom);
+            int quad = QuadOf(dom, side), total = 0;
             foreach (City c in pKingdom.getCities()) total += Population(c);
             foreach (City c in Reachable(pKingdom, dom, side, lv))
             {
-                if (Resists(StanceToward(StanceOf(stances, c), side)))
+                if (Resists(StanceOf(stances, c, quad)))
                 {
                     c.data.get(KeyResist, out int years, 0);
                     c.data.set(KeyResist, years + 1);
@@ -589,7 +607,7 @@ namespace DiplomacyOverhaul
         // ---- 议程与玩家操作 ----
 
         public static bool CanStart(Kingdom pKingdom, int pDom, int pSide, int pLv) =>
-            On && Eligible(pKingdom) && pLv >= 1 && pLv <= 3 && State(pKingdom, pDom, pSide, pLv) == ReformState.Open && !Opposed(pKingdom, pDom, pSide);
+            On && Eligible(pKingdom) && pLv >= 1 && pLv <= 3 && State(pKingdom, pDom, pSide, pLv) == ReformState.Open && !Opposed(pKingdom, pDom, pSide, pLv);
 
         // 立为议程；另有议程时直接替换，旧议程各城进度保留
         public static void Start(Kingdom pKingdom, int pDom, int pSide, int pLv)
