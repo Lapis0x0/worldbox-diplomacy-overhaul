@@ -148,10 +148,10 @@ namespace DiplomacyOverhaul
         static readonly Dictionary<long, Cache> _caches = WorldCache.Map<long, Cache>();
         static int _refreshed = -1;
 
-        // 每帧至多重建一个国家的集团缓存，错峰分散年初全图议会重算开销。
-        static void Refresh()
+        // 每帧至多重建一个国家的集团缓存，错峰分散年初全图议会重算开销；列表只在打开时读取一次，须一次补齐（pAll）。
+        static void Refresh(bool pAll = false)
         {
-            if (_refreshed == Time.frameCount) return;
+            if (!pAll && _refreshed == Time.frameCount) return;
             _refreshed = Time.frameCount;
             int year = Date.getCurrentYear();
             bool rebuilt = false;
@@ -162,7 +162,7 @@ namespace DiplomacyOverhaul
                 string raw = Blocs.Raw(k);
                 if (raw.Length == 0) continue;
                 _alive.Add(k.id);
-                if (rebuilt || _caches.TryGetValue(k.id, out Cache c) && c.raw == raw && c.year == year && !c.Gone) continue;
+                if (rebuilt && !pAll || _caches.TryGetValue(k.id, out Cache c) && c.raw == raw && c.year == year && !c.Gone) continue;
                 rebuilt = true;
                 c = new Cache { raw = raw, year = year };
                 foreach (Bloc b in Blocs.Of(k, Parliament.Clans(k)))
@@ -197,7 +197,7 @@ namespace DiplomacyOverhaul
 
         internal static IEnumerable<Entry> All()
         {
-            Refresh();
+            Refresh(true);
             foreach (Cache c in _caches.Values)
                 foreach (Entry e in c.blocs) yield return e;
         }
