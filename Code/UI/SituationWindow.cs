@@ -14,7 +14,7 @@ namespace DiplomacyOverhaul
         const string WindowId = "vd_situation";
         public const float W = 560f, H = 390f;
         const float Top = 26f;
-        const float LX = 10f, LW = 150f, CardH = 40f, CardGap = 4f;
+        const float LX = 10f, LW = 150f, CardH = 40f, CardGap = 4f, FramePad = 2f;
         const float RX = 170f, RW = 380f;
         const float HeadY = Top + 24f, StageY = HeadY + 26f, BarY = StageY + 12f, BarH = 18f;
         const float PickY = BarY + BarH + 4f, PickRow = 11f;
@@ -38,6 +38,7 @@ namespace DiplomacyOverhaul
         {
             public SituationDef def;
             public SituationEnded ended;
+            public int nth; // 同年内多次落幕的序号
             public float progress;
             public int years;
             public ParliamentClan by;
@@ -50,7 +51,7 @@ namespace DiplomacyOverhaul
             public readonly List<Row> trends = new List<Row>();
             public List<SituationPower> powers = new List<SituationPower>();
             public ParliamentClan favorTo;
-            public string Key => def.id + (ended != null ? "_end" : "");
+            public string Key => def.id + (ended != null ? "_end" + ended.year + "_" + nth : "");
         }
 
         public static void Init()
@@ -93,7 +94,7 @@ namespace DiplomacyOverhaul
             {
                 sb.Append('|').Append(d.id).Append(':').Append(Situations.Progress(_kingdom, d).ToString("0.000", CultureInfo.InvariantCulture));
                 for (int s = 0; s < Situations.StageCount; s++) sb.Append(',').Append(Situations.Picked(_kingdom, d, s)?.id);
-                sb.Append(':').Append(Situations.Ended(_kingdom, d)?.year);
+                sb.Append(':').Append(Situations.HistoryKey(_kingdom, d));
             }
             _body.Rebuild(sb.ToString(), _kingdom.id, Build);
         }
@@ -116,13 +117,17 @@ namespace DiplomacyOverhaul
             var ended = new List<Entry>();
             foreach (SituationDef d in Situations.All)
             {
-                SituationEnded end = Situations.Ended(_kingdom, d);
-                if (end == null) continue;
-                var e = new Entry { def = d, ended = end, progress = end.right ? 100f : 0f, years = end.year - end.since, byName = end.by };
-                for (int s = 0; s < Situations.StageCount; s++) e.picks[s] = Situations.EndedPick(d, end, s);
-                ended.Add(e);
+                int year = -1, nth = 0;
+                foreach (SituationEnded end in Situations.History(_kingdom, d))
+                {
+                    nth = end.year == year ? nth + 1 : 0;
+                    year = end.year;
+                    var e = new Entry { def = d, ended = end, nth = nth, progress = end.right ? 100f : 0f, years = end.year - end.since, byName = end.by };
+                    for (int s = 0; s < Situations.StageCount; s++) e.picks[s] = Situations.EndedPick(d, end, s);
+                    ended.Add(e);
+                }
             }
-            list.AddRange(ended.OrderByDescending(e => e.ended.year));
+            list.AddRange(ended.OrderByDescending(e => e.ended.year).ThenByDescending(e => e.nth));
             return list;
         }
 
@@ -180,18 +185,21 @@ namespace DiplomacyOverhaul
             }
             Entry sel = entries.Find(e => e.Key == _selected) ?? entries[0];
             _selected = sel.Key;
-            float y = Top + 24f;
+            // 四周各留 FramePad，避免选中框被滚动区遮罩裁切
+            float listY = Top + 24f - FramePad;
+            RectTransform cards = Scroll(_body, "scroll_cards", LX - FramePad, listY, LW + 2f * FramePad, H - 10f - listY, entries.Count * (CardH + CardGap) - CardGap + 2f * FramePad);
+            float y = FramePad;
             foreach (Entry e in entries)
             {
-                Card(e, y, e == sel);
+                Card(cards, e, y, e == sel);
                 y += CardH + CardGap;
             }
             Detail(sel);
         }
 
-        static void Card(Entry pEntry, float pY, bool pSelected)
+        static void Card(RectTransform pParent, Entry pEntry, float pY, bool pSelected)
         {
-            RectTransform card = Button(_body, LX, pY, LW, CardH, Slot, () =>
+            RectTransform card = Button(pParent, FramePad, pY, LW, CardH, Slot, () =>
             {
                 _selected = pEntry.Key;
                 Refresh();
@@ -208,7 +216,7 @@ namespace DiplomacyOverhaul
             int end = EndOf(pEntry);
             Text(card, Situations.Text(_kingdom, pEntry.def.id + "_left"), x, 25f, w, 10f, 6, Dim(Light(EndLeft), end == 1), TextAnchor.MiddleLeft);
             Text(card, Situations.Text(_kingdom, pEntry.def.id + "_right"), x, 25f, w, 10f, 6, Dim(Light(EndRight), end == -1), TextAnchor.MiddleRight);
-            if (pSelected) Frame(card, -2f);
+            if (pSelected) Frame(card, -FramePad);
         }
 
         static (string, Color) Short(Entry pEntry)

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace DiplomacyOverhaul
 {
@@ -10,14 +11,15 @@ namespace DiplomacyOverhaul
         public string by;
         public string desc;
         public string result;
-        public readonly int[] picks = new int[Situations.StageCount];
+        public int[] picks = new int[Situations.StageCount];
     }
 
     public static partial class Situations
     {
-        public const int KeepYears = 20;
+        public const int KeepYears = 50;
 
         static string KeyEnd(SituationDef pDef, string pPart) => pDef.id + "_end_" + pPart;
+        static string KeyPast(SituationDef pDef) => pDef.id + "_past";
 
         public static string Desc(Kingdom pKingdom, SituationDef pDef)
         {
@@ -27,6 +29,7 @@ namespace DiplomacyOverhaul
 
         static void Record(Kingdom pKingdom, SituationDef pDef, ParliamentClan pBy, bool pRight, int pOutcome)
         {
+            Archive(pKingdom, pDef);
             pKingdom.data.set(KeyEnd(pDef, "desc"), Desc(pKingdom, pDef));
             pKingdom.data.removeString(KeyEnd(pDef, "result"));
             pKingdom.data.set(KeyEnd(pDef, "outcome"), pOutcome);
@@ -42,6 +45,49 @@ namespace DiplomacyOverhaul
             }
         }
 
+        // 最近一次落幕存于 _end_ 各键，再次落幕时转入 _past（由旧到新的 JSON 列表）
+        static void Archive(Kingdom pKingdom, SituationDef pDef)
+        {
+            SituationEnded last = Ended(pKingdom, pDef);
+            if (last == null)
+            {
+                pKingdom.data.removeString(KeyPast(pDef));
+                return;
+            }
+            List<SituationEnded> past = Past(pKingdom, pDef);
+            past.Add(last);
+            pKingdom.data.set(KeyPast(pDef), JsonConvert.SerializeObject(past));
+        }
+
+        static List<SituationEnded> Past(Kingdom pKingdom, SituationDef pDef)
+        {
+            pKingdom.data.get(KeyPast(pDef), out string raw, "");
+            if (string.IsNullOrEmpty(raw)) return new List<SituationEnded>();
+            List<SituationEnded> list = JsonConvert.DeserializeObject<List<SituationEnded>>(raw);
+            int now = Date.getCurrentYear();
+            list.RemoveAll(e => now - e.year > KeepYears);
+            return list;
+        }
+
+        // 保留期内的全部落幕记录，由旧到新
+        public static List<SituationEnded> History(Kingdom pKingdom, SituationDef pDef)
+        {
+            SituationEnded last = Ended(pKingdom, pDef);
+            if (last == null) return new List<SituationEnded>();
+            List<SituationEnded> list = Past(pKingdom, pDef);
+            list.Add(last);
+            return list;
+        }
+
+        // 落幕记录的变化标记，供界面判断是否重建
+        public static string HistoryKey(Kingdom pKingdom, SituationDef pDef)
+        {
+            pKingdom.data.get(KeyEnd(pDef, "year"), out int year, -1);
+            pKingdom.data.get(KeyPast(pDef), out string raw, "");
+            return year + "," + (raw?.Length ?? 0);
+        }
+
+        // 最近一次落幕
         public static SituationEnded Ended(Kingdom pKingdom, SituationDef pDef)
         {
             pKingdom.data.get(KeyEnd(pDef, "year"), out int year, -1);
@@ -91,6 +137,7 @@ namespace DiplomacyOverhaul
                 pKingdom.data.removeBool(key);
                 pKingdom.data.removeString(key);
             }
+            pKingdom.data.removeString(KeyPast(pDef));
         }
     }
 }
