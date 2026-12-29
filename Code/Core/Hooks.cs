@@ -69,6 +69,11 @@ namespace DiplomacyOverhaul
                 try { Cycle.OnCityChanged(__state.from, __instance.kingdom, __state.capital); }
                 catch (Exception e) { Safety.Fail(Sys.Cycle, "城市换国家·周期", e); }
             }
+            if (Safety.On(Sys.Reform))
+            {
+                try { Reforms.OnCityChanged(__instance, __state.from, __instance.kingdom); }
+                catch (Exception e) { Safety.Fail(Sys.Reform, "城市换国家·改革", e); }
+            }
             if (__state.last && Safety.On(Sys.Military))
             {
                 try { Guard.HandOver(__state.from, __instance.kingdom); }
@@ -89,8 +94,14 @@ namespace DiplomacyOverhaul
             catch (Exception e) { Safety.Fail(Sys.Military, "城市自立·禁军", e); }
         }
 
-        static void Postfix(Kingdom __result, (Kingdom from, bool last) __state)
+        static void Postfix(City __instance, Kingdom __result, bool pRebellion, bool pFellApart, (Kingdom from, bool last) __state)
         {
+            // 非起事、非分裂的自立为分封，此时附庸关系尚未建立，按和平移交处理
+            if ((pRebellion || pFellApart) && Safety.On(Sys.Reform))
+            {
+                try { Reforms.OnCityChanged(__instance, __state.from, __result); }
+                catch (Exception e) { Safety.Fail(Sys.Reform, "城市自立·改革", e); }
+            }
             if (!__state.last || !Safety.On(Sys.Military)) return;
             try { Guard.HandOver(__state.from, __result); }
             catch (Exception e) { Safety.Fail(Sys.Military, "整国自立·禁军", e); }

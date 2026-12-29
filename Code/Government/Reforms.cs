@@ -594,6 +594,44 @@ namespace DiplomacyOverhaul
             EffectsChanged(pKingdom);
         }
 
+        // ---- 易手与改朝换代 ----
+
+        // 城市易手时各线进度降一级，避免新国家全盘继承旧国改革的忠诚惩罚；宗主与附庸之间的移交不计
+        public static void OnCityChanged(City pCity, Kingdom pOld, Kingdom pNew)
+        {
+            if (!On || pCity?.data == null || pOld == null || pNew == null || pOld == pNew) return;
+            if (Vassals.GetOverlord(pNew) == pOld || Vassals.GetOverlord(pOld) == pNew) return;
+            Regress(pCity);
+        }
+
+        // 改朝换代：全国各线降一级，进行中的议程中止
+        public static void OnTakeover(Kingdom pKingdom)
+        {
+            if (!On || pKingdom?.data == null) return;
+            End(pKingdom);
+            foreach (City c in pKingdom.getCities()) Regress(c);
+            for (int d = 0; d < DomainCount; d++)
+                for (int s = 0; s < 2; s++)
+                {
+                    int level = Level(pKingdom, d, s);
+                    if (level == 0) continue;
+                    pKingdom.data.set(_levelKey[d, s], level - 1);
+                    SetErosion(pKingdom, d, s, 0f);
+                }
+            EffectsChanged(pKingdom);
+            Refresh(pKingdom);
+        }
+
+        static void Regress(City pCity)
+        {
+            for (int d = 0; d <= Relief; d++)
+                for (int s = 0; s < 2; s++)
+                {
+                    float a = Adoption(pCity, d, s);
+                    if (a > 0f) SetAdoption(pCity, d, s, a - 1f);
+                }
+        }
+
         static void Log(string pId, Kingdom pKingdom, int pDom, int pSide, int pLv, Actor pBy = null)
         {
             City capital = pKingdom.capital;

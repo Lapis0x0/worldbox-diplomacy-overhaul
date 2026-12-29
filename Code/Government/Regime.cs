@@ -203,7 +203,11 @@ namespace DiplomacyOverhaul
             else Seat(pKingdom, pActor);
             if (pForm == GovForm.Republic) StartTerm(pKingdom, pActor);
             else ClearTerm(pKingdom);
-            if (dynasty || pForced && pForm == GovForm.Republic) Cycle.Takeover(pKingdom, pForced);
+            if (dynasty || pForced && pForm == GovForm.Republic)
+            {
+                Cycle.Takeover(pKingdom, pForced);
+                Reforms.OnTakeover(pKingdom);
+            }
             AfterChange(pKingdom);
         }
 
