@@ -144,7 +144,7 @@ namespace DiplomacyOverhaul
             TierTip(b, _kingdom, pPolicy, pOption, false);
         }
 
-        const string LockIcon = "ui/Icons/vd_lock";
+        internal const string LockIcon = "ui/Icons/vd_lock";
         const string UnlockIcon = "ui/Icons/vd_unlock";
         const string CharterIcon = "ui/Icons/vd_charter";
         const float LockW = 9f, LockH = 9f;

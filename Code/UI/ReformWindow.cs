@@ -99,7 +99,7 @@ namespace DiplomacyOverhaul
         // 悬停逐帧响应，不随 0.5 秒的刷新周期
         static void PerFrame()
         {
-            if (_shell.IsOpen && _kingdom != null && _kingdom.isAlive() && _body.Built) Pointer();
+            if (_shell.IsOpen && _kingdom != null && _kingdom.isAlive() && _body.Built && !_locked) Pointer();
         }
 
         static void Tick()
@@ -125,10 +125,11 @@ namespace DiplomacyOverhaul
         {
             var sb = new StringBuilder();
             sb.Append(_kingdom.id).Append('|').Append(Date.getCurrentYear()).Append('|').Append(Reforms.Agenda(_kingdom));
-            sb.Append('|').Append(_dom).Append(_side).Append(_lv).Append('|').Append(_kingdom.countCities()).Append(Reforms.Eligible(_kingdom));
+            sb.Append('|').Append(_dom).Append(_side).Append(_lv).Append('|').Append(_kingdom.countCities()).Append(Reforms.Eligible(_kingdom)).Append(Vassals.GetOverlord(_kingdom)?.id);
             for (int d = 0; d < Reforms.DomainCount; d++)
                 for (int s = 0; s < 2; s++)
                     sb.Append(',').Append(Reforms.Level(_kingdom, d, s));
+            if (!Reforms.Eligible(_kingdom)) return sb.ToString();
             // 各国年结错峰进行，等级不变时覆盖率与倒退也会变化
             if (_dom >= 0) sb.Append('|').Append(Mathf.RoundToInt(Reforms.Coverage(_kingdom, _dom, _side, _lv) * 1000f));
             int agenda = Reforms.Agenda(_kingdom);
@@ -182,13 +183,15 @@ namespace DiplomacyOverhaul
 
         static void Build()
         {
+            _locked = !Reforms.Eligible(_kingdom);
             ParliamentWindow.RegimeLine(_body, _kingdom, RegimeNames.Of(_kingdom), W);
             Header(_body, PadX, Top, RowW, LM.Get("vd_reform"), Reforms.Icon);
             Text(_body, "◂ " + LM.Get(Reforms.SideKeys[Reforms.L]), PadX + 24f, Top, 80f, 18f, 8, LocalColor, TextAnchor.MiddleLeft);
             Text(_body, LM.Get(Reforms.SideKeys[Reforms.R]) + " ▸", PadX + RowW - 104f, Top, 80f, 18f, 8, CentralColor, TextAnchor.MiddleRight);
-            for (int s = 0; s < 2; s++) _waning[s] = Reforms.Eligible(_kingdom) ? Reforms.WaneTarget(_kingdom, s) : -1;
+            for (int s = 0; s < 2; s++) _waning[s] = _locked ? -1 : Reforms.WaneTarget(_kingdom, s);
             for (int d = 0; d < Reforms.DomainCount; d++) Row(d, RowY + d * (RowH + RowGap));
-            Panel();
+            if (_locked) LockPanel();
+            else Panel();
         }
 
         // ---- 改革串轴 ----
@@ -201,7 +204,8 @@ namespace DiplomacyOverhaul
         }
 
         static Color StateColor(ReformState pState) =>
-            pState == ReformState.Done ? LineDone : pState == ReformState.Active ? LineActive : LineEmpty;
+            _locked ? pState == ReformState.Done ? LineActive : LineEmpty
+            : pState == ReformState.Done ? LineDone : pState == ReformState.Active ? LineActive : LineEmpty;
 
         // 以 (pX, pY) 为中心、边长 pSize 的旋转 45° 方块
         static void Diamond(RectTransform pRow, float pX, float pY, float pSize, Color pColor)
@@ -235,7 +239,7 @@ namespace DiplomacyOverhaul
                     float from = s == Reforms.R ? x - Gap : x + CardW, w = Gap;
                     Link(row, from, mid, w, StateColor(st));
                 }
-                bool tier = Reforms.Has(_kingdom, pDom, s, 3);
+                bool tier = !_locked && Reforms.Has(_kingdom, pDom, s, 3);
                 float end = s == Reforms.R ? CardX(s, 3) - PadX + CardW : 0f;
                 // 端点：轴线自菱形中心连到最外一级卡片，菱形压在线上，档名写在菱形下方
                 float dx = s == Reforms.R ? RowW - EndW : 0f, cx = dx + EndW / 2f;
@@ -251,9 +255,10 @@ namespace DiplomacyOverhaul
             float domX = PadX + RowW / 2f - DomW / 2f - PadX;
             RectTransform dom = Rect(row, domX, mid - 12f, DomW, 24f, DomBack);
             dom.gameObject.AddComponent<Outline>().effectColor = Edge;
-            bool active = Reforms.Agenda(_kingdom) >= 0 && Reforms.Agenda(_kingdom) / 100 == pDom;
-            Icon(dom, Reforms.DomainIcons[pDom], 4f, 5f, 14f);
-            Text(dom, LM.Get(Reforms.DomainKeys[pDom]), 18f, 0f, DomW - 20f, 24f, 8, active ? Gold : Ink, TextAnchor.MiddleCenter);
+            bool active = !_locked && Reforms.Agenda(_kingdom) >= 0 && Reforms.Agenda(_kingdom) / 100 == pDom;
+            RectTransform icon = Icon(dom, Reforms.DomainIcons[pDom], 4f, 5f, 14f);
+            if (_locked) icon.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.55f);
+            Text(dom, LM.Get(Reforms.DomainKeys[pDom]), 18f, 0f, DomW - 20f, 24f, 8, active ? Gold : _locked ? DomLocked : Ink, TextAnchor.MiddleCenter);
             for (int s = 0; s < 2; s++)
                 for (int l = 1; l <= 3; l++)
                     Card(row, pDom, s, l, CardX(s, l) - PadX, mid - CardH / 2f);
@@ -263,14 +268,15 @@ namespace DiplomacyOverhaul
         {
             ReformLevel level = Reforms.Level(pDom, pSide, pLv);
             ReformState st = Reforms.State(_kingdom, pDom, pSide, pLv);
+            if (_locked)
+            {
+                LockedCard(pRow, level, pDom, pSide, pLv, st, pX, pY);
+                return;
+            }
             bool selected = pDom == _dom && pSide == _side && pLv == _lv;
             RectTransform card = Button(pRow, pX, pY, CardW, CardH, "ui/special/windowInnerSlicedRound", () => Select(pDom, pSide, pLv));
-            float alpha = st == ReformState.Done || st == ReformState.Active ? 1f : st == ReformState.Open ? 0.78f : 0.4f;
-            RectTransform content = Box(card, 0f, 0f, CardW, CardH, "content");
-            content.gameObject.AddComponent<CanvasGroup>().alpha = alpha;
-            RectTransform wm = Icon(content, Reforms.DomainIcons[pDom], CardW - 20f, CardH - 20f, 22f);
-            wm.GetComponent<Image>().color = new Color(1f, 1f, 1f, st == ReformState.Done || st == ReformState.Active ? 0.3f : 0.15f);
-            Text(content, Fit(LM.Get(level.Name), 7, CardW - 6f), 4f, 2f, CardW - 6f, 12f, 7, Color.white, TextAnchor.MiddleLeft);
+            bool lit = st == ReformState.Done || st == ReformState.Active;
+            RectTransform content = Face(card, level, pDom, lit ? 1f : st == ReformState.Open ? 0.78f : 0.4f, lit ? 0.3f : 0.15f);
             float lost = st == ReformState.Done && Reforms.Level(_kingdom, pDom, pSide) == pLv ? Reforms.Erosion(_kingdom, pDom, pSide) : 0f;
             bool waning = st == ReformState.Done && Reforms.Level(_kingdom, pDom, pSide) == pLv && _waning[pSide] == pDom;
             string label = st == ReformState.Active ? LM.Get("vd_rf_active") : waning ? LM.Get("vd_rf_waning") : null;
@@ -287,6 +293,17 @@ namespace DiplomacyOverhaul
             else if (st == ReformState.Active || cov > 0f) Progress(card, cov, pSide == Reforms.L, selected);
             else if (selected) Frame(card, -2f);
             CardTip(card, pDom, pSide, pLv, st, cov);
+        }
+
+        // 卡片底面：领域图标水印与改革名
+        static RectTransform Face(RectTransform pCard, ReformLevel pLevel, int pDom, float pAlpha, float pMark)
+        {
+            RectTransform content = Box(pCard, 0f, 0f, CardW, CardH, "content");
+            content.gameObject.AddComponent<CanvasGroup>().alpha = pAlpha;
+            RectTransform wm = Icon(content, Reforms.DomainIcons[pDom], CardW - 20f, CardH - 20f, 22f);
+            wm.GetComponent<Image>().color = new Color(1f, 1f, 1f, pMark);
+            Text(content, Fit(LM.Get(pLevel.Name), 7, CardW - 6f), 4f, 2f, CardW - 6f, 12f, 7, Color.white, TextAnchor.MiddleLeft);
+            return content;
         }
 
         static string Tags(ReformLevel pLevel)

@@ -164,7 +164,7 @@ namespace DiplomacyOverhaul
         // 反对的人口比例，以及其中被统治者压制的部分；无人反对时不写
         static void Resistance(ReformState pState, float pX)
         {
-            if (pState == ReformState.Locked || !Reforms.Eligible(_kingdom)) return;
+            if (pState == ReformState.Locked) return;
             float share = Reforms.Opposition(_kingdom, _side);
             int oppose = Mathf.RoundToInt(share * 100f), held = Mathf.RoundToInt(Mathf.Min(share, Reforms.Subdue(_kingdom, _dom)) * 100f);
             if (oppose <= 0) return;
@@ -178,7 +178,6 @@ namespace DiplomacyOverhaul
 
         static (string, Color) Verdict(ReformState pState)
         {
-            if (!Reforms.Eligible(_kingdom)) return (LM.Get("vd_rf_verdict_paused"), Bad);
             if (pState == ReformState.Locked) return ("", Muted);
             bool opposed = Reforms.Opposed(_kingdom, _dom, _side);
             if (pState == ReformState.Done)
@@ -201,14 +200,13 @@ namespace DiplomacyOverhaul
         {
             var list = new List<(string key, string sprite, System.Action act)>();
             // 反对过半的结论旁给出议会入口，便于查看反对者
-            if (pState != ReformState.Locked && Reforms.Eligible(_kingdom) && Reforms.Opposed(_kingdom, _dom, _side))
+            if (pState != ReformState.Locked && Reforms.Opposed(_kingdom, _dom, _side))
                 list.Add(("vd_parliament", "ui/special/special_buttonGray", () => ParliamentWindow.Open(_kingdom)));
             if (pState == ReformState.Open && Reforms.CanStart(_kingdom, _dom, _side, _lv))
                 list.Add(("vd_rf_btn_start", "ui/special/special_buttonRed", () => Reforms.Start(_kingdom, _dom, _side, _lv)));
             else if (pState == ReformState.Active)
             {
-                if (Reforms.Eligible(_kingdom))
-                    list.Add(("vd_rf_btn_enact", "ui/special/special_buttonRed", () => Reforms.Enact(_kingdom)));
+                list.Add(("vd_rf_btn_enact", "ui/special/special_buttonRed", () => Reforms.Enact(_kingdom)));
                 list.Add(("vd_rf_btn_halt", "ui/special/special_buttonGray", () => Reforms.Halt(_kingdom)));
             }
             else if (pState == ReformState.Done && Reforms.CanAbolish(_kingdom, _dom, _side, _lv))
