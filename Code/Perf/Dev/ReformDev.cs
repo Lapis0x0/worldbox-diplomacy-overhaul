@@ -110,6 +110,15 @@ namespace DiplomacyOverhaul.Perf
                 {
                     int code = Reforms.Pick(k, false, out float score);
                     Dev.Log($"@reform pick {k.data.name} code={code} score={score:F2} decay={Cycle.DecayOf(k):F1}");
+                    var pclans = Parliament.Clans(k);
+                    foreach (Bloc b in Blocs.Of(k, pclans))
+                    {
+                        Actor head = b.leader?.voice;
+                        Bloc led = head != null ? Blocs.LedBy(head, out _) : null;
+                        float seats = (float)b.seats / Mathf.Max(1, Parliament.TotalSeats(pclans)), bw = 0f;
+                        int bc = led != null ? Reforms.Pick(k, led, seats, out bw) : -1;
+                        Dev.Log($"  {Blocs.Name(b)} x={b.x:F2} y={b.y:F2} seats={seats:P0} head={head?.getName()} lv={head?.level} led={led != null} code={bc} score={bw:F2} possible={(head != null && Reforms.plot_reform.checkIsPossible(head))}");
+                    }
                     Actor king = k.king;
                     if (king != null) Dev.Log($"  possible={Reforms.plot_reform.checkIsPossible(king)} money={king.hasEnoughMoney(Reforms.plot_reform.money_cost)} running={Motives.IsPlotRunning(Reforms.plot_reform, k)} kingPlot={king.plot?.getAsset()?.id}");
                     Dev.Log($"  king={(king != null ? king.getName() + " lv" + king.level + $" stew={king.stewardship} war={king.warfare} dip={king.diplomacy} int={king.intelligence}" : "none")} cool=" + string.Join(",", new[] { 0, 1, 2, 3 }.Select(d => Reforms.CoolUntil(k, d, 0) + "/" + Reforms.CoolUntil(k, d, 1))) + $" year={Date.getCurrentYear()}");
@@ -177,6 +186,7 @@ namespace DiplomacyOverhaul.Perf
             int fl = Reforms.Level(k, 0, 1) + 1;
             if (fl <= 3) sb.Append(" forecast=").Append(Reforms.ForecastYears(k, 0, 1, fl));
             sb.Append(" short=").Append(sh).Append(" phase=").Append(Cycle.Get(k)).Append(" eligible=").Append(Reforms.Eligible(k)).Append(" off=").Append(Reforms.Suspended(k));
+            sb.Append(" by=").Append(Reforms.Agenda(k) < 0 ? "-" : Reforms.Sponsor(k) ?? "ruler").Append(" blocs=").Append(Blocs.Of(k, Parliament.Clans(k)).Count);
             Cycle.Governance g = Cycle.Govern(k);
             sb.Append($" gov={g.Total:F1} cities={g.Cities:F1} ruler={g.Ruler:F1} vassals={g.Vassals:F1} people={g.People:F1} small={g.SmallLord:F1} admin={g.Admin:F1}");
             Dev.Log(sb.ToString());

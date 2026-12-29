@@ -32,6 +32,7 @@ namespace DiplomacyOverhaul
     {
         const string KeyAgenda = "vd_rf_agenda";
         const string KeyAgendaYear = "vd_rf_agenda_year";
+        const string KeySponsor = "vd_rf_agenda_bloc";
         const string KeyShort = "vd_rf_agenda_short";
         const string KeyResist = "vd_rf_resist";
         const string KeyCut = "vd_rf_cut";
@@ -538,6 +539,7 @@ namespace DiplomacyOverhaul
         {
             if (Agenda(pKingdom) < 0) return;
             pKingdom.data.set(KeyAgenda, -1);
+            pKingdom.data.removeInt(KeySponsor);
             pKingdom.data.set(KeyShort, 0);
             foreach (City c in pKingdom.getCities()) c.data.set(KeyResist, 0);
         }
@@ -586,15 +588,15 @@ namespace DiplomacyOverhaul
             EffectsChanged(pKingdom);
         }
 
-        static void Log(string pId, Kingdom pKingdom, int pDom, int pSide, int pLv)
+        static void Log(string pId, Kingdom pKingdom, int pDom, int pSide, int pLv, Actor pBy = null)
         {
             City capital = pKingdom.capital;
             Vector2 at = capital != null ? capital.city_center : Vector2.zero;
             string name = LM.Get(Level(pDom, pSide, pLv).Name);
             if (pId == WorldLogs.ReformBegan)
             {
-                Actor king = pKingdom.king;
-                WorldLogs.Add(pId, at, king, new[] { king != null ? king.getName() : "", pKingdom.data.name, name }, new[] { pKingdom, pKingdom, pKingdom });
+                Actor by = pBy ?? pKingdom.king;
+                WorldLogs.Add(pId, at, by, new[] { by != null ? by.getName() : "", pKingdom.data.name, name }, new[] { pKingdom, pKingdom, pKingdom });
             }
             else WorldLogs.Add(pId, at, null, new[] { pKingdom.data.name, name }, new[] { pKingdom, pKingdom });
         }
@@ -645,7 +647,7 @@ namespace DiplomacyOverhaul
             On && Eligible(pKingdom) && pLv >= 1 && pLv <= 3 && State(pKingdom, pDom, pSide, pLv) == ReformState.Open && !Opposed(pKingdom, pDom, pSide, pLv);
 
         // 立为议程；另有议程时直接替换，旧议程各城进度保留
-        public static void Start(Kingdom pKingdom, int pDom, int pSide, int pLv)
+        public static void Start(Kingdom pKingdom, int pDom, int pSide, int pLv, Actor pBy = null, Bloc pBloc = null)
         {
             if (!CanStart(pKingdom, pDom, pSide, pLv)) return;
             End(pKingdom);
@@ -654,7 +656,17 @@ namespace DiplomacyOverhaul
             pKingdom.data.set(KeyAgenda, Code(pDom, pSide, pLv));
             pKingdom.data.set(KeyAgendaYear, Date.getCurrentYear());
             pKingdom.data.set(KeyShort, 0);
-            Log(WorldLogs.ReformBegan, pKingdom, pDom, pSide, pLv);
+            if (pBloc != null) pKingdom.data.set(KeySponsor, pBloc.id);
+            Log(WorldLogs.ReformBegan, pKingdom, pDom, pSide, pLv, pBy);
+        }
+
+        // 推动当前议程的集团名；由统治者或玩家立项、集团已解散时为空
+        public static string Sponsor(Kingdom pKingdom)
+        {
+            pKingdom.data.get(KeySponsor, out int id, -1);
+            if (id < 0 || Agenda(pKingdom) < 0) return null;
+            Bloc bloc = Blocs.Of(pKingdom, Parliament.Clans(pKingdom)).Find(b => b.id == id);
+            return bloc != null ? Blocs.Name(bloc) : null;
         }
 
         // 颁行：全国各城该级立即推满，按正常推完削减积弊

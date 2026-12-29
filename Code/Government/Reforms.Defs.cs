@@ -92,7 +92,6 @@ namespace DiplomacyOverhaul
         public const int DomainCount = 4;
         public const string Icon = "ui/Icons/vd_gov_wreath";
 
-        public static readonly string[] DomainKeys = { "vd_rf_dom_finance", "vd_rf_dom_army", "vd_rf_dom_local", "vd_rf_dom_office" };
         public static readonly string[] DomainIcons = { "ui/Icons/iconMoney", "ui/Icons/iconArmy", "ui/Icons/iconVillages", "ui/Icons/iconLeaders" };
 
         // 八条线沿用（领域，支）编号存档；横轴（激进 / 保守）与纵轴（集权 / 分权）划出四个象限，每象限两条线

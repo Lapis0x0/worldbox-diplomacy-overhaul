@@ -166,19 +166,21 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 所属领域、反对的人口比例，以及其中被统治者压制的部分；未解锁或无人反对时只写领域
+        // 推动改革的集团、反对的人口比例，以及其中被统治者压制的部分；未解锁时不写反对
         static void Resistance(ReformLevel pLevel, ReformState pState, float pX, float pW)
         {
-            string text = LM.Get(Reforms.DomainKeys[pLevel.domain]);
+            string sponsor = pState == ReformState.Active ? Reforms.Sponsor(_kingdom) : null;
+            string text = sponsor != null ? LM.Get("vd_rf_sponsor").Replace("$who$", sponsor) : "";
             float share = pState == ReformState.Locked ? 0f : Reforms.Opposition(_kingdom, Reforms.QuadOf(_dom, _side));
             int oppose = Mathf.RoundToInt(share * 100f);
             if (oppose > 0)
             {
                 int held = Mathf.RoundToInt(Mathf.Min(share, Reforms.Subdue(_kingdom, pLevel.domain)) * 100f);
-                text += " · " + LM.Get("vd_rf_oppose").Replace("$n$", oppose.ToString());
+                text += (text.Length > 0 ? " · " : "") + LM.Get("vd_rf_oppose").Replace("$n$", oppose.ToString());
                 if (held > 0)
                     text += LM.Get((held >= oppose ? "vd_rf_subdue_all" : "vd_rf_subdue") + (Government.IsRepublic(_kingdom) ? "_republic" : "")).Replace("$n$", held.ToString());
             }
+            if (text.Length == 0) return;
             int size = Largest(new List<string> { text }, 7, 5, pW);
             Text(_body, Fit(text, size, pW), pX, PanelY + 5f, pW, 14f, size, Muted, TextAnchor.MiddleLeft);
         }

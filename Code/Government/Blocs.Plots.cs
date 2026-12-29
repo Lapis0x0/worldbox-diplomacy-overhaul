@@ -147,6 +147,21 @@ namespace DiplomacyOverhaul
             Settings.ParliamentEnabled && pActor != null && pActor.isAlive() && pActor.hasClan() && pActor.kingdom != null && pActor.kingdom.isCiv()
             && (pActor.isKing() || pActor.isCityLeader() || pActor.clan.getChief() == pActor);
 
+        // 该单位领导的集团及其议席占比；掌权家族所在的集团由统治者代表，返回空
+        internal static Bloc LedBy(Actor pActor, out float pShare)
+        {
+            pShare = 0f;
+            if (!MayVoice(pActor) || pActor.isKing() || !Any(pActor.kingdom) || Parliament.Dissolved(pActor.kingdom)) return null;
+            Snapshot snap = SnapshotOf(pActor.kingdom);
+            foreach (Bloc b in snap.blocs)
+            {
+                if (b.leader?.voice != pActor || b.members.Exists(m => m.ruling)) continue;
+                pShare = snap.total > 0 ? (float)b.seats / snap.total : 0f;
+                return b;
+            }
+            return null;
+        }
+
         static ParliamentClan VoiceOf(List<ParliamentClan> pClans, Actor pActor) => pActor == null ? null : pClans.Find(c => c.voice == pActor);
 
         const int CourtCost = 5;
