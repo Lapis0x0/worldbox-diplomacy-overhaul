@@ -53,7 +53,7 @@ namespace DiplomacyOverhaul
             RefreshDamage(pKingdom);
         }
 
-        // 伤害相关的等级、城市或兵制新增档变化时令本国单位重算属性
+        // 伤害相关的等级变化时令本国单位重算属性
         public static void RefreshDamage(Kingdom pKingdom)
         {
             int applied = DamageSignature(pKingdom);
@@ -64,7 +64,7 @@ namespace DiplomacyOverhaul
         }
 
         static int DamageSignature(Kingdom pKingdom) =>
-            (!On || Suspended(pKingdom) ? 1000 : 0) + Reached(pKingdom, Fx.GuardDamage) * 10 + Reached(pKingdom, Fx.LocalDamage) + 100 * Policies.Get(Policies.Army).Raw(pKingdom);
+            (!On || Suspended(pKingdom) ? 1000 : 0) + Reached(pKingdom, Fx.GuardDamage) * 10 + Reached(pKingdom, Fx.LocalDamage);
 
         // 授予该效果的各级中已推行者，按位记录
         static int Reached(Kingdom pKingdom, Fx pFx)
@@ -106,12 +106,6 @@ namespace DiplomacyOverhaul
             return DamageFactor(k, Guard.IsMember(pActor));
         }
 
-        // ---- 政策新增档：数值由此处与 Policies.TierEffects 共用 ----
-
-        public const int TaxTierLoyalty = 25, MeritLoyalty = -25, MeritGovernance = 2;
-        public const float CapitalGuardRate = 0.5f, FullGuardRate = 1f, MilitiaLocalDamage = 10f;
-        public const float GrantBoost = 2f, ReclaimBoost = 2f, HereditaryClanPenalty = 0.5f;
-
         // ---- 财政 ----
 
         public static float CityIncomeFactor(City pCity) => Factor(pCity?.kingdom, Fx.CityIncome);
@@ -128,23 +122,16 @@ namespace DiplomacyOverhaul
         public static float DamageFactor(Kingdom pKingdom, bool pGuard)
         {
             if (!On || pKingdom?.data == null || Suspended(pKingdom)) return 1f;
-            float pct = Sum(pKingdom, pGuard ? Fx.GuardDamage : Fx.LocalDamage);
-            if (!pGuard && Policies.Get(Policies.Army).Tier(pKingdom) < 0) pct += MilitiaLocalDamage;
-            return 1f + pct / 100f;
+            return 1f + Sum(pKingdom, pGuard ? Fx.GuardDamage : Fx.LocalDamage) / 100f;
         }
 
         public static float GuardQuotaFactor(City pCity) => Factor(pCity?.kingdom, Fx.GuardQuota);
 
         public static float LocalQuotaFactor(City pCity) => Factor(pCity?.kingdom, Fx.LocalQuota);
 
-        // 兵制新增档：民兵制限定首都的禁军比例，普遍义务限定非首都城的禁军比例
-        public static float GuardRate(City pCity, float pRate)
-        {
-            int tier = On ? Policies.Get(Policies.Army).Tier(pCity.kingdom) : 0;
-            if (tier < 0 && pCity.isCapitalCity()) return CapitalGuardRate;
-            if (tier > 0 && !pCity.isCapitalCity()) return FullGuardRate;
-            return pRate;
-        }
+        // 该城编入禁军的比例：首都不受影响
+        public static float GuardRate(City pCity, float pRate) =>
+            pCity.isCapitalCity() ? pRate : Mathf.Clamp01(pRate + Sum(pCity.kingdom, Fx.GuardRate) / 100f);
 
         // 城市兵额：禁军与地方军两部分各按改革修正
         public static float ArmyMaxFactor(City pCity)
@@ -158,17 +145,14 @@ namespace DiplomacyOverhaul
 
         // ---- 地方 ----
 
-        public static int MaxCitiesBonus(Kingdom pKingdom)
-        {
-            return LocalLimit(pKingdom) + MeritLimit(pKingdom);
-        }
+        public static int MaxCitiesBonus(Kingdom pKingdom) => LocalLimit(pKingdom) + FreeLimit(pKingdom);
 
         // 每座超限城固定扣减，不随等级累加
         const int OverreachCost = 2;
 
         static int LocalLimit(Kingdom pKingdom) => (int)Sum(pKingdom, Fx.Governance);
 
-        static int MeritLimit(Kingdom pKingdom) => On && Policies.Get(Policies.Office).Tier(pKingdom) > 0 ? MeritGovernance : 0;
+        static int FreeLimit(Kingdom pKingdom) => (int)Sum(pKingdom, Fx.FreeGovernance);
 
         // 地方集权所增上限内实际管辖的城，每座扣减行政效率。
         // 原有上限按原版公式计算，不经 getMaxCities：其行政效率加成取自本结果，会形成循环
@@ -178,7 +162,7 @@ namespace DiplomacyOverhaul
             if (extra == 0) return 0;
             int own = pKingdom.getActorAsset().civ_base_cities;
             if (pKingdom.hasKing()) own += (int)pKingdom.king.stats["cities"];
-            own = Mathf.Max(1, own) + MeritLimit(pKingdom);
+            own = Mathf.Max(1, own) + FreeLimit(pKingdom);
             return -OverreachCost * Mathf.Clamp(pKingdom.countCities() - own, 0, extra);
         }
 
@@ -192,12 +176,9 @@ namespace DiplomacyOverhaul
 
         public static bool BlocksAssimilation(City pCity) => Grants(pCity?.kingdom, Fx.NoAssimilation);
 
-        // 新增档：永世分封禁止收归直辖、分封概率翻倍；疆土一体禁止分封、收归直辖意愿翻倍
-        static int TerritoryTier(Kingdom pKingdom) => On ? Policies.Get(Policies.Territory).Tier(pKingdom) : 0;
-        public static bool ForbidsGrant(Kingdom pKingdom) => TerritoryTier(pKingdom) > 0;
-        public static bool ForbidsDirectRule(Kingdom pKingdom) => TerritoryTier(pKingdom) < 0;
-        public static float GrantFactor(Kingdom pKingdom) => TerritoryTier(pKingdom) < 0 ? GrantBoost : 1f;
-        public static float ReclaimFactor(Kingdom pKingdom) => TerritoryTier(pKingdom) > 0 ? ReclaimBoost : 1f;
+        // 分封概率与分封宗室意愿共用
+        public static float GrantFactor(Kingdom pKingdom) => Factor(pKingdom, Fx.Grant);
+        public static float ReclaimFactor(Kingdom pKingdom) => Factor(pKingdom, Fx.Reclaim);
 
         // ---- 吏治 ----
 
@@ -205,12 +186,8 @@ namespace DiplomacyOverhaul
 
         public static float RulerPenaltyFactor(Kingdom pKingdom) => Grants(pKingdom, Fx.RulerMandate) ? 0.5f : 1f;
 
-        // 贵族共治：沿用世袭选任；文官治国：沿用唯才是举
-        public static bool Hereditary(Kingdom pKingdom) => On && Policies.Get(Policies.Office).Tier(pKingdom) < 0;
-        public static bool Merit(Kingdom pKingdom) => On && Policies.Get(Policies.Office).Tier(pKingdom) > 0;
-
-        // 贵族共治：城主与君主异家族的忠诚惩罚减半
-        public static float ClanPenaltyFactor(Kingdom pKingdom) => Hereditary(pKingdom) ? HereditaryClanPenalty : 1f;
+        // 城主与君主异家族的忠诚惩罚
+        public static float ClanPenaltyFactor(Kingdom pKingdom) => Grants(pKingdom, Fx.ClanPenalty) ? 0.5f : 1f;
 
         public static float SpeedFactor(Kingdom pKingdom) => Factor(pKingdom, Fx.ReformSpeed);
 
@@ -265,12 +242,7 @@ namespace DiplomacyOverhaul
             if (inherited != 0f && Offices.Inherited(pCity)) v += inherited;
             if (capital) return (int)v;
             v += Sum(k, Fx.LoyaltyNonCapital);
-            if (Policies.Get(Policies.Tax).Tier(k) < 0) v += TaxTierLoyalty;
-            if (!RulingClanCity(pCity))
-            {
-                v += Sum(k, Fx.LoyaltyNonRuling);
-                if (Merit(k)) v += MeritLoyalty;
-            }
+            if (!RulingClanCity(pCity)) v += Sum(k, Fx.LoyaltyNonRuling);
             float localClans = Sum(k, Fx.LoyaltyLocalClans);
             if (localClans != 0f && CentralStance(pCity) < 0f) v += localClans;
             return (int)v;

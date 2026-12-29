@@ -103,7 +103,7 @@ namespace DiplomacyOverhaul
             int v = Mathf.RoundToInt(pValue);
             if (v == 0) return;
             Policy p = Policies.Get(pPolicy);
-            string name = LM.Get(p.OptionName(pKingdom, p.Raw(pKingdom)));
+            string name = LM.Get(p.OptionName(pKingdom, p.Get(pKingdom)));
             pTooltip.addLineText(name, (v > 0 ? "+" : "") + v, v > 0 ? Up : Down, pLocalize: false);
         }
     }

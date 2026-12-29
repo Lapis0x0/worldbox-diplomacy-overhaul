@@ -16,7 +16,7 @@ namespace DiplomacyOverhaul
         const float Top = 26f;
         const float PadX = 10f, RowW = W - 2f * PadX;
         const float EndW = 34f, CardW = 66f, CardH = 32f, Gap = 6f, LineGap = 4f, QuadPad = 3f;
-        // 象限：每象限两条线，每线自轴心向外依次为 1 至 3 级卡片与端点政策档；AxisW、AxisH 为象限之间留给坐标轴的宽高
+        // 象限：每象限两条线，每线自轴心向外依次为 1 至 3 级卡片与端点奖励；AxisW、AxisH 为象限之间留给坐标轴的宽高
         const float QuadY = Top + 23f, QuadW = 2f * QuadPad + EndW + 3f * (CardW + Gap), QuadH = 2f * QuadPad + 2f * CardH + LineGap;
         const float AxisW = RowW - 2f * QuadW, AxisH = 14f, ChartH = 2f * QuadH + AxisH;
         // 革除积弊独占一行，位于四象限与下栏之间
@@ -27,7 +27,7 @@ namespace DiplomacyOverhaul
 
         internal static readonly Color DoneGold = Hex("#e0a22a"), ActiveGold = Hex("#8a6a26"), Dark = Hex("#3a3e33");
         static readonly Color LineDone = Hex("#ffb52e"), LineActive = Hex("#9a7428"), LineEmpty = Hex("#4a4d42"), LineEdge = Hex("#1a1a18");
-        static readonly Color TierOff = Hex("#3a3d35"), TierLabelOn = Hex("#d8b25a"), TierLabelOff = Hex("#7d796b");
+        static readonly Color EndOff = Hex("#3a3d35"), RewardOn = Hex("#d8b25a"), RewardOff = Hex("#7d796b");
         static readonly Color Benefit = Hex("#8fc1ee"), Cost = Hex("#e0a07c");
         static readonly Color CentralColor = Hex("#7fb2ff"), LocalColor = Hex("#5fd0b4"), RadicalColor = Hex("#ff8a6a"), ConservativeColor = Hex("#e8c872");
         static readonly Color AxisColor = Hex("#a3a78f"), Bad = Hex("#ff8a6a"), RowBack = Hex("#2e302a"), HubBack = Hex("#1f211c"), HubEdge = Hex("#6b705f");
@@ -63,12 +63,6 @@ namespace DiplomacyOverhaul
             _body.Reset();
             _shell.Show(pKingdom);
             Refresh();
-        }
-
-        internal static void OpenAt(Kingdom pKingdom, int pDom, int pSide, int pLv)
-        {
-            Open(pKingdom);
-            if (_kingdom == pKingdom && _shell.IsOpen) Select(pDom, pSide, pLv);
         }
 
         // 右下角国政按钮的悬停提示：推行中的改革、覆盖人口与预计年数
@@ -204,17 +198,17 @@ namespace DiplomacyOverhaul
 
         // ---- 四象限 ----
 
-        // 卡片与新增档的字号全页统一：取当前语言下全部名称都放得下的最大字号
-        static int _nameSize, _tagSize, _tierSize;
+        // 卡片与推满奖励的字号全页统一：取当前语言下全部名称都放得下的最大字号
+        static int _nameSize, _tagSize, _rewardSize;
 
         static void FitCards()
         {
             var names = new List<string>();
             var tags = new List<string>();
-            var tiers = new List<string>();
+            var rewards = new List<string>();
             foreach (ReformBranch br in Reforms.Branches)
             {
-                tiers.Add(LM.Get(br.tierKey));
+                rewards.Add(LM.Get(br.rewardKey));
                 foreach (ReformLevel level in br.levels)
                 {
                     names.Add(LM.Get(level.Name));
@@ -223,7 +217,7 @@ namespace DiplomacyOverhaul
             }
             _nameSize = Largest(names, 8, 6, CardW - 6f, true);
             _tagSize = Largest(tags, 6, 4, CardW - 5f);
-            _tierSize = Largest(tiers, 6, 4, EndW + 4f);
+            _rewardSize = Largest(rewards, 6, 4, EndW + 4f);
         }
 
         static int Largest(List<string> pTexts, int pMax, int pMin, float pWidth, bool pBold = false)
@@ -301,7 +295,7 @@ namespace DiplomacyOverhaul
             }
         }
 
-        // 一条线：相邻卡片之间与端点政策档的连线颜色取其外侧一级的状态
+        // 一条线：相邻卡片之间与端点奖励的连线颜色取其外侧一级的状态
         static void Line(RectTransform pQuad, int pDom, int pSide, bool pRadical, float pY)
         {
             float mid = pY + CardH / 2f;
@@ -310,17 +304,17 @@ namespace DiplomacyOverhaul
                 float x = CardX(pRadical, l);
                 Link(pQuad, pRadical ? x + CardW : x - Gap, mid, Gap, StateColor(Reforms.State(_kingdom, pDom, pSide, l)));
             }
-            // 端点：连线自菱形中心连到最外一级卡片，菱形压在线上，档名写在菱形下方
-            bool tier = !_locked && Reforms.Has(_kingdom, pDom, pSide, 3);
+            // 端点：连线自菱形中心连到最外一级卡片，菱形压在线上，奖励名写在菱形下方
+            bool full = !_locked && Reforms.Has(_kingdom, pDom, pSide, 3);
             float ex = pRadical ? QuadPad : QuadW - QuadPad - EndW, cx = ex + EndW / 2f;
-            Link(pQuad, pRadical ? cx : cx - EndW / 2f - Gap, mid, EndW / 2f + Gap, tier ? LineDone : LineEmpty);
+            Link(pQuad, pRadical ? cx : cx - EndW / 2f - Gap, mid, EndW / 2f + Gap, full ? LineDone : LineEmpty);
             Diamond(pQuad, cx, mid, 7f, LineEdge);
-            Diamond(pQuad, cx, mid, 4f, tier ? LineDone : TierOff);
+            Diamond(pQuad, cx, mid, 4f, full ? LineDone : EndOff);
             ReformBranch br = Reforms.Branches[pDom, pSide];
-            Text(pQuad, Fit(LM.Get(br.tierKey), _tierSize, EndW + 4f), ex - 2f, mid + 5.5f, EndW + 4f, 8f, _tierSize, tier ? TierLabelOn : TierLabelOff, TextAnchor.MiddleCenter);
+            Text(pQuad, Fit(LM.Get(br.rewardKey), _rewardSize, EndW + 4f), ex - 2f, mid + 5.5f, EndW + 4f, 8f, _rewardSize, full ? RewardOn : RewardOff, TextAnchor.MiddleCenter);
             RectTransform hover = Rect(pQuad, ex, mid - 9f, EndW, 24f, new Color(0f, 0f, 0f, 0f));
-            hover.name = "tier_" + pDom + pSide;
-            ParliamentWindow.TierTip(hover, _kingdom, Policies.Get(br.policy), br.tierOption, true);
+            hover.name = "reward_" + pDom + pSide;
+            RewardTip(hover, br);
             for (int l = 1; l <= 3; l++) Card(pQuad, pDom, pSide, l, CardX(pRadical, l), pY);
         }
 
@@ -457,10 +451,22 @@ namespace DiplomacyOverhaul
                 ReformLevel level = Reforms.Level(pDom, pSide, pLv);
                 var lines = new List<(string, string, string)>();
                 foreach ((string label, string value) in EffectRows(pDom, pSide, pLv)) lines.Add((label, value, Tag(Ink)));
-                if (pLv == 3) lines.Add(("vd_rf_unlock", LM.Get(Reforms.Branches[pDom, pSide].tierKey), Tag(Gold)));
+                if (pLv == 3) lines.Add(("vd_rf_reward", LM.Get(Reforms.Branches[pDom, pSide].rewardKey), Tag(Gold)));
                 if (pState != ReformState.Locked && pCoverage > 0f)
                     lines.Add(("vd_rf_coverage", Mathf.RoundToInt(pCoverage * 100f) + "%", Tag(Gold)));
                 UiTip.Show(pCard.gameObject, level.Name, level.Desc, lines);
+            });
+        }
+
+        // 推满奖励：说明奖励效果；尚未推满时注明所需的第 3 级改革
+        static void RewardTip(RectTransform pTarget, ReformBranch pBranch)
+        {
+            UiTip.Hover(pTarget, () =>
+            {
+                ReformEffect e = pBranch.reward;
+                var lines = new List<(string, string, string)> { (e.key, e.value == 0f ? "" : Signed(e.value) + e.unit, Tag(Ink)) };
+                if (!Reforms.Has(_kingdom, pBranch.dom, pBranch.side, 3)) lines.Add(("vd_rf_reward_need", LM.Get(pBranch.levels[2].Name), Tag(Gold)));
+                UiTip.Show(pTarget.gameObject, pBranch.rewardKey, pBranch.rewardKey + "_desc", lines);
             });
         }
 

@@ -304,9 +304,7 @@ namespace DiplomacyOverhaul
             var ok = new System.Text.StringBuilder(k).Append((int)_tab).Append('|').Append(_open).Append('|').Append(republic).Append('|');
             foreach (Policy p in Policies.All)
             {
-                ok.Append(p.shown(_kingdom) ? p.Raw(_kingdom) : -1).Append(Parliament.Locked(_kingdom, p) ? 'L' : ',').Append(p.CanPropose(_kingdom) ? 'P' : '-');
-                if (p.lo) ok.Append(p.Unlocked(_kingdom, p.count) ? '+' : '-');
-                if (p.hi) ok.Append(p.Unlocked(_kingdom, p.count + 1) ? '+' : '-');
+                ok.Append(p.shown(_kingdom) ? p.Get(_kingdom) : -1).Append(Parliament.Locked(_kingdom, p) ? 'L' : ',').Append(p.CanPropose(_kingdom) ? 'P' : '-');
             }
             ok.Append(Reforms.On);
             if (bill != null) ok.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player);
@@ -316,7 +314,7 @@ namespace DiplomacyOverhaul
             var bk = new System.Text.StringBuilder(clanKey).Append(Parliament.Dissolved(_kingdom) ? Parliament.ReconveneIn(_kingdom) : -1).Append('|');
             if (bill != null)
             {
-                bk.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player).Append(bill.proposer).Append('|').Append(bill.policy.Raw(_kingdom)).Append('|').Append(result.yes).Append(':').Append(result.no)
+                bk.Append('b').Append(bill.policy.id).Append(bill.option).Append(bill.player).Append(bill.proposer).Append('|').Append(bill.policy.Get(_kingdom)).Append('|').Append(result.yes).Append(':').Append(result.no)
                     .Append('|').Append(Parliament.Threshold(_kingdom, bill.policy).ToString("F2"));
                 for (int i = 0; i < clans.Count; i++)
                     bk.Append(result.final[i] ? 'y' : 'n').Append(result.scores[i].ToString("F2")).Append(',').Append(result.merged[i].ToString("F2"));
@@ -410,25 +408,12 @@ namespace DiplomacyOverhaul
         static List<(string key, string value, string color)> EffectLines(Kingdom pKingdom, Policy pPolicy, int pOption) =>
             Policies.Effects(pKingdom, pPolicy, pOption).ConvertAll(e => (e.key, e.value, (string)null));
 
-        // 新增档：说明效果，不计算表决预测。议会页补充所需改革；改革页的轴线已表明解锁关系，补充所属政策
-        internal static void TierTip(RectTransform pTarget, Kingdom pKingdom, Policy pPolicy, int pOption, bool pReformPage)
-        {
-            UiTip.Hover(pTarget, () =>
-            {
-                var lines = EffectLines(pKingdom, pPolicy, pOption);
-                int side = pOption == pPolicy.count ? Reforms.L : Reforms.R;
-                lines.Add(pReformPage ? ("vd_rf_tier_policy", LM.Get(pPolicy.id), UiKit.Tag(Ink))
-                    : ("vd_policy_need_reform", LM.Get(Reforms.Level(Reforms.TierDomain(pPolicy, side), side, 3).Name), UiKit.Tag(Gold)));
-                UiTip.Show(pTarget.gameObject, pPolicy.OptionName(pKingdom, pOption), DescriptionKey(pKingdom, pPolicy, pOption), lines);
-            });
-        }
-
         static void OptionTip(RectTransform pTarget, Policy pPolicy, int pOption)
         {
             UiTip.Hover(pTarget, () =>
             {
                 var lines = EffectLines(_kingdom, pPolicy, pOption);
-                if (pPolicy.Raw(_kingdom) != pOption)
+                if (pPolicy.Get(_kingdom) != pOption)
                 {
                     var bill = new Bill { policy = pPolicy, option = pOption };
                     VoteResult vote = Parliament.Vote(_kingdom, bill, Parliament.Clans(_kingdom));

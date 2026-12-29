@@ -23,7 +23,7 @@ namespace DiplomacyOverhaul
 
         public static bool IsMember(Actor pActor) => Is(pActor?.army);
 
-        // 该城编入禁军的基础比例：首都 100%（民兵制 50%），其余按兵制（普遍义务 100%）
+        // 该城编入禁军的基础比例：首都 100%，其余按兵制与改革修正
         public static float CityRate(City pCity) => Reforms.GuardRate(pCity, pCity.isCapitalCity() ? 1f : Rate(pCity.kingdom));
 
         // 改革兵额修正已计入 getMaxWarriors（Reforms.ArmyMaxFactor），此处按两部分修正后的占比拆分

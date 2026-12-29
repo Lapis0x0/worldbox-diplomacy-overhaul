@@ -228,14 +228,13 @@ namespace DiplomacyOverhaul
             return ideal;
         }
 
-        // 起草阶段政策状态不变，缓存理想位置、当前政策、新增档是否开放与各势力对现行政策的不满，
+        // 起草阶段政策状态不变，缓存理想位置、当前政策与各势力对现行政策的不满，
         // 动荡风险评估换算某项政策时只重算该项
         class DraftMemo
         {
             public readonly Dictionary<(ParliamentClan, Issue), float> ideals = new Dictionary<(ParliamentClan, Issue), float>();
             public readonly Dictionary<(Kingdom, Policy), bool> shown = new Dictionary<(Kingdom, Policy), bool>();
             public readonly Dictionary<(Kingdom, Policy), int> current = new Dictionary<(Kingdom, Policy), int>();
-            public readonly Dictionary<(Kingdom, Policy), int> open = new Dictionary<(Kingdom, Policy), int>();
             // 下标与 Policies.All 一致
             public readonly Dictionary<ParliamentClan, Regret[]> regrets = new Dictionary<ParliamentClan, Regret[]>();
         }
@@ -262,25 +261,13 @@ namespace DiplomacyOverhaul
 
         static int Current(Kingdom pKingdom, Policy pPolicy)
         {
-            if (_memo == null) return pPolicy.Raw(pKingdom);
+            if (_memo == null) return pPolicy.Get(pKingdom);
             if (!_memo.current.TryGetValue((pKingdom, pPolicy), out int current))
             {
-                current = pPolicy.Raw(pKingdom);
+                current = pPolicy.Get(pKingdom);
                 _memo.current[(pKingdom, pPolicy)] = current;
             }
             return current;
-        }
-
-        // 可选档位，按位表示
-        static int OpenMask(Kingdom pKingdom, Policy pPolicy)
-        {
-            int mask;
-            if (_memo != null && _memo.open.TryGetValue((pKingdom, pPolicy), out mask)) return mask;
-            mask = 0;
-            for (int o = 0; o < pPolicy.Span; o++)
-                if (o < pPolicy.count || pPolicy.OptionOpen(pKingdom, o)) mask |= 1 << o;
-            if (_memo != null) _memo.open[(pKingdom, pPolicy)] = mask;
-            return mask;
         }
 
         public static float Gain(Kingdom pKingdom, List<ParliamentClan> pClans, ParliamentClan pClan, Policy pPolicy, int pFrom, int pTo,
@@ -318,7 +305,7 @@ namespace DiplomacyOverhaul
         public static VoteResult Vote(Kingdom pKingdom, Bill pBill, List<ParliamentClan> pClans, RiskMemo pRisks = null)
         {
             var result = new VoteResult { gains = new float[pClans.Count], blocs = Blocs.Of(pKingdom, pClans) };
-            int current = pBill.policy.Raw(pKingdom);
+            int current = pBill.policy.Get(pKingdom);
             ParliamentClan proposer = Proposer(pClans, pBill);
             var scores = result.scores = new float[pClans.Count];
             result.proposer = proposer;
@@ -391,8 +378,8 @@ namespace DiplomacyOverhaul
         }
 
         static bool Valid(Kingdom pKingdom, Bill pBill) =>
-            pBill.policy.OptionOpen(pKingdom, pBill.option) && pBill.policy.CanPropose(pKingdom)
-            && pBill.policy.Raw(pKingdom) != pBill.option && (pBill.player || !Locked(pKingdom, pBill.policy));
+            pBill.option >= 0 && pBill.option < pBill.policy.count && pBill.policy.CanPropose(pKingdom)
+            && pBill.policy.Get(pKingdom) != pBill.option && (pBill.player || !Locked(pKingdom, pBill.policy));
 
         public static bool Locked(Kingdom pKingdom, Policy pPolicy)
         {
@@ -410,7 +397,7 @@ namespace DiplomacyOverhaul
             if (Locked(pKingdom, pPolicy)) return;
             pKingdom.data.set(KeyLockPrefix + pPolicy.id, true);
             WorldLogs.Add(WorldLogs.Charter, Location(pKingdom), pKingdom.king,
-                new[] { pKingdom.data.name, LM.Get(pPolicy.OptionName(pKingdom, pPolicy.Raw(pKingdom))) }, new[] { pKingdom, pKingdom },
+                new[] { pKingdom.data.name, LM.Get(pPolicy.OptionName(pKingdom, pPolicy.Get(pKingdom))) }, new[] { pKingdom, pKingdom },
                 Settings.PolicyLogEnabled);
         }
 
@@ -477,12 +464,10 @@ namespace DiplomacyOverhaul
             if (!Shown(pKingdom, pPolicy)) return default;
             float ideal = Ideal(pKingdom, pClan, pPolicy);
             int current = pOption >= 0 ? pOption : Current(pKingdom, pPolicy);
-            int open = OpenMask(pKingdom, pPolicy);
             float best = float.MaxValue;
             int bestOption = current;
-            for (int o = 0; o < pPolicy.Span; o++)
+            for (int o = 0; o < pPolicy.count; o++)
             {
-                if (o != current && (open & 1 << o) == 0) continue;
                 float d = Mathf.Abs(pPolicy.Center(o) - ideal);
                 if (d < best) { best = d; bestOption = o; }
             }

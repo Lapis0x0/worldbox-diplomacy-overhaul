@@ -77,7 +77,6 @@
 |---|---|---|
 | `getOpinion(` | 重算两国双向全部好感项（~0.2ms） | 同轮计算对同对国家仅取一次，禁入档位/选项循环 |
 | `isOpinionTowardsKingdomGood(` | 内部调用 `getOpinion` | 同上 |
-| `OptionOpen(` | 新增档逐次查询改革等级、开关与熔断状态 | 循环内用 `Parliament.OpenMask`，起草期间每项政策只查一次 |
 | `Clans(` | 重建全议会（全城、全氏族、每族至多 50 人） | 同轮计算仅建一次并向下传递 |
 | `Reforms.Stances(` | 内部调用 `Parliament.Clans` 与 `Blocs.Of` | 年结与界面构建各调一次；密谋判定与忠诚回调用 `CachedStances`（年结或等级变化时失效） |
 | `Reforms.Coverage(` | 遍历本国全部城市 | 年结、玩家操作与界面构建时调用，不进入忠诚、属性等高频回调 |

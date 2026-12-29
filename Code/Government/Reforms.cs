@@ -542,7 +542,7 @@ namespace DiplomacyOverhaul
             foreach (City c in pKingdom.getCities()) c.data.set(KeyResist, 0);
         }
 
-        // 刷新：全国推满即升级（含继承来的进度）；第 3 级以下与暂停时新增档退回端档
+        // 刷新：全国推满即升级（含继承来的进度）
         public static void Refresh(Kingdom pKingdom)
         {
             if (pKingdom?.data == null) return;
@@ -562,7 +562,6 @@ namespace DiplomacyOverhaul
                         SetErosion(pKingdom, d, s, 0f);
                         changed = true;
                     }
-                    if (raised < 3 || off) RevertTier(pKingdom, d, s);
                 }
             if (changed) EffectsChanged(pKingdom);
         }
@@ -573,7 +572,6 @@ namespace DiplomacyOverhaul
             foreach (City c in pKingdom.getCities()) SetAdoption(c, pDom, pSide, pValue);
             pKingdom.data.set(_levelKey[pDom, pSide], Mathf.Clamp(Mathf.FloorToInt(pValue + Eps), 0, 3));
             SetErosion(pKingdom, pDom, pSide, 0f);
-            RevertTier(pKingdom, pDom, pSide);
             EffectsChanged(pKingdom);
             Refresh(pKingdom);
         }
@@ -585,7 +583,6 @@ namespace DiplomacyOverhaul
                 if (Adoption(c, pDom, pSide) > pLv - 1) SetAdoption(c, pDom, pSide, pLv - 1);
             pKingdom.data.set(_levelKey[pDom, pSide], pLv - 1);
             SetErosion(pKingdom, pDom, pSide, 0f);
-            RevertTier(pKingdom, pDom, pSide);
             EffectsChanged(pKingdom);
         }
 
@@ -702,15 +699,6 @@ namespace DiplomacyOverhaul
         public static void Abolish(Kingdom pKingdom, int pDom, int pSide, int pLv)
         {
             if (CanAbolish(pKingdom, pDom, pSide, pLv)) Drop(pKingdom, pDom, pSide, pLv);
-        }
-
-        // 新增档失效：现行政策处于该档时退回端档
-        static void RevertTier(Kingdom pKingdom, int pDom, int pSide)
-        {
-            ReformBranch br = Branches[pDom, pSide];
-            Policy p = Policies.Get(br.policy);
-            if (p == null || p.Raw(pKingdom) != br.tierOption) return;
-            p.Set(pKingdom, pSide == L ? 0 : p.count - 1);
         }
 
         // ---- 反对城的忠诚惩罚 ----

@@ -53,7 +53,7 @@ namespace DiplomacyOverhaul
                 Icon(head, p.icon, 5f, 4f, 14f);
                 string policyName = LM.Get(p.id);
                 Text(head, policyName, 23f, 0f, 90f, 22f, 7, Ink, TextAnchor.MiddleLeft);
-                int current = p.Raw(_kingdom);
+                int current = p.Get(_kingdom);
                 string currentName = LM.Get(p.OptionName(_kingdom, current));
                 bool locked = Parliament.Locked(_kingdom, p);
                 if (locked)
@@ -71,19 +71,13 @@ namespace DiplomacyOverhaul
                 if (open)
                 {
                     int lockOption = bill != null && bill.player && bill.policy == p ? bill.option : current;
-                    List<int> options = p.Choices(_kingdom);
-                    (int perRow, float indent) = OptionGrid(p, options);
+                    (int perRow, float indent) = OptionGrid(p);
                     float ow = OptionWidth(perRow, indent);
-                    for (int i = 0; i < options.Count; i++)
+                    for (int o = 0; o < p.count; o++)
                     {
-                        int o = options[i], option = o;
+                        int option = o;
                         bool isCurrent = o == current;
-                        float ox = indent + i % perRow * (ow + OptionGap), oy = 23f + i / perRow * OptionRowH;
-                        if (!p.Unlocked(_kingdom, o))
-                        {
-                            LockedOption(slot, policy, option, ox, oy, ow);
-                            continue;
-                        }
+                        float ox = indent + o % perRow * (ow + OptionGap), oy = 23f + o / perRow * OptionRowH;
                         RectTransform ob = Button(slot, ox, oy, ow, 15f,
                             isCurrent ? "ui/special/special_buttonRed" : "ui/special/special_buttonGray", () => Pick(policy, option));
                         ob.name = policy.OptionKey(option);
@@ -107,13 +101,13 @@ namespace DiplomacyOverhaul
         static float OptionWidth(int pPerRow, float pIndent) => (RightW - 8f - pIndent - 6f - OptionGap * (pPerRow - 1)) / pPerRow;
 
         // 档位超过 3 个时先收窄缩进，仍放不下最长档名与锁形图标则分两行
-        static (int perRow, float indent) OptionGrid(Policy pPolicy, List<int> pOptions)
+        static (int perRow, float indent) OptionGrid(Policy pPolicy)
         {
             const float wide = 23f, narrow = 6f;
-            int n = pOptions.Count;
+            int n = pPolicy.count;
             if (n <= 3) return (Mathf.Max(1, n), wide);
             float need = 0f;
-            foreach (int o in pOptions) need = Mathf.Max(need, Measure(LM.Get(pPolicy.OptionName(_kingdom, o)), 6));
+            for (int o = 0; o < n; o++) need = Mathf.Max(need, Measure(LM.Get(pPolicy.OptionName(_kingdom, o)), 6));
             need += LockW + 8f;
             if (OptionWidth(n, wide) >= need) return (n, wide);
             if (OptionWidth(n, narrow) >= need) return (n, narrow);
@@ -123,25 +117,8 @@ namespace DiplomacyOverhaul
         static float RowHeight(Policy pPolicy)
         {
             if (pPolicy.id != _open) return 22f;
-            List<int> options = pPolicy.Choices(_kingdom);
-            int perRow = OptionGrid(pPolicy, options).perRow;
-            return 42f + ((options.Count + perRow - 1) / perRow - 1) * OptionRowH;
-        }
-
-        // 未解锁的新增档压暗显示，点击转到解锁它的改革
-        static void LockedOption(RectTransform pSlot, Policy pPolicy, int pOption, float pX, float pY, float pW)
-        {
-            int side = pOption == pPolicy.count ? Reforms.L : Reforms.R, dom = Reforms.TierDomain(pPolicy, side);
-            if (dom < 0) return;
-            RectTransform b = Button(pSlot, pX, pY, pW, 15f, "ui/special/special_buttonGray", () =>
-            {
-                Tooltip.hideTooltip();
-                ReformWindow.OpenAt(_kingdom, dom, side, 3);
-            });
-            Text(b, LM.Get(pPolicy.OptionName(_kingdom, pOption)), 0f, 0f, pW, 15f, 6, Color.white, TextAnchor.MiddleCenter);
-            b.name = pPolicy.OptionKey(pOption);
-            b.gameObject.AddComponent<CanvasGroup>().alpha = 0.45f;
-            TierTip(b, _kingdom, pPolicy, pOption, false);
+            int perRow = OptionGrid(pPolicy).perRow;
+            return 42f + ((pPolicy.count + perRow - 1) / perRow - 1) * OptionRowH;
         }
 
         internal const string LockIcon = "ui/Icons/vd_lock";
@@ -171,7 +148,7 @@ namespace DiplomacyOverhaul
 
         static void LockButton(RectTransform pOption, Policy pPolicy, int pOptionIndex, float pW, bool pLocked)
         {
-            bool enact = pPolicy.Raw(_kingdom) != pOptionIndex;
+            bool enact = pPolicy.Get(_kingdom) != pOptionIndex;
             RectTransform lb = Button(pOption, pW - LockW - 9f, 0f, LockW + 9f, 15f, null, () =>
             {
                 if (!pPolicy.CanPropose(_kingdom)) return;
@@ -210,7 +187,7 @@ namespace DiplomacyOverhaul
 
         static void VoteTip(RectTransform pTarget, List<ParliamentClan> pClans, Bill pBill, ParliamentClan pClan, VoteResult pResult)
         {
-            int current = pBill.policy.Raw(_kingdom);
+            int current = pBill.policy.Get(_kingdom);
             int i = pClans.IndexOf(pClan);
             float stance = Parliament.StanceGain(_kingdom, pClan, pBill.policy, current, pBill.option);
             ParliamentClan proposer = pResult.proposer;
@@ -248,7 +225,7 @@ namespace DiplomacyOverhaul
         {
             if (!pPolicy.CanPropose(_kingdom)) return;
             Bill old = Parliament.GetBill(_kingdom);
-            if (pPolicy.Raw(_kingdom) == pOption)
+            if (pPolicy.Get(_kingdom) == pOption)
             {
                 if (old != null && old.policy == pPolicy) Parliament.ClearBill(_kingdom);
                 Refresh();
@@ -291,7 +268,7 @@ namespace DiplomacyOverhaul
             }
 
             RectTransform title = Sliced(_parent, "ui/special/windowInnerSlicedRound", RightX, y, RightW, 18f);
-            string titleText = LM.Get(pBill.policy.id) + LM.Get("vd_parliament_colon") + LM.Get(pBill.policy.OptionName(_kingdom, pBill.policy.Raw(_kingdom)))
+            string titleText = LM.Get(pBill.policy.id) + LM.Get("vd_parliament_colon") + LM.Get(pBill.policy.OptionName(_kingdom, pBill.policy.Get(_kingdom)))
                                + " → " + LM.Get(pBill.policy.OptionName(_kingdom, pBill.option));
             Text(title, titleText, 7f, 0f, RightW - 14f, 18f, 7, Ink, TextAnchor.MiddleLeft);
             _billWhen = Text(title, BillWhen(pBill), 7f, 0f, RightW - 14f, 18f, 6, Muted, TextAnchor.MiddleRight).GetComponent<Text>();
