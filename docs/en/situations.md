@@ -46,9 +46,9 @@ In a **Usurpation**, personality decides the new regime: an ambitious general cl
 
 ## Power Behind the Throne
 
-When a monarchy crowns a new ruler (outside founding or dynasty changes) with low Stewardship and Intelligence, an overmighty minister may seize effective control (unaffected for average rulers; roughly a 25% chance for the weakest tenth).
+When a monarchy crowns a new ruler (outside founding or dynasty changes) with low Stewardship and Intelligence, an overmighty minister may seize effective control (unaffected for average rulers; roughly a 25% chance for the weakest tenth). A child ruler makes it likelier the younger they are, adding about 50 percentage points for a newborn, so realms with Ultimogeniture see it more often.
 
-The challenger is chosen by higher renown between the largest Royal Kin branch (**Regency**) and the largest non-royal clan (**Overmighty Minister**). Conservative clans defend the legitimate monarch, reformist clans back real power, martial clans lean toward the minister, and Royal Kin back the monarch against an outside minister. Ambitious royal regents press harder to usurp, while non-ambitious regents usually return power; the longer the monarch reigns, the stronger their footing becomes. Advances yearly, often spanning a decade or more.
+The challenger is chosen by higher renown between the largest Royal Kin branch (**Regency**) and the largest non-royal clan (**Overmighty Minister**), and must be an adult. Conservative clans defend the legitimate monarch, reformist clans back real power, martial clans lean toward the minister, and Royal Kin back the monarch against an outside minister. Ambitious royal regents press harder to usurp, while non-ambitious regents usually return power; the longer the monarch reigns, the stronger their footing becomes. Advances yearly, often spanning a decade or more.
 
 | Personal Rule (Left) | Crown Changes Hands (Right) |
 |---|---|

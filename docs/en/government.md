@@ -58,7 +58,7 @@ If no royal heir exists in either the realm or its vassals, a multi-city monarch
 
 Republics have no royal line and never fracture from dynastic extinction. Their leader is chosen by parliament:
 
-- **Candidates**: Typically three—the incumbent consul, one nominee from each parliamentary bloc, and the most capable and renowned city lord among unaligned clans.
+- **Candidates**: Typically three—the incumbent consul, one nominee from each parliamentary bloc, and the most capable and renowned city lord among unaligned clans. Minors cannot stand.
 - **Voting**: Bloc members cast all their seats for their bloc's nominee; unaligned clans vote for the candidate closest to their own stance. The candidate with the most votes wins, and defeated blocs record a grudge against the victor's bloc.
 - **Term**: 12 years, with re-election permitted. If a consul dies in office, an immediate by-election is held.
 - **Capital Advantage**: The capital's seats belong to the incumbent consul's clan, giving the sitting consul a structural advantage.

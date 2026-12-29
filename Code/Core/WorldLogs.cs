@@ -37,6 +37,8 @@ namespace DiplomacyOverhaul
         public const string MutinyLooted = "vd_log_mutiny_looted";
         public const string RegencyRegent = "vd_log_regency_regent";
         public const string RegencyMinister = "vd_log_regency_minister";
+        public const string RegencyRegentMinor = "vd_log_regency_regent_minor";
+        public const string RegencyMinisterMinor = "vd_log_regency_minister_minor";
         public const string RegencyReturned = "vd_log_regency_returned";
         public const string RegencyDismissed = "vd_log_regency_dismissed";
         public const string RegencyUsurped = "vd_log_regency_usurped";
@@ -115,6 +117,8 @@ namespace DiplomacyOverhaul
             Register(MutinyLooted, Situations.IconPath, Toolbox.color_log_warning, "$ruler$", "$kingdom$");
             Register(RegencyRegent, Situations.IconPath, Toolbox.color_log_neutral, "$ruler$", "$kingdom$");
             Register(RegencyMinister, Situations.IconPath, Toolbox.color_log_neutral, "$ruler$", "$kingdom$");
+            Register(RegencyRegentMinor, Situations.IconPath, Toolbox.color_log_neutral, "$ruler$", "$kingdom$");
+            Register(RegencyMinisterMinor, Situations.IconPath, Toolbox.color_log_neutral, "$ruler$", "$kingdom$");
             Register(RegencyReturned, Situations.IconPath, Toolbox.color_log_neutral, "$ruler$", "$kingdom$");
             Register(RegencyDismissed, Situations.IconPath, Toolbox.color_log_neutral, "$ruler$", "$kingdom$");
             Register(RegencyUsurped, "ui/Icons/iconKings", Toolbox.color_log_warning, "$ruler$", "$kingdom$", "$king$");

@@ -8,9 +8,12 @@ namespace DiplomacyOverhaul
         const float SteadyPerYear = -0.04f;
         const float AmbitionPressure = 0.3f;
         const float CadetLean = 1f, MartialLean = 0.3f;
+        // 新生儿继位时附加的触发概率，随年龄线性降至成年时的 0
+        const float YouthChance = 0.5f;
         internal const string RoleRegent = "regent", RoleKing = "king";
         // 落幕后保留供起因说明读取，下次开局覆盖
         internal const string KeyRoyal = "vd_sit_regency_royal";
+        const string KeyMinor = "vd_sit_regency_minor";
         const string KeyNewKing = "vd_regency_new_king";
 
         public static readonly SituationDef Def = new SituationDef
@@ -27,7 +30,7 @@ namespace DiplomacyOverhaul
             againstCrown = true,
             enabled = () => Tune.Regency.On,
             actors = new[] { RoleRegent, RoleKing },
-            desc = k => RegentIsRoyal(k) ? "vd_sit_regency_desc_royal" : "vd_sit_regency_desc",
+            desc = k => "vd_sit_regency_desc" + (KingWasMinor(k) ? "_minor" : "") + (RegentIsRoyal(k) ? "_royal" : ""),
             format = (k, text) => text.Replace("$regent$", Situations.ActorName(k, Def, RoleRegent)).Replace("$king$", Situations.ActorName(k, Def, RoleKing)),
             moot = (k, by) => Government.IsRepublic(k) || Ruler(k) == null,
             fail = (k, by) => Regent(k) == null,
@@ -83,6 +86,14 @@ namespace DiplomacyOverhaul
             return Mathf.Clamp01((Cycle.RulerMid - pRuler.stewardship - pRuler.intelligence) / Cycle.RulerMid);
         }
 
+        static float Youth(Actor pRuler)
+        {
+            if (pRuler == null || !pRuler.isAlive() || pRuler.isAdult() || !pRuler.hasSubspecies() || pRuler.subspecies.age_adult <= 0f) return 0f;
+            return Mathf.Clamp01(1f - pRuler.getAge() / pRuler.subspecies.age_adult);
+        }
+
+        internal static float Chance(Actor pRuler) => Mathf.Clamp01(Weakness(pRuler) + YouthChance * Youth(pRuler));
+
         // 仅在原版继位时记录，排除建国与模组立君（Regime.Installing）
         internal static void OnAccession(Kingdom pKingdom, Actor pKing)
         {
@@ -96,7 +107,7 @@ namespace DiplomacyOverhaul
             if (id >= 0) pKingdom.data.removeLong(KeyNewKing);
             if (!pForce && (id < 0 || !pKingdom.hasKing() || pKingdom.king.data.id != id)) return false;
             if (Government.IsRepublic(pKingdom) || !pKingdom.hasKing() || !Situations.Available(Def) || Situations.IsActive(pKingdom, Def)) return false;
-            if (!pForce && !Randy.randomChance(Weakness(pKingdom.king))) return false;
+            if (!pForce && !Randy.randomChance(Chance(pKingdom.king))) return false;
             return Situations.Start(pKingdom, Def, (k, clans) =>
             {
                 Actor regent = PickRegent(k, clans);
@@ -104,8 +115,11 @@ namespace DiplomacyOverhaul
                 Situations.SetActor(k, Def, RoleRegent, regent);
                 Situations.SetActor(k, Def, RoleKing, k.king);
                 k.data.set(KeyRoyal, clans.Exists(c => c.cadet && c.voice == regent));
+                k.data.set(KeyMinor, !k.king.isAdult());
                 return true;
-            }, (k, by) => Log(RegentIsRoyal(k) ? WorldLogs.RegencyRegent : WorldLogs.RegencyMinister, k, Regent(k)));
+            }, (k, by) => Log(KingWasMinor(k)
+                ? RegentIsRoyal(k) ? WorldLogs.RegencyRegentMinor : WorldLogs.RegencyMinisterMinor
+                : RegentIsRoyal(k) ? WorldLogs.RegencyRegent : WorldLogs.RegencyMinister, k, Regent(k)));
         }
 
         internal static Actor PickRegent(Kingdom pKingdom, List<ParliamentClan> pClans)
@@ -114,7 +128,7 @@ namespace DiplomacyOverhaul
             ParliamentClan cadet = null, outsider = null;
             foreach (ParliamentClan pc in pClans)
             {
-                if (pc.ruling || pc.voice == null || !pc.voice.isAlive() || pc.voice == king) continue;
+                if (pc.ruling || pc.voice == null || !pc.voice.isAlive() || !pc.voice.isAdult() || pc.voice == king) continue;
                 if (pc.cadet) { if (cadet == null || pc.seats > cadet.seats) cadet = pc; }
                 else if (outsider == null || pc.seats > outsider.seats) outsider = pc;
             }
@@ -144,6 +158,12 @@ namespace DiplomacyOverhaul
         {
             pKingdom.data.get(KeyRoyal, out bool royal, false);
             return royal;
+        }
+
+        static bool KingWasMinor(Kingdom pKingdom)
+        {
+            pKingdom.data.get(KeyMinor, out bool minor, false);
+            return minor;
         }
 
         static void Result(Kingdom pKingdom, string pKey) =>

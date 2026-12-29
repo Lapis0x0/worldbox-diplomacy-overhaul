@@ -63,7 +63,7 @@ namespace DiplomacyOverhaul
             var byClan = new Dictionary<Clan, ParliamentClan>();
             foreach (ParliamentClan pc in e.clans) if (!pc.cadet) byClan[pc.clan] = pc;
             Actor incumbent = pKingdom.hasKing() && pKingdom.king.isAlive() ? pKingdom.king : null;
-            if (incumbent != null && incumbent.hasClan() && byClan.TryGetValue(incumbent.clan, out ParliamentClan own))
+            if (incumbent != null && incumbent.isAdult() && incumbent.hasClan() && byClan.TryGetValue(incumbent.clan, out ParliamentClan own))
                 e.candidates.Add(new Candidate { actor = incumbent, clan = own, incumbent = true, bloc = Blocs.Find(e.blocs, own) });
 
             // 按城主所占城市归属查找势力，确保君主国改制共和时宗室城主可被其所在集团推举
@@ -71,7 +71,7 @@ namespace DiplomacyOverhaul
             foreach (City city in pKingdom.getCities())
             {
                 Actor a = city.leader;
-                if (a == null || !a.isAlive() || a == incumbent || !a.hasClan() || !a.isUnitFitToRule()) continue;
+                if (a == null || !a.isAlive() || !a.isAdult() || a == incumbent || !a.hasClan() || !a.isUnitFitToRule()) continue;
                 if (e.candidates.Exists(c => c.clan.clan == a.clan)) continue;
                 ParliamentClan pc = e.clans.Find(p => p.clan == a.clan && p.cities.Contains(city));
                 if (pc == null && !byClan.TryGetValue(a.clan, out pc)) continue;
@@ -115,6 +115,7 @@ namespace DiplomacyOverhaul
             return e;
         }
 
+        // 无合格候选人时取能力最高的城主；仅当城主全部未成年时才取未成年者，避免执政空缺
         static Actor Fallback(Kingdom pKingdom)
         {
             Actor best = null;
@@ -122,7 +123,7 @@ namespace DiplomacyOverhaul
             {
                 Actor a = city.leader;
                 if (a == null || !a.isAlive() || !a.isUnitFitToRule()) continue;
-                if (best == null || Ability(a) > Ability(best)) best = a;
+                if (best == null || (a.isAdult() != best.isAdult() ? a.isAdult() : Ability(a) > Ability(best))) best = a;
             }
             return best;
         }

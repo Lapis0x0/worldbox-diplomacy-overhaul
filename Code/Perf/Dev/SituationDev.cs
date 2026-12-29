@@ -155,7 +155,7 @@ namespace DiplomacyOverhaul.Perf
                 {
                     Kingdom k = Dev.FindKingdom(a[2]);
                     Actor regent = Regency.PickRegent(k, Parliament.Clans(k));
-                    Dev.Log($"@sit regency {k.data.name} king={k.king?.getName()} ability={(k.king != null ? k.king.stewardship + k.king.intelligence : 0)} weakness={Regency.Weakness(k.king):F2} regent={regent?.getName()} renown={regent?.renown} clan={regent?.clan?.name} open={Regency.TryOpen(k, true)} royal={Regency.RegentIsRoyal(k)}");
+                    Dev.Log($"@sit regency {k.data.name} king={k.king?.getName()} ability={(k.king != null ? k.king.stewardship + k.king.intelligence : 0)} weakness={Regency.Weakness(k.king):F2} chance={Regency.Chance(k.king):F2} regent={regent?.getName()} renown={regent?.renown} clan={regent?.clan?.name} open={Regency.TryOpen(k, true)} royal={Regency.RegentIsRoyal(k)}");
                     Show(k);
                     break;
                 }
