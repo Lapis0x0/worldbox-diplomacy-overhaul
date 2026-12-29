@@ -176,7 +176,6 @@ namespace DiplomacyOverhaul
         static void Build()
         {
             List<Entry> entries = Entries();
-            ParliamentWindow.RegimeLine(_body, _kingdom, RegimeNames.Of(_kingdom), W);
             Header(_body, LX, Top, LW, LM.Get("vd_situation"), Situations.IconPath);
             if (entries.Count == 0)
             {

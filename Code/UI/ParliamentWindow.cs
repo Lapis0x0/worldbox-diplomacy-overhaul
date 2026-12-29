@@ -21,7 +21,6 @@ namespace DiplomacyOverhaul
         static readonly Color NoBar = Hex("#d5491b");
         internal static readonly Color YesText = Hex("#5fb8f0");
         internal static readonly Color NoText = Hex("#ff7a4a");
-        static readonly Color RegimeText = Hex("#f5d08a");
 
         static KingdomTabWindow _shell;
         internal static KingdomTabWindow Shell => _shell;
@@ -30,7 +29,7 @@ namespace DiplomacyOverhaul
         static long _selected = -1;
         static PolicyTab _tab = PolicyTab.Domestic;
         internal static string _open;
-        static Section _frame, _regime, _seats, _clans, _compass, _policies, _bill;
+        static Section _frame, _seats, _clans, _compass, _policies, _bill;
         static Section[] _sections;
         static Section _section;
         static RectTransform _parent;
@@ -233,7 +232,7 @@ namespace DiplomacyOverhaul
             KingdomTabWindow.Current = pKingdom;
             if (_shell.Create())
             {
-                _sections = new[] { _frame = NewSection("frame"), _regime = NewSection("regime"), _seats = NewSection("seats"), _clans = NewSection("clans"), _compass = NewSection("compass"),
+                _sections = new[] { _frame = NewSection("frame"), _seats = NewSection("seats"), _clans = NewSection("clans"), _compass = NewSection("compass"),
                     _policies = NewSection("policies"), _bill = NewSection("bill") };
             }
             // 区块内容含直接写入的译文与按钮闭包持有的氏族，重新打开时一律重建
@@ -290,8 +289,6 @@ namespace DiplomacyOverhaul
             RegimeNames.Rule regime = RegimeNames.Of(_kingdom);
             string assembly = RegimeNames.AssemblyKey(regime, republic);
             bool built = Build(_frame, "frame" + assembly, () => BuildFrame(assembly));
-            string regimeKey = regime == null ? "" : regime.id + republic + string.Join(",", RegimeNames.Reasons(_kingdom, regime));
-            Build(_regime, k + regimeKey, () => Regime(regime));
             built |= Build(_seats, clanKey + (_showBlocs ? "|B" : "|-"), () =>
             {
                 if (clans.Count > 0) Hemicycle(clans, LeftX, Top + 24f);
@@ -400,29 +397,9 @@ namespace DiplomacyOverhaul
             Header(RightX, BillY, RightW, LM.Get("vd_parliament_bill"), "ui/Icons/iconDiplomacy");
         }
 
-        static void Regime(RegimeNames.Rule pRule) => RegimeLine(_parent, _kingdom, pRule, W);
-
-        internal static void RegimeLine(RectTransform pParent, Kingdom pKingdom, RegimeNames.Rule pRule, float pW)
-        {
-            if (pRule == null) return;
-            string key = RegimeNames.Key(pRule, Government.IsRepublic(pKingdom));
-            string name = LM.Get(key);
-            float w = Measure(name, 9) + 12f;
-            RectTransform hover = UiKit.Rect(pParent, (pW - w) / 2f, RegimeY, w, 14f, new Color(0f, 0f, 0f, 0f));
-            Text(hover, name, 0f, 0f, w, 14f, 9, RegimeText, TextAnchor.MiddleCenter);
-            List<string> reasons = RegimeNames.Reasons(pKingdom, pRule);
-            string info = "vd_regime_default_info";
-            if (reasons.Count > 0)
-            {
-                info = "vd_regime_info_" + pKingdom.id;
-                LM.AddToCurrentLocale(info, string.Join(LM.Get("vd_parliament_separator"), reasons));
-            }
-            UiTip.Hover(hover, () => UiTip.Show(hover.gameObject, key, info));
-        }
-
         const float LeftX = 18f, LeftW = 266f;
         const float RightX = 298f, RightW = 244f;
-        const float Top = 26f, RegimeY = 7f;
+        const float Top = 26f;
         const float PolicyY = Top + 43f, PolicyH = 173f, BillY = PolicyY + PolicyH + 4f;
 
         static void Header(float pX, float pY, float pW, string pText, string pIcon) => UiKit.Header(_parent, pX, pY, pW, pText, pIcon);

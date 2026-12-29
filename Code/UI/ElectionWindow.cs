@@ -20,7 +20,7 @@ namespace DiplomacyOverhaul
 
         static KingdomTabWindow _shell;
         static Kingdom _kingdom;
-        static UiSection _regime, _left, _map, _detail;
+        static UiSection _left, _map, _detail;
         static long _city = -1, _pick = -1, _clan = -1, _hover = -1;
         static readonly HashSet<long> _expanded = new HashSet<long>();
 
@@ -28,7 +28,7 @@ namespace DiplomacyOverhaul
         {
             _shell = new KingdomTabWindow(WindowId, IconPath, 2, W, H, Open, Tick);
             _shell.Init();
-            _regime = _left = _map = _detail = null;
+            _left = _map = _detail = null;
         }
 
         public static void Open(Kingdom pKingdom)
@@ -39,13 +39,11 @@ namespace DiplomacyOverhaul
             KingdomTabWindow.Current = pKingdom;
             if (_shell.Create())
             {
-                _regime = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_regime"));
                 _left = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_left"));
                 _map = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_map"));
                 _detail = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_detail"));
                 Header(_shell.root, RightX, Top, RightW, LM.Get("vd_election_map"), "ui/Icons/iconLeaders");
             }
-            _regime.Reset();
             _left.Reset();
             _map.Reset();
             _detail.Reset();
@@ -68,9 +66,6 @@ namespace DiplomacyOverhaul
         static void Refresh()
         {
             if (_shell.root == null || _kingdom == null) return;
-            RegimeNames.Rule regime = RegimeNames.Of(_kingdom);
-            string regimeKey = regime == null ? "" : _kingdom.id + regime.id + Government.IsRepublic(_kingdom) + string.Join(",", RegimeNames.Reasons(_kingdom, regime));
-            _regime.Rebuild(regimeKey, _kingdom.id, () => ParliamentWindow.RegimeLine(_regime, _kingdom, regime, W));
             if (Government.IsRepublic(_kingdom))
             {
                 Election e = Regime.Vote(_kingdom);

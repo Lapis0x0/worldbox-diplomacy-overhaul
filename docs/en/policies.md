@@ -143,7 +143,7 @@ A vassal's own political stance toward its overlord.
 
 ## Regime Names
 
-Below the kingdom name in the parliament window sits the realm's **regime name**, derived automatically from its combination of active policies (hover to inspect the qualifying policies). Examples include *Feudal Fragmentation* (*Hereditary Office*, *Feudalism*, *Tax Farming*, *Noble Retinues*) and *Absolute Monarchy* (*Direct Rule*, *Central Collection*, *Uniformity*).
+Beside the kingdom name at the top of the parliament window sits the realm's **regime name**, derived automatically from its combination of active policies (hover to inspect the qualifying policies). Examples include *Feudal Fragmentation* (*Hereditary Office*, *Feudalism*, *Tax Farming*, *Noble Retinues*) and *Absolute Monarchy* (*Direct Rule*, *Central Collection*, *Uniformity*).
 
 Parliament and ruler titles also adapt to the regime—such as *Estates General*, *Privy Council*, *Senate*, or *Grand Assembly*, and *Khan*, *Archon*, or *First Senator*.
 

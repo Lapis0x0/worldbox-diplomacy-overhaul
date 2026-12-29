@@ -12,7 +12,7 @@ namespace DiplomacyOverhaul
     {
         const string KingdomWindowId = "kingdom";
         const string WindowId = "vd_kingdom_tab";
-        const float Margin = 6f, TitleSpace = 20f;
+        const float Margin = 6f, TopSpace = 20f;
 
         static readonly List<KingdomTabWindow> All = new List<KingdomTabWindow>();
 
@@ -157,7 +157,8 @@ namespace DiplomacyOverhaul
         {
             if (_window != null) return;
             _shift = 0f;
-            _window = UiKit.CreateEmptyWindow(WindowId, WindowId);
+            _window = UiKit.CreateEmptyWindow(WindowId, "vd_state");
+            _window.titleText.gameObject.SetActive(false);
             Transform background = _window.transform.Find("Background");
             background.Find("Scroll View")?.gameObject.SetActive(false);
             background.GetComponent<Image>().type = Image.Type.Sliced;
@@ -167,8 +168,12 @@ namespace DiplomacyOverhaul
         internal static void Tick()
         {
             _active?._tick?.Invoke();
-            if (_active != null && _window.gameObject.activeSelf) _active.RefreshPages();
+            if (_active == null || !_window.gameObject.activeSelf) return;
+            _active.RefreshPages();
+            SyncTitle();
         }
+
+        static void SyncTitle() => KingdomTabTitle.Sync(_window.transform.Find("Background"), Current, _active.W);
 
         // 每帧回调：只用于需要即时响应指针的页签（如改革页的悬停）
         public Action frame;
@@ -183,8 +188,8 @@ namespace DiplomacyOverhaul
             Select(open && _active != this);
             BuildTabs();
             BuildPages();
-            LM.AddToCurrentLocale(id + "_window_title", pKingdom.data.name);
-            _window.titleText.GetComponent<LocalizedText>().setKeyAndUpdate(id + "_window_title");
+            KingdomTabTitle.Reset();
+            SyncTitle();
             if (!open) ScrollWindow.showWindow(WindowId);
             Fit();
         }
@@ -236,7 +241,6 @@ namespace DiplomacyOverhaul
             RectTransform bg = (RectTransform)_window.transform.Find("Background");
             bg.sizeDelta = pSize;
             Place(_window.transform.Find("CloseBackground"), new Vector3(pSize.x / 2f - CloseInset.x, pSize.y / 2f - CloseInset.y));
-            Place(_window.titleText.transform, new Vector3(0f, pSize.y / 2f - 2f));
             if (_tabsBar != null) _tabsBar.localPosition = new Vector3(bg.rect.xMin, bg.rect.yMax) + _tabsOffset;
         }
 
@@ -407,7 +411,7 @@ namespace DiplomacyOverhaul
                 side = Mathf.Max(side, -(c.localPosition.x + r.xMin), c.localPosition.x + r.xMax);
             }
             side += Margin;
-            float s = Mathf.Min(1f, (right - left) / (2f * side), height / (_size.y + 2f * (TitleSpace + Margin)));
+            float s = Mathf.Min(1f, (right - left) / (2f * side), height / (_size.y + 2f * (TopSpace + Margin)));
             float shift = Mathf.Max(0f, left - (-s * side)) / s;
             _window.transform.localScale = new Vector3(s, s, 1f);
             foreach (Transform c in _window.transform) c.localPosition += new Vector3(shift - _shift, 0f, 0f);

@@ -184,7 +184,6 @@ namespace DiplomacyOverhaul
         static void Build()
         {
             _locked = !Reforms.Eligible(_kingdom);
-            ParliamentWindow.RegimeLine(_body, _kingdom, RegimeNames.Of(_kingdom), W);
             Header(_body, PadX, Top, RowW, LM.Get("vd_reform"), Reforms.Icon);
             Text(_body, "◂ " + LM.Get(Reforms.SideKeys[Reforms.L]), PadX + 24f, Top, 80f, 18f, 8, LocalColor, TextAnchor.MiddleLeft);
             Text(_body, LM.Get(Reforms.SideKeys[Reforms.R]) + " ▸", PadX + RowW - 104f, Top, 80f, 18f, 8, CentralColor, TextAnchor.MiddleRight);
