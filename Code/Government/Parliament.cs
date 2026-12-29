@@ -24,7 +24,8 @@ namespace DiplomacyOverhaul
         public Actor voice;
         public float x, y;
         public Faction faction;
-        public float coast, foreign, far, promoted;
+        // kin 为附庸中统治者与本势力同氏族的比例
+        public float coast, foreign, far, promoted, kin;
 
         // 无支系时退化为高位临时键，仅用于当次议会内区分，不参与持久化
         public long Key => branch != null ? branch.id : (1L << 59) + clan.id * 2 + (cadet ? 1 : 0);

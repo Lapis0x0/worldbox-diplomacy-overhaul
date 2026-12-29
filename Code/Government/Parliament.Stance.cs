@@ -18,6 +18,7 @@ namespace DiplomacyOverhaul
             public readonly Vector2 capital;
             public readonly float farthest;
             public float meanAge = 35f;
+            public readonly List<Clan> vassalClans = new List<Clan>();
 
             public StanceContext(Kingdom pKingdom, List<ParliamentClan> pClans)
             {
@@ -25,6 +26,7 @@ namespace DiplomacyOverhaul
                 float sum = 0f;
                 foreach (ParliamentClan pc in pClans) sum += LogAge(pc.clan);
                 meanLogAge = pClans.Count > 0 ? sum / pClans.Count : 0f;
+                foreach (Kingdom v in Vassals.GetVassals(pKingdom)) vassalClans.Add(RulingClan(v));
                 if (!pKingdom.hasCapital()) return;
                 capital = pKingdom.capital.last_city_center;
                 foreach (City city in pKingdom.getCities()) farthest = Mathf.Max(farthest, Vector2.Distance(city.last_city_center, capital));
@@ -65,6 +67,10 @@ namespace DiplomacyOverhaul
             pClan.foreign = foreign / n;
             pClan.far = pClan.ruling || pContext.farthest <= 0f ? 0f : Mathf.Clamp01(distance / n / pContext.farthest);
             pClan.promoted = (float)merit / n;
+            int kin = 0;
+            foreach (Clan clan in pContext.vassalClans)
+                if (clan == pClan.clan) kin++;
+            pClan.kin = kin == 0 ? 0f : (float)kin / pContext.vassalClans.Count;
         }
 
         static Actor VoiceOf(Kingdom pKingdom, ParliamentClan pClan)

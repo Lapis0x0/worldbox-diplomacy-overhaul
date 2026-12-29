@@ -135,14 +135,6 @@ namespace DiplomacyOverhaul.Perf
                 foreach (City c in k.getCities()) Parliament.CityLoyalty(c);
             }));
 
-            // 清除按帧缓存以测得真实计算耗时
-            var tribute = (System.Collections.IDictionary)AccessTools.Field(typeof(Treasury), "_tributeRisk").GetValue(null);
-            Report("treasury.tribute_best", Best(() =>
-            {
-                tribute.Clear();
-                Treasury.TributeBest(k, k.king);
-            }));
-
             Report("opinion.all_pairs", Best(() =>
             {
                 foreach (Kingdom x in kingdoms)

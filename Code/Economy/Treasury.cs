@@ -66,65 +66,9 @@ namespace DiplomacyOverhaul
             Add(pKingdom, pAmount);
         }
 
-        const float TributeGain = 0.1f;
-        const float TributeRiskWeight = 1f;
-        const int LoyalOpinion = 50;
-        static OpinionAsset _taxOpinion;
-
-        // 按帧缓存各宗主的贡赋风险，避免议会同帧内多次为不同氏族重复计算全部附庸好感
-        static readonly Dictionary<long, (int frame, float[] risk)> _tributeRisk = WorldCache.Map<long, (int, float[])>();
-
-        public static int TributeBest(Kingdom pLord, Actor pVoice)
-        {
-            int count = Policies.Get(Policies.VassalTax).count;
-            int frame = Time.frameCount;
-            if (!_tributeRisk.TryGetValue(pLord.id, out var cached) || cached.frame != frame)
-            {
-                cached = (frame, TributeRisk(pLord, count));
-                _tributeRisk[pLord.id] = cached;
-            }
-            float gain = TributeGainOf(pVoice), best = float.MinValue;
-            int bestOption = 0;
-            for (int o = 0; o < count; o++)
-            {
-                float value = gain * o - cached.risk[o];
-                if (value > best) { best = value; bestOption = o; }
-            }
-            return bestOption;
-        }
-
-        static float TributeGainOf(Actor pVoice)
-        {
-            float gain = TributeGain * Parliament.Care(pVoice);
-            if (pVoice == null || !pVoice.isAlive()) return gain;
-            if (pVoice.hasTrait("evil") || pVoice.hasTrait("psychopath")) gain += 0.05f;
-            foreach (string t in new[] { "honest", "peaceful", "pacifist" })
-                if (pVoice.hasTrait(t)) gain -= 0.1f;
-            return gain;
-        }
-
-        static float[] TributeRisk(Kingdom pLord, int pCount)
-        {
-            var resentful = new float[pCount];
-            foreach (Kingdom v in Vassals.GetVassals(pLord))
-            {
-                KingdomOpinion opinion = World.world.diplomacy.getOpinion(v, pLord);
-                int others = opinion.total - (opinion.results.TryGetValue(_taxOpinion, out int tax) ? tax : 0);
-                int power = Vassals.Power(v);
-                for (int o = 0; o < pCount; o++)
-                {
-                    int shortfall = LoyalOpinion - (others + Policies.VassalTaxOpinionOf(o));
-                    if (shortfall > 0) resentful[o] += shortfall / 100f * power;
-                }
-            }
-            int lord = Vassals.Power(pLord);
-            for (int o = 0; o < pCount; o++) resentful[o] = TributeRiskWeight * resentful[o] / lord;
-            return resentful;
-        }
-
         public static void Init()
         {
-            _taxOpinion = Core.Upsert(AssetManager.opinion_library, new OpinionAsset
+            Core.Upsert(AssetManager.opinion_library, new OpinionAsset
             {
                 id = "opinion_vd_vassal_tax",
                 translation_key = "opinion_vd_vassal_tax",

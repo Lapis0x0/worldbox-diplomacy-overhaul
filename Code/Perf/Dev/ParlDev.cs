@@ -504,7 +504,7 @@ namespace DiplomacyOverhaul.Perf
                         ? $"voice[{Parliament.Personality(v)} {string.Join("/", new[] { "ambitious", "hotheaded", "deceitful", "content", "honest", "paranoid", "greedy" }.Where(v.hasTrait))} age={v.getAge()}]"
                         : "voice[none]";
                     var l = Parliament.Loyalty(k, pc);
-                    Dev.Log($"  {Name(pc)} {voice} seats={pc.seats} stance=({pc.x:F2},{pc.y:F2}) coast={pc.coast:F2} foreign={pc.foreign:F2} far={pc.far:F2} promoted={pc.promoted:F2} dissent={l.dissent} grievance={l.grievance}");
+                    Dev.Log($"  {Name(pc)} {voice} seats={pc.seats} stance=({pc.x:F2},{pc.y:F2}) coast={pc.coast:F2} foreign={pc.foreign:F2} far={pc.far:F2} promoted={pc.promoted:F2} kin={pc.kin:F2} dissent={l.dissent} grievance={l.grievance}");
                     Dev.Log("      ideal " + string.Join(" ", Policies.All.Where(p => p.shown(k)).Select(p => $"{p.id.Replace("vd_pol_", "")}={Parliament.Ideal(k, pc, p):F2}/{p.Get(k)}")));
                     foreach (var o in Parliament.Options(k, clans, pc).OrderByDescending(o => o.gain).Where(o => o.gain > 0f).Take(3))
                         Dev.Log($"      {o.bill.policy.id}->{o.bill.option} gain={o.gain:F2} margin={o.margin:F2}");

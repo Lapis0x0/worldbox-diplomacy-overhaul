@@ -112,6 +112,8 @@ namespace DiplomacyOverhaul
         const float WorksNeed = 1f;
         const float ArmsFront = 0.6f;
         const float VassalsMild = 0.2f;
+        const float TributeKin = 0.5f;
+        const float TributeGreedy = 0.2f;
 
         const string TributeLow = "tax_rate_tribute_low";
         const string TributeHigh = "tax_rate_tribute_high";
@@ -129,6 +131,8 @@ namespace DiplomacyOverhaul
         static Actor V(ParliamentClan pc) => pc.voice;
         static bool Is(ParliamentClan pc, string pPersonality) => Parliament.Personality(pc.voice) == pPersonality;
         static float Crown(ParliamentClan pc) => pc.Local ? -CrownLean : CrownLean;
+        static float Mild(ParliamentClan pc) =>
+            Parliament.Has(V(pc), "honest") || Parliament.Has(V(pc), "peaceful") || Parliament.Has(V(pc), "pacifist") ? VassalsMild : 0f;
 
         public static void Init()
         {
@@ -218,13 +222,13 @@ namespace DiplomacyOverhaul
             {
                 id = Vassals, tab = PolicyTab.Diplomacy, axis = PolicyAxis.Central, icon = "ui/Icons/iconKingdomList",
                 shown = k => DiplomacyOverhaul.Vassals.GetVassals(k).Count > 0,
-                lean = (k, pc) => Parliament.Has(V(pc), "honest") || Parliament.Has(V(pc), "peaceful") || Parliament.Has(V(pc), "pacifist") ? -VassalsMild : 0f
+                lean = (k, pc) => -Mild(pc)
             });
             Add(new Policy
             {
-                id = VassalTax, tab = PolicyTab.Diplomacy, axis = PolicyAxis.Central, count = 4, icon = "ui/Icons/iconMoney", load = 0.5f,
+                id = VassalTax, tab = PolicyTab.Diplomacy, axis = PolicyAxis.Central, count = 4, icon = "ui/Icons/iconMoney",
                 shown = k => DiplomacyOverhaul.Vassals.GetVassals(k).Count > 0,
-                lean = (k, pc) => Get(VassalTax).Center(Treasury.TributeBest(k, pc.voice))
+                lean = (k, pc) => Crown(pc) - TributeKin * pc.kin + (Parliament.Has(V(pc), "greedy") ? TributeGreedy : 0f) - Mild(pc)
             });
             Add(new Policy
             {
@@ -350,8 +354,6 @@ namespace DiplomacyOverhaul
         public static float VassalTaxRate(Kingdom pLord) => Settings.ParliamentEnabled ? VassalTaxShare(Value(pLord, VassalTax)) : 0f;
 
         public static int VassalTaxOpinion(Kingdom pLord) => Settings.ParliamentEnabled ? VassalTaxOpinions[Value(pLord, VassalTax)] : 0;
-
-        public static int VassalTaxOpinionOf(int pOption) => VassalTaxOpinions[pOption];
 
         public static List<(string key, string value)> Effects(Kingdom pKingdom, Policy pPolicy, int pOption)
         {
