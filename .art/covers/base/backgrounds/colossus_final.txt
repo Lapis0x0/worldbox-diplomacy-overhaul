@@ -1,0 +1,19 @@
+This is a finished pixel art key art: rebels pull down the stone colossus of an emperor under a burning red and orange sky. Make only these corrections:
+
+1. The rebels are one side only, the BLUE one, so that they stand out against the burning sky. Every banner in the crowd is a clear royal BLUE banner with a white LION; there is no red banner and no eagle anywhere. The figure in the red cloak in the foreground now wears blue as well. Many people in the crowd wear blue hoods, scarves and tunics, with thin orange rim light from the sun, so the crowd reads as one cool blue band along the bottom of the picture. The castle behind belongs to the old empire and shows no blue.
+2. Remove the parchment sheet with red seals that floats between the two foreground figures. Nothing takes its place.
+3. The giant statue wears no crown at all: no band, no circlet, no points. His head is bare, with short thick wavy hair carved in stone. The only crown in the picture is the broken stone one flying through the air at the upper right.
+
+Everything else stays exactly as it is: the statue, its face, pose, hand and cracks, the ropes, the sun, the red and orange sky, the dust, the castle, the size and place of the banners and the crowd, the dark ground at the lower left, the coarse pixel grid. No text, no logo, no frame.
+
+--- 去冠：先在图上把冠粗略涂掉，再让模型补头发 ---
+This is a pixel art key art. The top of the giant stone statue's head has been roughly painted over with a flat patch. Finish it properly: he is bare-headed, with short thick curly hair carved in stone, like an old Roman portrait bust, shaded in the same brown stone tones as his face, with a thin warm rim of sunlight along the skull. He wears no crown, no band and no points. Behind his head is the plain yellow sun.
+
+Everything else stays exactly as it is: the face, the beard, the hand, the ropes, the broken crown flying at the upper right, the blue banners with white lions, the blue crowd, the castle, the sky, the colours, the coarse pixel grid. No text, no logo, no frame.
+
+--- 减一面旗 ---
+This is a finished pixel art key art. Three blue banners with white lions stand in the crowd: a large one, a second large one to the right of it, and a tiny one far away at the right edge. Make only one correction: remove the second large banner, the middle one of the three, together with its pole. Where it was, the dust clouds, the statue's stone cloak and the crowd simply continue. The blue-cloaked rebel in the foreground who carried it stays in his place, and now raises one clenched fist toward the statue.
+
+Exactly two banners remain: the large one, unchanged, and the tiny distant one, unchanged.
+
+Everything else stays exactly as it is: the statue with his bare curly head, the ropes, the flying broken crown, the blue crowd, the castle, the sun, the sky, the colours, the coarse pixel grid. No text, no logo, no frame.

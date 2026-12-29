@@ -1,0 +1,5 @@
+This is a finished pixel art key art of a round council hall split by a fiery chasm: the blue party sits on the left, the red party on the right, the speaker stands on the stone bridge in the middle. The picture has been put on a wider canvas: the flat grey strip at the far right is empty. Paint only this strip, so that the hall is complete and SYMMETRICAL around the speaker:
+
+The curved stone rows of the red party run on to the right and end there exactly as the blue rows end at the far left: the same number of rows, the same curve mirrored, the same pillar with a torch at the outer end, the same dark hall with tall blue windows behind. Tiny red delegates fill the rows. Figures cut off at the old edge are completed. The dark foreground crowd at the lower right runs on and sinks into shadow. No new banner, no new main character.
+
+The rest of the picture stays exactly as it is. Same coarse pixel grid, same limited colours, same crisp stair-stepped edges. No grey left anywhere, no frame, no text.

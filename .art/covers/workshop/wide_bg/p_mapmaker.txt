@@ -1,0 +1,5 @@
+This is a finished pixel art painting of an old hall: a mapmaker on a ladder repaints a border on a huge wall map, a window at the far right. The picture has been put on a wider canvas: the flat grey area at the left is empty. Paint only this empty area, so that the hall simply continues to the left beyond the stone pillar with the blue banner, as if it had always been this wide:
+
+The same cool grey stone wall runs on with one more pillar and a tall arched niche; in the niche a high wooden shelf with many rolled maps and a few old books, a small wooden step stool, all calm and small. This side of the hall is farther from the window and lies in soft blue grey shade that grows darker toward the lower left corner. The lower half of the new area is plain dark stone floor and wall without any object, because a title will lie there.
+
+No new person, no animal, no second map, no second window, no banner with a new emblem, nothing that competes with the mapmaker. Everything in the existing picture stays exactly as it is. Same coarse pixel grid, same limited colours, same neutral daylight, no yellow cast, no grey area left, no frame, no text.

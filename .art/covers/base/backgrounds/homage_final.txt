@@ -1,0 +1,17 @@
+This is a finished pixel art key art: a defeated king carries his crown through two ranks of red soldiers in the snow. Make only these corrections:
+
+1. Too many red banners. Keep exactly ONE red banner with the white eagle: the large one in the left rank, unchanged. Remove the other three with their poles: the small distant one at the far end of the left rank, the one at the right edge of the picture behind the horseman, and the big one in the right foreground. Where they were, there are only soldiers with spears, snow and sky.
+2. The nearest soldiers in the right foreground are cut off by the snow slope, as if they had no legs. Complete them: their red cloaks fall down to their boots, and they stand with both feet on the snow, or are cut off only by the edge of the picture itself.
+
+The blue flag with the white lion, half lowered on its pole over the distant city, stays exactly as it is. Everything else stays exactly as it is too: the king, his torn blue cloak, his golden crown, his footprints, the horseman with the outstretched hand, the left rank, the city, the trees, the sky, the dark blue snow slope at the lower left, the colours, the coarse pixel grid. No text, no logo, no frame.
+
+--- 士兵改为面朝道路（第二张参考图是 homage_0 左侧队列的局部） ---
+The first picture is a finished pixel art key art: a defeated king carries his crown up a snowy lane between two ranks of soldiers. Make only one correction: the soldiers face the wrong way. Now they all turn their backs to us like people waiting in a queue. They must form a guard of honour: both ranks stand along the edges of the lane and FACE INTO THE LANE, toward the king who walks between them.
+
+LEFT rank: the lane lies in front of them, on our side. So we see these soldiers from the FRONT, turned slightly to the right: helmets with the dark face opening and eyes visible, chest armour, red cloaks hanging behind their shoulders, round shield held in front, spear upright, both boots pointing toward the lane. No backs are visible in this rank. The second picture shows exactly this rank orientation; follow it.
+
+RIGHT rank: the lane lies to their left. So we see these soldiers from the SIDE, in clear left profile: each one looks to the left, across the lane at the king, nose and visor pointing left, shield arm and spear toward the lane, red cloak falling down the back on the right side, boots pointing left. No soldier here looks up the lane or shows his full back.
+
+All heads are turned to the king. The number, size, spacing and places of the soldiers stay the same; all stand with complete legs and boots on the snow. There is still only one red banner, in the left rank.
+
+Everything else in the first picture stays exactly as it is: the king, his torn blue cloak, his crown, his footprints, the horseman, the city with the half lowered blue flag, the trees, the sky, the dark blue snow slope at the lower left, the colours, the coarse pixel grid. No text, no logo, no frame.

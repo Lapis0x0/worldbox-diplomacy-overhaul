@@ -1,0 +1,13 @@
+Design a game expansion TITLE LOGO, lettering only, nothing else.
+
+Text, exactly, two lines:
+line 1, very large, Simplified Chinese: 王冠与圣坛
+line 2, much smaller, English capitals, wide letterspacing: CROWN AND ALTAR
+
+The reference picture is the logo of the parent game mod "外交大修 DIPLOMACY OVERHAUL"; the new logo belongs to the same family: heavy blocky pixel lettering with crisp stair-stepped edges on a coarse strict pixel grid, bold and immediately readable, but it should look much more like epic, characterful expansion box-art lettering, with its own personality.
+
+Personality: letters like pale carved temple stone and stained glass: ice-white and light cyan faces with sharp chiselled, slightly gothic pointed stroke ends, violet shading, black-violet outline. One small golden crown point replaces a detail on the character 冠.
+
+Every Chinese character must be written correctly with all its strokes and be easily readable at small size. The four or so characters stand on one horizontal line, tightly set, with strong size and weight. A thick, dark, solid outline follows the whole lettering so that it reads on any picture. English line is centred under the Chinese line, plain and clean.
+
+The background is one perfectly flat, uniform pure green (#00FF00) with no shadow, no glow, no texture, no gradient. Do not use that colour anywhere in the lettering. No scenery, no frame, no other text, no anti-aliasing, no gradients, limited palette of about 8 colours.

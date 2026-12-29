@@ -1,0 +1,14 @@
+This is a finished pixel art key art: a colossal emperor in the clouds holds little vassal kings on golden threads. Make only one correction: the two leftmost threads, hanging from his left-hand fingers at the left side of the picture, end in empty air. Let each of them run on down, taut and straight, to the crown of a tiny vassal king standing on a small dark castle tower that rises out of the green mist there. These two kings and towers are farther away, small, dim and simple, clearly less important than the four kings at the right, and they stand no lower than the middle of the picture's height plus a little, because a title will cover the lower left corner.
+
+Everything else stays exactly as it is: the emperor, his hands and face, the other threads, the cut glowing thread, the four kings and their towers, the clouds, the colours, the coarse pixel grid. No text, no logo, no frame.
+
+--- 换掉重复的两个小王：先涂掉，再让模型重画，最后把两座塔的像素调到 4 像素一格 ---
+The first picture is a finished pixel art key art. On the two small distant castle towers at the left, two flat patches mark places where a king and a banner are missing. Paint these two kings, and nothing else. The second and third pictures only show how WorldBox draws its peoples.
+
+LEFT tower: the king of the FROG FOLK. A squat, very wide green-brown frog with a broad mouth, bulging yellow eyes and a small gold crown between them, crouching on his haunches with both hands on the battlement, looking up sadly at his thread. His banner is PURPLE with a simple pale water-lily.
+
+RIGHT tower: the king of the SHEEP FOLK. A tall, slim figure with a huge cloud of white curly wool, dark face, small curled horns, a small gold crown on top of the wool, a long pale robe, standing upright with folded arms and head bowed. His banner is TEAL with a simple pale curled horn.
+
+The two are completely different in shape, colour and pose, from each other and from the four kings at the right (elf, human, orc, dwarf). Both are small and far away, a little dimmed by green mist, each golden thread ends exactly at the top of his crown. The size of both kings is the same as the size of the patches.
+
+Everything else in the first picture stays exactly as it is: the emperor, his hands, all threads, the four kings and towers at the right, the clouds, the colours, the coarse pixel grid. No text, no logo, no frame.

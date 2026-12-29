@@ -1,0 +1,5 @@
+This is a finished pixel art painting. The old mapmaker in the blue robe belongs to the blue kingdom in the middle of the map. Correct only the red kingdom in front of him:
+
+He is enlarging his own BLUE kingdom at the cost of the red one. The tip of his brush is loaded with fresh blue paint. Starting from the blue kingdom's border, a broad, irregular tongue of the red land, about half of it, up to the tip of his brush, has just been painted over in the same light blue as the blue kingdom, still a little brighter and wet, with two short drips running down over the remaining red; the old pale border line still shows faintly through the new blue. The rest of the red kingdom, at the left behind his arm and above, is still clearly red, with its red castle.
+
+Everything else stays exactly as it is: the man, the ladder, the cat, the globe, the walls, banners, sea, ships, all other kingdoms, colours, light, and the coarse pixel grid. No text.

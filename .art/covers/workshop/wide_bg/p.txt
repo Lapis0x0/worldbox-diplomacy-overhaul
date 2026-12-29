@@ -1,0 +1,5 @@
+This is a finished pixel art key art. It has been put on a wider canvas: the flat grey strip at the far left and the flat grey strip at the far right are empty. Paint only these two strips, so that the picture simply continues to both sides as if it had always been this wide: the same scenery, sky, ground, architecture, crowds and light run on naturally across the old edges. Figures, buildings and objects that were cut off at the old edges are completed.
+
+The new parts are calm and secondary: no new main character, no new giant object, no new banner, nothing that competes with the centre. The far left bottom stays as dark and simple as the ground next to it.
+
+The whole middle of the picture stays exactly as it is. Same coarse pixel grid, same limited colours, same crisp stair-stepped edges. No grey left anywhere, no frame, no border, no text.

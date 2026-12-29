@@ -1,0 +1,10 @@
+Wide cinematic key art (about 1.42:1, landscape) for the BASE GAME MOD "Diplomacy Overhaul" for WorldBox: rival monarchs, treaties, vassals, parliaments, dynasties that rise and fall. The third reference is its current, older cover: keep only its emblems as identity marks: a BLUE banner with a white LION, a RED banner with a white EAGLE, a parchment treaty with a round red wax seal. Do not copy its layout.
+
+Scene: {一段话写清一个冲突：巨大的主体是什么，此刻正在发生什么，小人在哪}
+Palette: {一个主色调} dominate; the burning accent is {一个亮色，来自画面里的某个光源}.
+
+Composition for a wide screen: the main subject is colossal, instantly readable as a tiny thumbnail, in the centre and right. The lower left area (the left half of the width, the bottom third of the height) is dark, simple and calm ground or shadow with no figure and no important detail, because a title will lie there. Epic contrast of tiny and colossal, strong depth, one clear focal point, not cluttered. A picture a player wants as wallpaper.
+
+STYLE (most important). The first reference sheet shows OFFICIAL WorldBox illustrations. Match them exactly: hand-pixelled illustration on a coarse strict pixel grid, as if painted at about 240 pixels wide and enlarged with nearest-neighbour; big flat shapes of colour with crisp stair-stepped edges; a very limited palette of 16 to 24 colours built from ONE dominant hue plus ONE burning accent; strong dramatic lighting with thick rim light along silhouettes; dark, heavy, confident shadows; slightly grotesque, characterful, cartoonish figures with chunky hands and strong noses; lots of depth between foreground, middle and background. It must feel like the box art of a grand strategy game expansion drawn by the WorldBox artist: bold, cool, iconic, readable as a tiny thumbnail. The second reference sheet shows how WorldBox draws its peoples (elf, human king, frog folk, orc, dwarves, sheep folk): keep that character design language, but do not copy those pictures.
+
+Not allowed: smooth gradients, anti-aliasing, blur, photographic or 3D rendering, generic mobile-game look, any text, letters, numbers, logos, watermarks, frames or borders.

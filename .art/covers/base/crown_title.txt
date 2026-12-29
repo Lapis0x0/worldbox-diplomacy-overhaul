@@ -1,0 +1,8 @@
+The first reference picture is an approved concept art and must stay as it is. Reproduce it exactly: the same composition, the same giant broken golden crown on the ridge, burning city, sunrise, clouds, marching blue and red armies, the lone herald with the torn treaty on the rock at the left, same colours, same light, same pixel grain, same crop.
+
+The ONLY thing to work on is the title in the LOWER LEFT CORNER. Keep it there, left-aligned, at about the same total width as in the reference, not centred, not covering the herald's body or the armies. It has two lines of equal width and EQUAL visual weight:
+line 1: 外交大修
+line 2: DIPLOMACY OVERHAUL
+The English is not a subtitle: tall, condensed, extra-bold capitals, as heavy and bright as the Chinese and nearly as tall. Paint the lettering so that it belongs to this picture: pale ivory and gold lit by the same dawn, slate-violet and deep crimson in its shadows, a dark outline. Pure lettering only: no ribbon, no plaque, no frame, no laurel, no ornament lines, no crown on top; the small red wax seal from the reference may stay.
+
+All Chinese characters are correct with all strokes; the English is spelled exactly DIPLOMACY OVERHAUL. No other text. Hand-made pixel art, crisp stair-stepped edges, no blur, no smooth gradients.

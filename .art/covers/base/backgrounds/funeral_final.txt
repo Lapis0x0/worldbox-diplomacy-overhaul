@@ -1,0 +1,23 @@
+底图为 funeral_1，只贴入改动的部分，其余为原图像素。
+
+--- 躺平与去旗（取 funeral_steps/lay_2 的棺材和天空） ---
+The first picture is a finished pixel art key art. Make only two corrections:
+
+1. The stone emperor on top of the coffin sits half upright. Lay him down: he lies completely flat on his back on the lid, stiff and straight, feet toward the city, crowned head toward the front of the coffin, hands folded on his chest, tilted together with the coffin, exactly as in the second picture.
+2. Remove the blue banner and the red banner with their poles. There are only sky, clouds and stone where they were.
+
+Everything else in the first picture stays exactly as it is, above all the crowd: every little king keeps his place, pose, face and sword. The coffin, the viaduct, the torches, the city, the sky, the colours and the coarse pixel grid stay too. No text, no logo, no frame.
+
+--- 断桥与坠落（取 funeral_steps/last_5 的右下角） ---
+This is a finished pixel art key art. Change only the lower right corner:
+
+The viaduct is broken off there. It ends in a jagged stone edge just behind the foremost little king, so that he is already stepping into empty air; to the right of the break there is no bridge, no pillar and no arch any more, only open sky and clouds, with a few falling stones.
+
+In that open sky, below the foremost king, two little kings are falling, completely different from each other:
+- the nearer one, thin, in a RED robe: he falls head first, upside down, the robe slipping over his chest, bare thin legs kicking up in the air, arms stretched down, screaming;
+- the farther one, smaller, a FAT DWARF in a GREEN robe: he falls bottom first on his back, folded like a V, short arms and boots pointing up to the sky, his long orange beard blowing upward, and he grabs in vain for his golden crown that flies above him.
+Each has exactly two arms and two legs.
+
+Everything else stays exactly as it is: the foremost king and the whole crowd, the coffin with the lying emperor, the bridge to the left, the city, the sky, the colours, the coarse pixel grid. No banners, no text.
+
+--- 删去最前面的人（取 funeral_steps/last_3 中举剑者与右侧天空，见 step3.py） ---

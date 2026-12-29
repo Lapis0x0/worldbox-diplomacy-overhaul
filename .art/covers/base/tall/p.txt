@@ -1,0 +1,7 @@
+The first picture is a finished key art. Paint its title into the lower left corner and leave the rest of the picture as it is.
+
+The third picture is a layout sketch: it fixes the position, the size and the proportions of the two lines, one Chinese line 外交大修 and one English line DIPLOMACY OVERHAUL below it. Follow these sizes exactly. The English capitals are tall, narrow and very heavy, more than half as tall as the Chinese characters; do not make them smaller or wider spaced.
+
+The second picture is our earlier title and gives the look: chunky pixel letters, 外交 and DIPLOMACY ivory with royal blue sides, 大修 and OVERHAUL gold with crimson sides, a dark outline, and the small wax seal with its short ribbon tails tucked into the strokes of 交. The letters stand directly on the picture, nothing behind them, no other ornament. Both lines sit tightly together and read as one title.
+
+Pixel art like the picture. Correct Chinese characters, exact English spelling, no other text.

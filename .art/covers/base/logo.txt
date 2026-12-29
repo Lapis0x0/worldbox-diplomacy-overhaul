@@ -1,0 +1,13 @@
+Design a game expansion TITLE LOGO, lettering only, nothing else.
+
+Text, exactly, two lines:
+line 1, very large, Simplified Chinese: 外交大修
+line 2, much smaller, English capitals, wide letterspacing: DIPLOMACY OVERHAUL
+
+The reference picture is the logo of the parent game mod "外交大修 DIPLOMACY OVERHAUL"; the new logo belongs to the same family: heavy blocky pixel lettering with crisp stair-stepped edges on a coarse strict pixel grid, bold and immediately readable, but it should look much more like epic, characterful expansion box-art lettering, with its own personality.
+
+Personality: the main title of the whole series, therefore the most dignified and heaviest: ivory and pale gold faces, first two characters shaded in royal blue, last two characters shaded in deep crimson, broad chiselled strokes like carved into a royal seal, sharp sword-like stroke ends, one small red wax seal with a crown hangs from one character, near-black outline.
+
+Every Chinese character must be written correctly with all its strokes and be easily readable at small size. The four or so characters stand on one horizontal line, tightly set, with strong size and weight. A thick, dark, solid outline follows the whole lettering so that it reads on any picture. English line is centred under the Chinese line, plain and clean.
+
+The background is one perfectly flat, uniform pure green (#00FF00) with no shadow, no glow, no texture, no gradient. Do not use that colour anywhere in the lettering. No scenery, no frame, no other text, no anti-aliasing, no gradients, limited palette of about 8 colours.

@@ -1,0 +1,14 @@
+This is a finished pixel art key art. Make only these two corrections:
+
+1. The pedestal under the glowing crown: remove the parchment document with the red wax seal. The blue cloth with the white lion hangs there alone, plain and complete.
+
+2. The two big old senators in the foreground, at the far right and at the far left, hiding daggers behind their backs: their bodies are cut off at the bottom, as if they had no legs. Complete them. Their long heavy robes fall in folds all the way down to the marble steps, with the hem and the heels of their sandals visible, and they stand firmly on a step close to us, each with a shadow on the stone. They are nearer to us than the general, so their feet stand lower in the picture than his. The left senator's lower robe stays very dark and quiet, because a title will cover the lower left corner.
+
+Everything else stays exactly as it is: the general, the crown, the applauding senators, the columns, the banners, the sky, the light, the colours, the coarse pixel grid. No text, no letters, no logo, no frame.
+
+--- 第二次修改 ---
+This is a finished pixel art key art. Make only one correction, on the marble stairs:
+
+Several long dark shadow bands run down the stairs towards us. The one furthest to the right, the widest and darkest, begins at the foot of the pedestal with the blue lion cloth and runs down the steps just in front of the old senator who stands at the far right. Remove this one band completely. The steps there, from the pedestal down to the senator's sandal, become plain marble steps in the same warm evening light as the lit steps beside them, growing gently dimmer towards the bottom of the picture, with every step edge running through cleanly.
+
+Everything else stays exactly as it is: the narrower shadow bands further left, the senator at the right with his robe, foot and dagger, all other figures, the crown, the pedestal, the banners, the sky, the colours, the coarse pixel grid. No text, no logo, no frame.
