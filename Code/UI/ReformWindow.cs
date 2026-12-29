@@ -61,6 +61,7 @@ namespace DiplomacyOverhaul
             KingdomTabWindow.Current = pKingdom;
             if (_shell.Create()) _body = new UiSection(Box(_shell.root, 0f, 0f, W, H, "vd_section_body"));
             _body.Reset();
+            _sweep = SweepOpen;
             _shell.Show(pKingdom);
             Refresh();
         }
@@ -97,7 +98,11 @@ namespace DiplomacyOverhaul
         // 悬停逐帧响应，不随 0.5 秒的刷新周期
         static void PerFrame()
         {
-            if (_shell.IsOpen && _kingdom != null && _kingdom.isAlive() && _body.Built && !_locked) Pointer();
+            if (_shell.IsOpen && _kingdom != null && _kingdom.isAlive() && _body.Built && !_locked)
+            {
+                MapFrame();
+                Pointer();
+            }
         }
 
         static void Tick()
@@ -174,6 +179,7 @@ namespace DiplomacyOverhaul
 
         internal static void Select(int pDom, int pSide, int pLv)
         {
+            if (pDom != _dom || pSide != _side || pLv != _lv) _sweep = SweepSelect;
             _dom = pDom;
             _side = pSide;
             _lv = pLv;

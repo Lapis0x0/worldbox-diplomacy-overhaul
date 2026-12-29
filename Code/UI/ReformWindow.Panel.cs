@@ -215,11 +215,20 @@ namespace DiplomacyOverhaul
                 list.Add(("vd_rf_btn_start", "ui/special/special_buttonRed", () => Reforms.Start(_kingdom, _dom, _side, _lv)));
             else if (pState == ReformState.Active)
             {
-                list.Add(("vd_rf_btn_enact", "ui/special/special_buttonRed", () => Reforms.Enact(_kingdom)));
+                list.Add(("vd_rf_btn_enact", "ui/special/special_buttonRed", () =>
+                {
+                    Reforms.Enact(_kingdom);
+                    _sweep = SweepAct;
+                    _enacted = true;
+                }));
                 list.Add(("vd_rf_btn_halt", "ui/special/special_buttonGray", () => Reforms.Halt(_kingdom)));
             }
             else if (pState == ReformState.Done && Reforms.CanAbolish(_kingdom, _dom, _side, _lv))
-                list.Add(("vd_rf_btn_abolish", "ui/special/special_buttonGray", () => Reforms.Abolish(_kingdom, _dom, _side, _lv)));
+                list.Add(("vd_rf_btn_abolish", "ui/special/special_buttonGray", () =>
+                {
+                    Reforms.Abolish(_kingdom, _dom, _side, _lv);
+                    _sweep = SweepAct;
+                }));
             if (list.Count == 0) return pRight;
             float left = pRight - list.Count * ButtonW - (list.Count - 1) * 4f, x = left;
             foreach (var (key, sprite, act) in list)
