@@ -13,7 +13,6 @@ namespace DiplomacyOverhaul.Perf
                 case "open": Open(a); break;
                 case "tribute": Tribute(a); break;
                 case "lock": Lock(a); break;
-                case "trait": Trait(a); break;
                 case "rel": Rel(a); break;
                 case "election": OpenElection(a); break;
                 case "vote": Vote(a); break;
@@ -91,44 +90,6 @@ namespace DiplomacyOverhaul.Perf
             if (target == null || policy == null) { Dev.Log("! 用法：parl lock <国家> <政策 id>"); return; }
             Parliament.SetLocked(target, policy, !Parliament.Locked(target, policy));
             Dev.Log($"{target.data.name} {policy.id} locked={Parliament.Locked(target, policy)}");
-        }
-
-        static void Trait(string[] a)
-        {
-            if (a.Length == 2)
-            {
-                var count = new Dictionary<string, int>();
-                int total = 0;
-                foreach (Kingdom k in World.world.kingdoms.Where(k => k.isAlive() && k.isCiv()))
-                    foreach (ParliamentClan c in Parliament.Clans(k))
-                    {
-                        total++;
-                        foreach (ClanTrait t in c.clan.getTraits().Where(t => t.group_id == Politics.GroupId))
-                            count[t.id] = (count.TryGetValue(t.id, out int n) ? n : 0) + 1;
-                    }
-                Dev.Log($"  clans={total} " + string.Join(" ", count.Select(p => $"{p.Key}={p.Value}")));
-                return;
-            }
-            Kingdom target = Dev.FindKingdom(a.Length > 2 ? a[2] : null);
-            ParliamentClan pc = target != null && a.Length > 3
-                ? Parliament.Clans(target).FirstOrDefault(c => c.clan.name.Contains(a[3])) : null;
-            if (pc == null) { Dev.Log("! 用法：parl trait <国家> <氏族名> [vd_conservative|vd_radical|vd_central|vd_local|clear]"); return; }
-            if (a.Length > 4)
-            {
-                if (a[4] == "open")
-                {
-                    SelectedMetas.selected_clan = pc.clan;
-                    ScrollWindow.showWindow("clan");
-                    return;
-                }
-                if (a[4] == "clear")
-                    foreach (string id in new[] { Politics.Conservative, Politics.Radical, Politics.Central, Politics.Local })
-                        pc.clan.removeTrait(id);
-                else pc.clan.addTrait(a[4], true);
-                pc = Parliament.Clans(target).First(c => c.clan == pc.clan && c.cadet == pc.cadet);
-            }
-            string traits = string.Join(",", pc.clan.getTraits().Where(t => t.group_id == Politics.GroupId).Select(t => t.id));
-            Dev.Log($"  {pc.clan.name} traits=[{traits}] stance=({pc.x:F2},{pc.y:F2}) {pc.faction}");
         }
 
         static void Rel(string[] a)

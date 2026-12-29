@@ -137,7 +137,7 @@ namespace DiplomacyOverhaul
             return pLayer = Box(_map, 0f, 0f, _map.sizeDelta.x, _map.sizeDelta.y, pName);
         }
 
-        // 以金边突出 pClan；pDragging 时按拖动目标 pTarget（政见特质约束前的立场）绘制预览。返回约束后的立场与松手结果
+        // 以金边突出 pClan；pDragging 时按拖动目标 pTarget 绘制预览。返回立场与松手结果
         public (float x, float y, Outcome outcome) Highlight(ParliamentClan pClan, Vector2 pTarget, bool pDragging)
         {
             NewLayer(ref _live, "live");
@@ -149,7 +149,6 @@ namespace DiplomacyOverhaul
             }
 
             float x = pTarget.x, y = pTarget.y;
-            Politics.Apply(pClan.clan, ref x, ref y);
             Vector2 at = At(x, y), start = At(pClan);
             Outcome o = pDragging ? Judge(pClan, at) : default;
             foreach (Area a in _areas)
@@ -239,9 +238,7 @@ namespace DiplomacyOverhaul
         public void Commit(ParliamentClan pClan, Vector2 pTarget)
         {
             if (!kingdom.isAlive() || !ParliamentClan.Live(pClan.clan) || pClan.branch == null) return;
-            float x = pTarget.x, y = pTarget.y;
-            Politics.Apply(pClan.clan, ref x, ref y);
-            Vector2 at = At(x, y);
+            Vector2 at = At(pTarget.x, pTarget.y);
             if (Vector2.Distance(At(pClan), at) <= Still) return;
             Outcome o = Judge(pClan, at);
             Parliament.SetGod(pClan, Parliament.Breakdown(kingdom, _clans, pClan), pTarget.x, pTarget.y);

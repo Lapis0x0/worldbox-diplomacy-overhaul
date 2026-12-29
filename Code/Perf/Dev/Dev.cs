@@ -58,7 +58,6 @@ namespace DiplomacyOverhaul.Perf
     //   parl stats | regime | boats [数量]    统计政策选项分布 / 政制分布 / 港口运输船与陆军均伤
     //   parl set <国家> <政策 id> <选项>      直接修改国家政策
     //   parl draft [数量] | sim <轮数>        输出各方提案评估 / 模拟多轮议会并还原状态
-    //   parl trait <国家> <氏族名> [特质|clear|open]   增删氏族政见特质或打开氏族窗口
     //   parl show|session|open [国家] [页签]  查看议会 / 立即召开议会 / 打开议会窗口
     //   parl lock <国家> <政策 id>            切换政策锁定状态
     //   parl tribute | renown | tally [reset] 输出税收与贡赋明细 / 君主与城主声望 / 议案表决统计

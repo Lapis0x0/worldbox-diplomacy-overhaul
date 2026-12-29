@@ -280,22 +280,21 @@ namespace DiplomacyOverhaul
             y = Axis(y, pX, "vd_parliament_radical", "vd_parliament_conservative", new[]
             {
                 ("vd_stance_lineage", p.lineage), ("vd_stance_voice", p.voiceX), ("vd_stance_members", p.members), ("vd_stance_style", p.styleX)
-            }, p.naturalX - p.baseX, pX - p.naturalX);
+            }, pX - p.baseX);
             y += 3f;
             Axis(y, pY, "vd_parliament_central", "vd_parliament_local", new[]
             {
                 ("vd_stance_near", p.near), ("vd_stance_voice", p.voiceY), ("vd_stance_style", p.styleY)
-            }, p.naturalY - p.baseY, pY - p.naturalY);
+            }, pY - p.baseY);
         }
 
-        static float Axis(float pY, float pFinal, string pPlus, string pMinus, (string key, float v)[] pRows, float pTrait, float pGod)
+        static float Axis(float pY, float pFinal, string pPlus, string pMinus, (string key, float v)[] pRows, float pGod)
         {
             Text(_side, LM.Get(pFinal >= 0f ? pPlus : pMinus), 0f, pY, SideW, 9f, 6, Color.white, TextAnchor.MiddleLeft);
             Text(_side, Mathf.Abs(pFinal).ToString("0.00"), 0f, pY, SideW, 9f, 6, Color.white, TextAnchor.MiddleRight);
             Rect(_side, 0f, pY + 9f, SideW, 1f, Line);
             pY += 10f;
             foreach (var (key, v) in pRows) pY = Row(pY, LM.Get(key), v, Muted);
-            pY = Row(pY, LM.Get("vd_stance_trait"), pTrait, Muted);
             return Row(pY, LM.Get("vd_stance_god"), pGod, StanceMap.GodColor);
         }
 

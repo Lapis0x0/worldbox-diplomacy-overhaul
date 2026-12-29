@@ -49,7 +49,6 @@ namespace DiplomacyOverhaul
             Military.Init();
             Buildings.Init();
             Parliament.Init();
-            Politics.Init();
             Blocs.Init();
             Situations.Init();
             Reforms.Init();

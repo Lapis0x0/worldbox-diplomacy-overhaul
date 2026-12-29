@@ -20,8 +20,6 @@ Every clan occupies a position along two political axes:
 
 When leadership passes to a new head, the clan's stance shifts only partially toward the new head's traits. If a clan holds cities in multiple realms, each national branch maintains its own independent stance and relations; a branch that breaks away into a new realm carries its existing stance and grudges with it.
 
-Clans may carry stance traits (*Conservative*, *Reformist*, *Centralist*, *Decentralist*), locking them to that side of the axis while lineage and leadership determine intensity. These traits can be assigned in the Clan Trait Editor.
-
 The **Politics** tab of the clan window charts the clan's position in parliament along with every bloc's area. Drag the clan to rewrite its stance (recorded as *Divine Will*; leadership changes and other factors still shift it afterward). Placing it inside a bloc's area joins that bloc, moving it out leaves, and placing it beside an unaligned clan forms a new bloc with them. Click any other clan on the chart to switch the window to that clan, so every clan in the realm can be adjusted from the same tab. The royal clan and the Royal Kin are separate branches and can be dragged independently. Dragging a bloc's outline changes its members without touching their stances: pull it outward and the clans it sweeps over join, push it inward and the clans it passes leave. Clans placed in a bloc this way will not leave over low opinion for 10 years. The [Withdraw Divine Will](powers.md) power clears these effects, returning clans to their natural stance and letting them stay or leave on their own.
 
 The two axes divide parliament into four color-coded factions:

@@ -136,8 +136,8 @@ namespace DiplomacyOverhaul
         {
             public float lineage, voiceX, members, styleX;
             public float near, voiceY, styleY;
-            // base：各项之和截断后的值；natural：base 经政见特质约束，即不计神意时的立场
-            public float baseX, baseY, naturalX, naturalY, godX, godY, x, y;
+            // base：各项之和截断后的值，即不计神意时的立场
+            public float baseX, baseY, godX, godY, x, y;
         }
 
         static void Stance(ParliamentClan pClan, StanceContext pContext)
@@ -170,15 +170,11 @@ namespace DiplomacyOverhaul
             (p.voiceX, p.voiceY) = VoicePart(pClan, pContext);
             p.baseX = Mathf.Clamp(p.lineage + p.voiceX + p.members + p.styleX, -1f, 1f);
             p.baseY = Mathf.Clamp(p.near + p.voiceY + p.styleY, -1f, 1f);
-            p.naturalX = p.baseX;
-            p.naturalY = p.baseY;
-            Politics.Apply(clan, ref p.naturalX, ref p.naturalY);
             Branch b = pClan.branch;
             p.godX = b != null ? b.gx : 0f;
             p.godY = b != null ? b.gy : 0f;
             p.x = Mathf.Clamp(p.baseX + p.godX, -1f, 1f);
             p.y = Mathf.Clamp(p.baseY + p.godY, -1f, 1f);
-            Politics.Apply(clan, ref p.x, ref p.y);
             return p;
         }
 
@@ -190,7 +186,7 @@ namespace DiplomacyOverhaul
             return Parts(pClan, context);
         }
 
-        // 写入神意，使截断前立场落在 (pX, pY)；政见特质的约束仍在其后生效
+        // 写入神意，使立场落在 (pX, pY)
         public static void SetGod(ParliamentClan pClan, StanceParts pParts, float pX, float pY)
         {
             Branch b = pClan.branch;
