@@ -198,10 +198,6 @@ namespace DiplomacyOverhaul
             else Panel();
         }
 
-        // 本页文字按设计稿使用较重的硬阴影，名称、标题与数值用粗体
-        static RectTransform Text(Transform pParent, string pText, float pX, float pY, float pW, float pH, int pSize, Color pColor, TextAnchor pAlign, bool pBold = false) =>
-            UiKit.Text(pParent, pText, pX, pY, pW, pH, pSize, pColor, pAlign, pBold, 1f);
-
         // ---- 四象限 ----
 
         // 卡片与新增档的字号全页统一：取当前语言下全部名称都放得下的最大字号
@@ -221,7 +217,7 @@ namespace DiplomacyOverhaul
                     tags.Add(Tags(level, false));
                 }
             }
-            _nameSize = Largest(names, 9, 6, CardW - 6f, true);
+            _nameSize = Largest(names, 8, 6, CardW - 6f, true);
             _tagSize = Largest(tags, 6, 4, CardW - 5f);
             _tierSize = Largest(tiers, 6, 4, EndW + 4f);
         }

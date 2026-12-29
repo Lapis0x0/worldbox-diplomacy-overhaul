@@ -306,7 +306,7 @@ namespace DiplomacyOverhaul
             return rt;
         }
 
-        public static RectTransform Text(Transform pParent, string pText, float pX, float pY, float pW, float pH, int pSize, Color pColor, TextAnchor pAlign, bool pBold = false, float pShadow = 0.6f)
+        public static RectTransform Text(Transform pParent, string pText, float pX, float pY, float pW, float pH, int pSize, Color pColor, TextAnchor pAlign, bool pBold = false)
         {
             RectTransform rt = Box(pParent, pX, pY, pW, pH, "text");
             UnityEngine.UI.Text t = rt.gameObject.AddComponent<UnityEngine.UI.Text>();
@@ -322,7 +322,7 @@ namespace DiplomacyOverhaul
             t.text = pText;
             var shadow = rt.gameObject.AddComponent<Shadow>();
             shadow.effectColor = Hex("#151515");
-            shadow.effectDistance = new Vector2(pShadow, -pShadow);
+            shadow.effectDistance = new Vector2(0.6f, -0.6f);
             return rt;
         }
 
