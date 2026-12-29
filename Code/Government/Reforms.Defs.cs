@@ -35,6 +35,8 @@ namespace DiplomacyOverhaul
         public static readonly Fx RulerMandate = new Fx("vd_rf_e_ruler_mandate");
         public static readonly Fx LoyaltyLocalClans = new Fx("vd_rf_e_loyalty_local_clans");
         public static readonly Fx Efficiency = new Fx("vd_rf_e_efficiency");
+        public static readonly Fx Decay = new Fx("vd_rf_e_decay");
+        public static readonly Fx DecayToScar = new Fx("vd_rf_e_decay_to_scar");
     }
 
     // 一项效果：种类、数值（0 表示纯文字效果）、单位
@@ -103,12 +105,13 @@ namespace DiplomacyOverhaul
 
         public static bool RadicalQuad(int pQuad) => pQuad % 2 == 0;
         public static bool CentralQuad(int pQuad) => pQuad < 2;
-        public static int QuadOf(int pDom, int pSide) => Branches[pDom, pSide].quad;
+        // 革除积弊不属于任何象限，返回 −1
+        public static int QuadOf(int pDom, int pSide) => pDom == Relief ? -1 : Branches[pDom, pSide].quad;
         public static int DomainOf(int pDom, int pSide, int pLv) => Level(pDom, pSide, pLv).domain;
 
         // 行政效率梯度按线计：财政、地方、吏治三线集权支每级 +1 / +1 / +2，分权支取负；军制两线不参与
         public static readonly int[] Gradient = { 1, 1, 2 };
-        public static bool HasGradient(int pDom) => pDom != Army;
+        public static bool HasGradient(int pDom) => pDom != Army && pDom != Relief;
         public static int GradientOf(int pDom, int pSide, int pLv) => HasGradient(pDom) ? (pSide == R ? 1 : -1) * Gradient[pLv - 1] : 0;
 
         static ReformLevel Lv(int pDom, int pSide, int pLv, string[] pTags, params ReformEffect[] pEffects)
@@ -194,6 +197,6 @@ namespace DiplomacyOverhaul
             foreach (var pair in map) pair.Key.sources = pair.Value.ToArray();
         }
 
-        public static ReformLevel Level(int pDom, int pSide, int pLv) => Branches[pDom, pSide].levels[pLv - 1];
+        public static ReformLevel Level(int pDom, int pSide, int pLv) => pDom == Relief ? _relief : Branches[pDom, pSide].levels[pLv - 1];
     }
 }

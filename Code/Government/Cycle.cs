@@ -155,8 +155,14 @@ namespace DiplomacyOverhaul
 
         internal static float DecayOf(Kingdom pKingdom) => Decay(pKingdom);
 
-        // 改革推满削减积弊：按比例削减已有积弊
-        internal static void ScaleDecay(Kingdom pKingdom, float pFactor) => SetDecay(pKingdom, Decay(pKingdom) * pFactor);
+        // 改革削减积弊：按比例削减已有积弊，所减部分按 pToScar 转为沉疴
+        internal static void CutDecay(Kingdom pKingdom, float pShare, float pToScar = 0f)
+        {
+            float cut = Decay(pKingdom) * pShare;
+            SetDecay(pKingdom, Decay(pKingdom) - cut);
+            if (pToScar > 0f) SetScar(pKingdom, Scar(pKingdom) + cut * pToScar);
+        }
+
         static void SetScar(Kingdom pKingdom, float pValue) => pKingdom.data.set(KeyScar, Mathf.Max(0f, pValue));
 
         static readonly float[] DamageAt = { 0f, 20f, 35f, 50f, 80f, 100f, 150f, 200f };

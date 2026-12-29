@@ -19,7 +19,9 @@ namespace DiplomacyOverhaul
         // 象限：每象限两条线，每线自轴心向外依次为 1 至 3 级卡片与端点政策档；AxisW、AxisH 为象限之间留给坐标轴的宽高
         const float QuadY = Top + 23f, QuadW = 2f * QuadPad + EndW + 3f * (CardW + Gap), QuadH = 2f * QuadPad + 2f * CardH + LineGap;
         const float AxisW = RowW - 2f * QuadW, AxisH = 14f, ChartH = 2f * QuadH + AxisH;
-        const float PanelY = QuadY + ChartH + 4f;
+        // 革除积弊独占一行，位于四象限与下栏之间
+        const float ReliefY = QuadY + ChartH + 5f, ReliefH = 19f;
+        const float PanelY = ReliefY + ReliefH + 5f;
         // 疆域地图为正方形，下栏高度由它决定
         const float MapW = 128f, PanelH = MapW + 12f;
 
@@ -131,6 +133,7 @@ namespace DiplomacyOverhaul
             for (int d = 0; d < Reforms.DomainCount; d++)
                 for (int s = 0; s < 2; s++)
                     sb.Append(',').Append(Reforms.Level(_kingdom, d, s));
+            sb.Append('|').Append(Mathf.RoundToInt(Cycle.DecayOf(_kingdom))).Append(',').Append(Mathf.RoundToInt(Cycle.Scar(_kingdom)));
             if (!Reforms.Eligible(_kingdom)) return sb.ToString();
             // 各国年结错峰进行，等级不变时覆盖率与倒退也会变化
             if (_dom >= 0) sb.Append('|').Append(Mathf.RoundToInt(Reforms.Coverage(_kingdom, _dom, _side, _lv) * 1000f));
@@ -194,6 +197,7 @@ namespace DiplomacyOverhaul
                 _waning[q] = _locked ? -1 : Reforms.WaneTarget(_kingdom, q);
                 Quad(q);
             }
+            ReliefRow();
             if (_locked) LockPanel();
             else Panel();
         }
@@ -230,7 +234,7 @@ namespace DiplomacyOverhaul
             return size;
         }
 
-        static bool Waning(int pDom, int pSide) => _waning[Reforms.QuadOf(pDom, pSide)] == pDom;
+        static bool Waning(int pDom, int pSide) => pDom != Reforms.Relief && _waning[Reforms.QuadOf(pDom, pSide)] == pDom;
 
         // 坐标轴：上集权、下分权、左激进、右保守，交点为改革徽记
         static void Axes()
@@ -350,6 +354,36 @@ namespace DiplomacyOverhaul
             CardTip(card, pDom, pSide, pLv, st, cov);
         }
 
+        // 革除积弊：不分级、不属象限，右侧写明当前积弊与沉疴；边框自左向右按进度点亮
+        static void ReliefRow()
+        {
+            const int dom = Reforms.Relief;
+            ReformLevel level = Reforms.Level(dom, 0, 1);
+            bool active = !_locked && Reforms.State(_kingdom, dom, 0, 1) == ReformState.Active, selected = !_locked && _dom == dom;
+            float mid = ReliefH / 2f, cov = _locked ? 0f : Reforms.Coverage(_kingdom, dom, 0, 1);
+            RectTransform row = _locked ? Rect(_body, PadX, ReliefY, RowW, ReliefH, RowBack)
+                : Button(_body, PadX, ReliefY, RowW, ReliefH, null, () => Select(dom, 0, 1));
+            row.name = "relief";
+            Rect(row, 0f, 0f, RowW, ReliefH, RowBack).gameObject.AddComponent<Outline>().effectColor = Edge;
+            Icon(row, Reforms.Icon, 7f, mid - 6.5f, 13f).GetComponent<Image>().color = new Color(1f, 1f, 1f, _locked ? 0.3f : 1f);
+            string name = LM.Get(level.Name);
+            float x = 25f, w = Measure(name, 8, true);
+            Text(row, name, x, 0f, w + 2f, ReliefH, 8, _locked ? NameOff : Color.white, TextAnchor.MiddleLeft, true);
+            RectTransform tag = Text(row, active ? LM.Get("vd_rf_active") : Tags(level), x + w + 6f, 0f, 120f, ReliefH, 6, active ? Gold : Muted, TextAnchor.MiddleLeft);
+            if (_locked) tag.gameObject.AddComponent<CanvasGroup>().alpha = 0.5f;
+            else
+            {
+                int decay = Mathf.RoundToInt(Cycle.DecayOf(_kingdom)), scar = Mathf.RoundToInt(Cycle.Scar(_kingdom));
+                string text = Burden("vd_mandate_decay", decay) + (scar > 0 ? "   " + Burden("vd_mandate_scar", scar) : "");
+                Text(row, text, RowW - 187f, 0f, 180f, ReliefH, 7, Muted, TextAnchor.MiddleRight);
+            }
+            if (active || cov > 0f) Progress(row, cov, true, selected, RowW, ReliefH, true);
+            else if (selected) Frame(row, -2f);
+            CardTip(row, dom, 0, 1, _locked ? ReformState.Locked : ReformState.Open, cov);
+
+            string Burden(string pKey, int pValue) => LM.Get(pKey) + " <b><color=" + Tag(Bad) + ">" + pValue + "</color></b>";
+        }
+
         static readonly Color NameOff = Hex("#8d8a7c");
 
         // 卡片底面：领域图标水印、改革名与下方一行；未解锁的名称用灰字，下方一行减半
@@ -386,15 +420,15 @@ namespace DiplomacyOverhaul
         }
 
         // 进度框：暗轨打底，亮框按比例自顶端扇形显露；左侧两象限顺时针，右侧两象限逆时针
-        static void Progress(RectTransform pCard, float pFill, bool pClockwise, bool pSelected)
+        static void Progress(RectTransform pCard, float pFill, bool pClockwise, bool pSelected, float pW = CardW, float pH = CardH, bool pHorizontal = false)
         {
             Frame(pCard, -2f).GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.3f);
-            RectTransform mask = Box(pCard, -4f, -4f, CardW + 8f, CardH + 8f, "mask");
+            RectTransform mask = Box(pCard, -4f, -4f, pW + 8f, pH + 8f, "mask");
             Image img = mask.gameObject.AddComponent<Image>();
             img.sprite = White();
             img.type = Image.Type.Filled;
-            img.fillMethod = Image.FillMethod.Radial360;
-            img.fillOrigin = (int)Image.Origin360.Top;
+            img.fillMethod = pHorizontal ? Image.FillMethod.Horizontal : Image.FillMethod.Radial360;
+            img.fillOrigin = pHorizontal ? (int)Image.OriginHorizontal.Left : (int)Image.Origin360.Top;
             img.fillClockwise = pClockwise;
             img.fillAmount = Mathf.Clamp01(pFill);
             img.raycastTarget = false;

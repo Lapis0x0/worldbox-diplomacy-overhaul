@@ -1331,5 +1331,9 @@
   "vd_rf_3_1_2": "Rotation of Office",
   "vd_rf_3_1_2_desc": "Rotate local governors on a fixed term",
   "vd_rf_3_1_3": "End of Privilege",
-  "vd_rf_3_1_3_desc": "Hereditary privileges end; officials rise by results alone"
+  "vd_rf_3_1_3_desc": "Hereditary privileges end; officials rise by results alone",
+  "vd_rf_4_0_1": "Purge of Decay",
+  "vd_rf_4_0_1_desc": "Clear away long-standing abuses and restore order to local government",
+  "vd_rf_e_decay": "Decay",
+  "vd_rf_e_decay_to_scar": "A third of the decay removed becomes old wounds"
 }

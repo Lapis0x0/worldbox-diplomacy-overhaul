@@ -177,6 +177,8 @@ namespace DiplomacyOverhaul.Perf
             int fl = Reforms.Level(k, 0, 1) + 1;
             if (fl <= 3) sb.Append(" forecast=").Append(Reforms.ForecastYears(k, 0, 1, fl));
             sb.Append(" short=").Append(sh).Append(" phase=").Append(Cycle.Get(k)).Append(" eligible=").Append(Reforms.Eligible(k)).Append(" off=").Append(Reforms.Suspended(k));
+            Cycle.Governance g = Cycle.Govern(k);
+            sb.Append($" gov={g.Total:F1} cities={g.Cities:F1} ruler={g.Ruler:F1} vassals={g.Vassals:F1} people={g.People:F1} small={g.SmallLord:F1} admin={g.Admin:F1}");
             Dev.Log(sb.ToString());
         }
 

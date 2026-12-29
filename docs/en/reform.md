@@ -13,7 +13,8 @@ While policies set a realm's immediate direction through parliamentary votes, **
 - **City-by-City Rollout**: Each city takes about 4, 5 or 7 years to complete Tier I, II or III, starting from the capital; once a city completes it, the reform moves on to its neighbors. Cities that cannot be reached by land (overseas or cut off) all start once the land rollout is finished. Less opposition and higher administrative efficiency speed rollout, and larger realms take longer.
 - **Funding**: While an agenda is active, 20% of the year's tax receipts—but no less than 60 / 90 / 120 gold per year for Tier I / II / III—is drawn from the treasury after troop pay and logged under **Reforms** in the ledger.
 - **Enactment**: When every city has completed the tier, the reform is enacted: it takes effect across the realm and unlocks the next tier (or the new policy option at Tier III). A reform has no effect while it is still rolling out.
-- **Cutting Decay**: Every city that completes a tier reduces dynastic [Decay](cycle.md) in proportion to its share of the realm's population (roughly a 20% reduction across a full realm), making reform a key tool for reviving a declining empire.
+- **Cutting Decay**: Every city that completes a tier reduces dynastic [Decay](cycle.md) in proportion to its share of the realm's population (a 10% reduction across a full realm).
+- **Purge of Decay**: A special reform outside the four quadrants. Nobody opposes it, and it can be repeated. Completing it across the realm removes 40% of decay, but a third of what is removed becomes [scars](cycle.md). The heavier the decay and scars, the slower it goes, so starting early pays off. It can prolong a dynasty but not save it forever. Rulers turn to it when decay runs deep or other reforms face heavy opposition.
 
 ## Opposition, Shortfalls, and Lapses
 

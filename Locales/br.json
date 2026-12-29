@@ -1331,5 +1331,9 @@
   "vd_rf_3_1_2": "Cargo Rotativo",
   "vd_rf_3_1_2_desc": "Rodar os governadores locais em prazo fixo",
   "vd_rf_3_1_3": "Fim do Privilégio",
-  "vd_rf_3_1_3_desc": "Os privilégios hereditários acabam; oficiais sobem só por resultados"
+  "vd_rf_3_1_3_desc": "Os privilégios hereditários acabam; oficiais sobem só por resultados",
+  "vd_rf_4_0_1": "Expurgo da Decadência",
+  "vd_rf_4_0_1_desc": "Eliminar abusos antigos e restaurar a ordem no governo local",
+  "vd_rf_e_decay": "Decadência",
+  "vd_rf_e_decay_to_scar": "Um terço da decadência removida vira antigas feridas"
 }

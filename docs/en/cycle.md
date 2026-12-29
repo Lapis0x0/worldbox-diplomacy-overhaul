@@ -28,7 +28,7 @@ Once a realm enters Decline, the *Dynastic Decline* entry in the [Situations win
 ### Aging: Decay and Scars
 
 - **Decay**: Every dynasty accumulates decay over time—slower under sound governance, faster under neglect. Mild at first, decay accelerates sharply in later eras, ensuring even well-governed dynasties eventually face decline.
-- **Scars**: Each Great Rebellion a dynasty survives leaves permanent scars that bring the next decline sooner.
+- **Scars**: Each Great Rebellion a dynasty survives leaves permanent scars that bring the next decline sooner. The [Purge of Decay](reform.md) also turns part of the decay into scars.
 
 ### Wars and Territory
 

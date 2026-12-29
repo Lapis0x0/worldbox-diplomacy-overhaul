@@ -107,7 +107,13 @@ namespace DiplomacyOverhaul
                 bestNet = net;
                 bestShare = share;
             }
-            if (best >= 0) pWill = BaseWill * (1f - bestShare) + 0.5f * Mathf.Clamp01(Cycle.DecayOf(pKingdom) / UrgencyDecay);
+            float will = best >= 0 ? BaseWill * (1f - bestShare) : 0f;
+            if (PrefersRelief(pKingdom, pIgnoreCooldown, will, out float relief))
+            {
+                best = ReliefCode;
+                will = relief;
+            }
+            if (best >= 0) pWill = will + 0.5f * Mathf.Clamp01(Cycle.DecayOf(pKingdom) / UrgencyDecay);
             return best;
         }
 

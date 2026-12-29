@@ -79,12 +79,12 @@ namespace DiplomacyOverhaul
             // 标题区
             RectTransform frame = Rect(_body, LeftX, PanelY + 6f, 22f, 22f, Hex("#2c2f29"));
             frame.gameObject.AddComponent<Outline>().effectColor = Edge;
-            Icon(frame, Reforms.DomainIcons[level.domain], 3f, 3f, 16f);
+            Icon(frame, level.dom == Reforms.Relief ? Reforms.Icon : Reforms.DomainIcons[level.domain], 3f, 3f, 16f);
             Text(_body, LM.Get(level.Name), LeftX + 28f, PanelY + 4f, 200f, 14f, 12, Gold, TextAnchor.MiddleLeft, true);
             Text(_body, Fit(LM.Get(level.Desc), 7, LeftW - 130f), LeftX + 28f, PanelY + 18.5f, LeftW - 130f, 10f, 7, Muted, TextAnchor.MiddleLeft);
             (string verdict, Color vc) = Verdict(st);
             float right = LeftX + LeftW, infoX = LeftX + 28f + Measure(LM.Get(level.Name), 12, true) + 8f;
-            Resistance(level, st, infoX, right - Measure(verdict, 9, true) - 6f - infoX);
+            if (level.dom != Reforms.Relief) Resistance(level, st, infoX, right - Measure(verdict, 9, true) - 6f - infoX);
             if (verdict.Length > 0) Text(_body, verdict, right - 160f, PanelY + 4f, 160f, 14f, 9, vc, TextAnchor.MiddleRight, true);
             float effectW = Buttons(st, right, PanelY + 22f) - LeftX - 6f;
             Effects(level, LeftX, PanelY + 30.5f, effectW);
@@ -117,14 +117,15 @@ namespace DiplomacyOverhaul
             { "vd_rf_e_guard_quota", "iconArmy" }, { "vd_rf_e_local_quota", "iconArmy" }, { "vd_rf_e_governance", "iconVillages" },
             { "vd_rf_e_overreach", "iconStewardship" }, { "vd_rf_e_efficiency", "iconStewardship" }, { "vd_rf_e_vassal_favor", "iconDiplomacy" },
             { "vd_rf_e_integration", "vd_integ_unity" }, { "vd_rf_e_independence", "vd_power_incite_independence" }, { "vd_rf_e_ruler_mandate", "vd_power_mandate" },
-            { "vd_rf_e_no_assimilation", "iconCulture" }, { "vd_rf_e_reform_speed", "vd_gov_wreath" }, { "vd_rf_e_harsh_land", "iconSeedDesert" }
+            { "vd_rf_e_no_assimilation", "iconCulture" }, { "vd_rf_e_reform_speed", "vd_gov_wreath" }, { "vd_rf_e_harsh_land", "iconSeedDesert" },
+            { "vd_rf_e_decay", "vd_power_mandate" }, { "vd_rf_e_decay_to_scar", "vd_power_mandate" }
         };
 
         // 数值为负即为利的效果；其余效果为正即为利
-        static readonly HashSet<string> LowerIsBetter = new HashSet<string> { "vd_rf_e_works_cost", "vd_rf_e_dissent" };
+        static readonly HashSet<string> LowerIsBetter = new HashSet<string> { "vd_rf_e_works_cost", "vd_rf_e_dissent", "vd_rf_e_decay" };
 
         static bool IsGain(ReformEffect pEffect) =>
-            pEffect.value == 0f ? pEffect.key != "vd_rf_e_no_assimilation" : pEffect.value > 0f != LowerIsBetter.Contains(pEffect.key);
+            pEffect.value == 0f ? pEffect.key != "vd_rf_e_no_assimilation" && pEffect.key != "vd_rf_e_decay_to_scar" : pEffect.value > 0f != LowerIsBetter.Contains(pEffect.key);
 
         // 只列该级独有的效果，各级通用的行政效率梯度见卡片悬停；放不下时缩小字号与间距
         static void Effects(ReformLevel pLevel, float pX, float pY, float pW)
