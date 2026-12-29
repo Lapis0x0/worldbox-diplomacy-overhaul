@@ -398,7 +398,9 @@ namespace DiplomacyOverhaul
         const float LeftX = 18f, LeftW = 266f;
         const float RightX = 298f, RightW = 244f;
         const float Top = 26f;
-        const float PolicyY = Top + 43f, PolicyH = 173f, BillY = PolicyY + PolicyH + 4f;
+        // 议案区高度固定，投票名单露出约 5 行；政策区取剩余高度，放不下时滚动
+        const float BillH = 154f, BillY = H - BillH;
+        const float PolicyY = Top + 43f, PolicyH = BillY - 4f - PolicyY;
 
         static void Header(float pX, float pY, float pW, string pText, string pIcon) => UiKit.Header(_parent, pX, pY, pW, pText, pIcon);
 
