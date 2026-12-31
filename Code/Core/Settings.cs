@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using NeoModLoader.api;
 
 namespace DiplomacyOverhaul
@@ -34,7 +34,8 @@ namespace DiplomacyOverhaul
         public static bool BuildingsEnabled => Get(GroupEconomy, KeyBuildings);
         public static bool BordersEnabled => Get(GroupDisplay, "vd_borders_enabled");
 
-        static readonly Dictionary<string, bool> _cache = new Dictionary<string, bool>();
+        // 单位更新在多个线程上读取设置，首次读取即写入缓存
+        static readonly ConcurrentDictionary<string, bool> _cache = new ConcurrentDictionary<string, bool>();
 
         public static bool Get(string pGroup, string pId)
         {
