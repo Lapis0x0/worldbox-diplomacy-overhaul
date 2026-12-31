@@ -75,6 +75,7 @@ namespace DiplomacyOverhaul
         public const string Customs = "vd_pol_customs";
         public const string Migration = "vd_pol_migration";
         public const string Army = "vd_pol_army";
+        public const string Training = "vd_pol_training";
         public const string Navy = "vd_pol_navy";
         public const string Arms = "vd_pol_arms";
         public const string War = "vd_pol_war";
@@ -194,6 +195,12 @@ namespace DiplomacyOverhaul
             Add(new Policy
             {
                 id = Army, tab = PolicyTab.Military, axis = PolicyAxis.Central, count = 4, icon = "ui/Icons/iconArmy", crown = true,
+                shown = _ => Military.On,
+                lean = (k, pc) => (Is(pc, "militarist") ? PersonalityLean : 0f) + Crown(pc)
+            });
+            Add(new Policy
+            {
+                id = Training, tab = PolicyTab.Military, axis = PolicyAxis.Central, count = 4, icon = "ui/Icons/iconWarfare",
                 shown = _ => Military.On,
                 lean = (k, pc) => (Is(pc, "militarist") ? PersonalityLean : 0f) + Crown(pc)
             });
@@ -404,6 +411,11 @@ namespace DiplomacyOverhaul
                 case Army:
                     rows.Add(("vd_eff_guard_share", Percent(Guard.RateOf(pOption))));
                     break;
+                case Training:
+                    if (DiplomacyOverhaul.Training.Experience(pOption) == 0) break;
+                    rows.Add(("vd_eff_training_cost", (100f * DiplomacyOverhaul.Training.Cost(pOption)).ToString("0.#")));
+                    rows.Add(("vd_eff_guard_experience", Signed(DiplomacyOverhaul.Training.Experience(pOption))));
+                    break;
                 case Arms:
                     rows.Add(("vd_eff_arms_budget", Percent(Armory.BudgetRate(pOption))));
                     if (Buildings.On) rows.Add(("vd_eff_works_budget", Percent(1f - Armory.BudgetRate(pOption))));
@@ -467,7 +479,7 @@ namespace DiplomacyOverhaul
                 factor *= 1f + Situations.DamagePercent(k) / 100f;
                 factor *= 1f - Treasury.Penalty(__instance);
                 factor *= Armory.WeaponFactor(__instance);
-                if (!__instance.asset.is_boat && __instance.isWarrior()) factor *= Reforms.UnitDamageFactor(__instance);
+                if (!__instance.asset.is_boat && __instance.isWarrior()) factor *= Reforms.UnitDamageFactor(__instance) * Training.DamageFactor(__instance);
                 if (factor != 1f) __instance.stats["damage"] *= factor;
             }
             catch (Exception e) { Isolation.Report("单位伤害倍数", e); }

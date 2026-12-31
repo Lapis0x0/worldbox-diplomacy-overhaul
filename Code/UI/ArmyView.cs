@@ -89,6 +89,8 @@ namespace DiplomacyOverhaul
             {
                 string text = ArmyOrderText.Of(SelectedMetas.selected_army, out string color, out string key);
                 if (text != null) __instance.showStatRow(key, text, color, MetaType.None, -1L, true, "iconArmy");
+                Army army = SelectedMetas.selected_army;
+                if (army != null) __instance.showStatRow("vd_army_level", Training.AverageLevel(army).ToString("0.0"), "#F3F3F3", MetaType.None, -1L, true, "iconLevels");
             }
             catch (Exception e) { Safety.Fail(Sys.Interface, "军队窗口命令行", e); }
         }

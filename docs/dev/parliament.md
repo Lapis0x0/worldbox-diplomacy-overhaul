@@ -129,6 +129,15 @@
 
 **兵制**（分权 → 集权）：非首都城市编入[禁军](military.md#禁军)的兵额比例（贵族私兵 0%、有限义务 25%、均衡动员 50%、中央军团 75%），首都恒为 100%。贵族私兵下地方军沿用原版主动进攻，其余三档以戍边为主。
 
+**军事训练**（分权 → 集权）：每年以军费储备外的余款训练禁军，规则见[训练与等级](military.md#训练与等级)：
+
+| 选项 | 每名禁军年度经费 | 每名禁军年度经验 |
+|---|---|---|
+| 停止训练 | 0 | 0 |
+| 基础训练（默认） | 0.05 金币 | 10 |
+| 常规训练 | 0.125 金币 | 25 |
+| 严格训练 | 0.25 金币 | 50 |
+
 **海军方针**（保守 → 激进）：每座港口运输船上限与陆上单位伤害（陆权优先 1 艘 / +15%、海陆并重 2 艘 / 0%、海权优先 4 艘 / −15%）。造船仍消耗原版资源；上限调低时不拆毁既有船只，仅停建补船；玩家跨海运兵临时调用的船只不受此上限限制（见[战争与军队](military.md#跨海与补员)）。
 
 ### 外交
@@ -164,6 +173,7 @@
 | 教化政策 | 1 | 主导者外交 −0.3；异族居民比例 × 1 向因俗而治偏移；王室按全国异族居民比例 × 0.5 向同文同教偏移 |
 | 移民政策 | 1 | 掌权氏族向扩充首都偏移 0.3，其余势力向重建地方偏移 0.3；空缺比例 = `max(0, 1 − 拥挤程度) × min(1, 容量 ÷ 31)`，各方按首都以外空缺比例最高的城市 × 0.5 向重建地方偏移，掌权氏族另按首都空缺比例 × 0.5 向扩充首都偏移 |
 | 兵制 | 1 | 主导者尚武 +0.3；王室向集权偏移 0.3，其余向分权偏移 0.3 |
+| 军事训练 | 1 | 主导者尚武 +0.3；王室向集权偏移 0.3，其余向分权偏移 0.3 |
 | 海军方针 | 0 | `(临海城比例 − 0.5) × 1.2`（多港偏海权，内陆偏陆权） |
 | 外交路线 | 0.5 | 主导者尚武 +0.3、外交 −0.3；暴躁/嗜血 +0.3；和平/温和 −0.3 |
 | 附庸政策 | 1 | 主导者外交 −0.3；主导者诚实、和平或温和 −0.2 |
@@ -250,7 +260,7 @@
 | `Perf/Dev/ParlDev.cs` | 开发命令 `parl` |
 
 持久化键：
-- `kingdom.data`：`vd_pol_tax`、`vd_pol_territory`、`vd_pol_office`、`vd_pol_customs`、`vd_pol_migration`、`vd_pol_army`、`vd_pol_navy`、`vd_pol_arms`、`vd_pol_war`、`vd_pol_vassals`、`vd_pol_overlord`（国家政体直接读写 `vd_gov_form`）、`vd_parl_next`、`vd_parl_dissolved`、`vd_bill_policy`、`vd_bill_option`、`vd_bill_player`、`vd_bill_proposer`、`vd_policy_lock_<政策 id>`、`vd_tribute_restored`、`vd_bill_rejected`（`政策=选项@年份` 分号分隔）。立场与恩怨键见[支系](branches.md#数据)。
+- `kingdom.data`：`vd_pol_tax`、`vd_pol_territory`、`vd_pol_office`、`vd_pol_customs`、`vd_pol_migration`、`vd_pol_army`、`vd_pol_training`、`vd_pol_navy`、`vd_pol_arms`、`vd_pol_war`、`vd_pol_vassals`、`vd_pol_overlord`（国家政体直接读写 `vd_gov_form`）、`vd_parl_next`、`vd_parl_dissolved`、`vd_bill_policy`、`vd_bill_option`、`vd_bill_player`、`vd_bill_proposer`、`vd_policy_lock_<政策 id>`、`vd_tribute_restored`、`vd_bill_rejected`（`政策=选项@年份` 分号分隔）。立场与恩怨键见[支系](branches.md#数据)。
 - `city.data`：`vd_leader_clan`（世袭用前任氏族）、`vd_merit_leader`（唯才是举任命者）。
 - `actor.data`：`vd_clan_gen`（距最近在任祖先代数，在任为 0，缺省按 1）。
 

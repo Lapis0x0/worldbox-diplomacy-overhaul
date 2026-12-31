@@ -88,6 +88,17 @@ Sets the share of each non-capital city's soldier cap drafted into the central [
 | Balanced Levy | 50% | Balanced central and local forces |
 | Central Legions | 75% | Military power heavily concentrated in the Guard |
 
+### Military Training
+
+Sets how much the realm spends each year on training the Guard. Funds come only from money above the military reserve; when that falls short, training shrinks in proportion. Each level raises a soldier's health and damage by 5%, and training can bring the Guard up to level 10.
+
+| Option | Yearly Funds per 100 Guards | Yearly Experience per Guard |
+|---|---|---|
+| No Training | 0 | 0 |
+| Basic Training (default) | 5 gold | 10 |
+| Regular Training | 12.5 gold | 25 |
+| Rigorous Training | 25 gold | 50 |
+
 ### Naval Doctrine
 
 Trades land combat damage for maritime transport capacity. Transports carry cannons to bombard coasts and ferry armies across water.

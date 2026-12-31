@@ -36,6 +36,7 @@ namespace DiplomacyOverhaul
             (Sys.Reform, "Reforms", Reforms.YearEnd),
             (Sys.Economy, "Migration", k => Migration.Update(k)),
             (Sys.Economy, "Ledger", Ledger.CloseYear),
+            (Sys.Military, "Training", Training.YearEnd),
             (Sys.Military, "Armory", Armory.YearEnd),
             (Sys.Economy, "Buildings", Buildings.YearEnd),
             (Sys.Economy, "Works", Works.YearEnd),

@@ -20,7 +20,8 @@ namespace DiplomacyOverhaul
             Works,
             Lost,
             Reform,
-            Migration
+            Migration,
+            Training
         }
 
         static readonly int Count = System.Enum.GetValues(typeof(Flow)).Length;
