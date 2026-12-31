@@ -159,13 +159,13 @@ namespace DiplomacyOverhaul
             Add(new Policy
             {
                 id = Office, tab = PolicyTab.Domestic, axis = PolicyAxis.Radical, icon = "ui/Icons/iconLeaders",
-                lean = (k, pc) => (pc.Local ? -OfficeLocal : OfficeRuler) + OfficePromoted * pc.promoted
+                lean = (k, pc) => (Is(pc, "administrator") ? PersonalityLean : 0f) + (pc.Local ? -OfficeLocal : OfficeRuler) + OfficePromoted * pc.promoted
             });
             Add(new Policy
             {
                 id = Territory, tab = PolicyTab.Domestic, axis = PolicyAxis.Central, icon = "ui/Icons/iconVillages",
                 shown = k => !DiplomacyOverhaul.Vassals.IsVassal(k),
-                lean = (k, pc) => (Is(pc, "administrator") ? PersonalityLean : 0f) - TerritoryFar * pc.far
+                lean = (k, pc) => (Is(pc, "administrator") ? PersonalityLean : Is(pc, "diplomat") ? -PersonalityLean : 0f) - TerritoryFar * pc.far
                     - (pc.cadet ? TerritoryCadet : 0f) - (pc.ruling && !Government.IsRepublic(k) ? TerritoryRoyal : 0f)
             });
             Add(new Policy
@@ -183,7 +183,7 @@ namespace DiplomacyOverhaul
             Add(new Policy
             {
                 id = Customs, tab = PolicyTab.Domestic, axis = PolicyAxis.Central, icon = "ui/Icons/iconCulture",
-                lean = (k, pc) => -CustomsForeign * pc.foreign + (pc.ruling ? CustomsUnify * Parliament.KingdomForeign(k) : 0f)
+                lean = (k, pc) => (Is(pc, "diplomat") ? -PersonalityLean : 0f) - CustomsForeign * pc.foreign + (pc.ruling ? CustomsUnify * Parliament.KingdomForeign(k) : 0f)
             });
             Add(new Policy
             {
@@ -222,7 +222,7 @@ namespace DiplomacyOverhaul
             {
                 id = Vassals, tab = PolicyTab.Diplomacy, axis = PolicyAxis.Central, icon = "ui/Icons/iconKingdomList",
                 shown = k => DiplomacyOverhaul.Vassals.GetVassals(k).Count > 0,
-                lean = (k, pc) => -Mild(pc)
+                lean = (k, pc) => (Is(pc, "diplomat") ? -PersonalityLean : 0f) - Mild(pc)
             });
             Add(new Policy
             {

@@ -17,7 +17,7 @@ Determines who fills vacant city lordships, reshaping parliament's clan composit
 | Option | Appointee | Admin. Efficiency | Political Effect |
 |---|---|---|---|
 | Hereditary Office | Member of the previous lord's clan | −5 | Provincial clans keep their cities and seats |
-| Royal Kin First | Royal family preferred (*Seniority* in republics) | 0 | Expands Royal Kin representation |
+| Royal Kin First | Royal family preferred (*Seniority* in republics) | −5 | Expands Royal Kin representation |
 | Meritocracy | Most capable candidate nationwide, regardless of birth | +5 | Continuously creates new clans |
 
 ### Land Grants

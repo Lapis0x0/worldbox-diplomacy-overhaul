@@ -25,7 +25,13 @@ namespace DiplomacyOverhaul
             Core.Upsert(AssetManager.tooltips, new TooltipAsset { id = TipId, callback = ShowTip });
         }
 
-        static float Office(Kingdom pKingdom) => Offset(pKingdom, Policies.Office);
+        // 默认档亦有扣减，议会关闭时须单独归零
+        static float Office(Kingdom pKingdom)
+        {
+            Policy p = Policies.Get(Policies.Office);
+            if (p == null || !Settings.ParliamentEnabled) return 0f;
+            return p.Get(pKingdom) == Policies.Merit ? PolicyStep : -PolicyStep;
+        }
 
         static float Territory(Kingdom pKingdom) => Offset(pKingdom, Policies.Territory);
 

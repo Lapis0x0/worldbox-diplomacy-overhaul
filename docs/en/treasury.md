@@ -16,7 +16,7 @@ Administrative efficiency measures how effectively central directives reach prov
 
 | Policy | Lowers | Baseline | Raises |
 |---|---|---|---|
-| [Appointments](policies.md#appointments) | Hereditary Office −5 | Royal Kin First | Meritocracy +5 |
+| [Appointments](policies.md#appointments) | Hereditary Office −5, Royal Kin First −5 | — | Meritocracy +5 |
 | [Land Grants](policies.md#land-grants) | Feudalism −5 | Limited Grants | Direct Rule +5 |
 
 | Range | Tier |
