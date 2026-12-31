@@ -457,7 +457,6 @@ namespace DiplomacyOverhaul
                 ReformLevel level = Reforms.Level(pDom, pSide, pLv);
                 var lines = new List<(string, string, string)>();
                 foreach ((string label, string value) in EffectRows(pDom, pSide, pLv)) lines.Add((label, value, Tag(Ink)));
-                if (pLv == 3) lines.Add(("vd_rf_reward", LM.Get(Reforms.Branches[pDom, pSide].rewardKey), Tag(Gold)));
                 if (pState != ReformState.Locked && pCoverage > 0f)
                     lines.Add(("vd_rf_coverage", Mathf.RoundToInt(pCoverage * 100f) + "%", Tag(Gold)));
                 UiTip.Show(pCard.gameObject, level.Name, level.Desc, lines);
