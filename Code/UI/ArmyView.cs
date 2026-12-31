@@ -82,6 +82,9 @@ namespace DiplomacyOverhaul
     [HarmonyPatch(typeof(ArmyWindow), nameof(ArmyWindow.showStatsRows))]
     static class Patch_ArmyWindowOrder
     {
+        // 精锐程度由低至高：灰、白、绿、蓝、金
+        static readonly string[] QualityColors = { "#A8A89C", "#F3F3F3", "#8FE07A", "#5FC8FF", "#FFD84A" };
+
         static void Postfix(ArmyWindow __instance)
         {
             if (!Safety.On(Sys.Interface)) return;
@@ -90,7 +93,9 @@ namespace DiplomacyOverhaul
                 string text = ArmyOrderText.Of(SelectedMetas.selected_army, out string color, out string key);
                 if (text != null) __instance.showStatRow(key, text, color, MetaType.None, -1L, true, "iconArmy");
                 Army army = SelectedMetas.selected_army;
-                if (army != null) __instance.showStatRow("vd_army_level", Training.AverageLevel(army).ToString("0.0"), "#F3F3F3", MetaType.None, -1L, true, "iconLevels");
+                if (army == null) return;
+                int quality = Training.Quality(army);
+                __instance.showStatRow("vd_army_quality", LM.Get("vd_army_quality_" + quality), QualityColors[quality], MetaType.None, -1L, true, "iconLevels");
             }
             catch (Exception e) { Safety.Fail(Sys.Interface, "军队窗口命令行", e); }
         }

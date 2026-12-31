@@ -90,14 +90,14 @@ Sets the share of each non-capital city's soldier cap drafted into the central [
 
 ### Military Training
 
-Sets how much the realm spends each year on training the Guard. Funds come only from money above the military reserve; when that falls short, training shrinks in proportion. Each level raises a soldier's health and damage by 5%, and training can bring the Guard up to level 10.
+Sets how much the realm spends each year on training the Guard. Funds come only from money above the military reserve; when that falls short, training shrinks in proportion. Each level raises a soldier's health and damage by 5%, and training can bring the Guard up to level 10. The army window rates each army's *Army Quality* by average level: Poorly Trained, Drilled, Well-Trained, Battle-Hardened, or Veteran Elite.
 
 | Option | Yearly Funds per 100 Guards | Yearly Experience per Guard |
 |---|---|---|
 | No Training | 0 | 0 |
-| Basic Training (default) | 5 gold | 10 |
-| Regular Training | 12.5 gold | 25 |
-| Rigorous Training | 25 gold | 50 |
+| Routine Drill (default) | 5 gold | 10 |
+| Regular Exercises | 12.5 gold | 25 |
+| Professional Army | 25 gold | 50 |
 
 ### Naval Doctrine
 
