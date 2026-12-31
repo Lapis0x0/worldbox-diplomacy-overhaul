@@ -9,7 +9,7 @@ namespace DiplomacyOverhaul
         const int MaxLevel = 10;
         const float CostPerExperience = 0.005f;
         const float DamagePerLevel = 0.05f;
-        // 精锐程度第 2 至第 5 档所需的平均等级
+        // 军队素质第 2 至第 5 档所需的平均等级
         static readonly float[] QualityLevels = { 1.5f, 3f, 5f, 8f };
         static readonly int[] YearlyExperience = { 0, 10, 25, 50 };
 
@@ -45,7 +45,7 @@ namespace DiplomacyOverhaul
             return Randy.randomChance(pValue - whole) ? whole + 1 : whole;
         }
 
-        // 军队精锐程度，0 至 4 档
+        // 军队素质，0 至 4 档
         internal static int Quality(Army pArmy)
         {
             float level = AverageLevel(pArmy);

@@ -82,7 +82,7 @@ namespace DiplomacyOverhaul
     [HarmonyPatch(typeof(ArmyWindow), nameof(ArmyWindow.showStatsRows))]
     static class Patch_ArmyWindowOrder
     {
-        // 精锐程度由低至高：灰、白、绿、蓝、金
+        // 军队素质由低至高：灰、白、绿、蓝、金
         static readonly string[] QualityColors = { "#A8A89C", "#F3F3F3", "#8FE07A", "#5FC8FF", "#FFD84A" };
 
         static void Postfix(ArmyWindow __instance)
