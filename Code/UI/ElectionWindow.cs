@@ -12,10 +12,8 @@ namespace DiplomacyOverhaul
         public const string IconPath = "ui/Icons/iconCrown";
         const float W = ParliamentWindow.W, H = 330f;
         const float LeftX = 18f, LeftW = 266f, RightX = 298f, RightW = 244f, Top = 26f;
-        const int ZonePx = 4;
 
-        static readonly Color Sea = Hex("#2f5f9e");
-        static readonly Color Land = Hex("#6f7662");
+        static readonly Color Sea = Hex("#2b548c");
         static readonly Color Vacant = Hex("#bfbfb8");
 
         static KingdomTabWindow _shell;
@@ -82,17 +80,6 @@ namespace DiplomacyOverhaul
             _detail.Rebuild(DetailKey(city), _kingdom.id, () => BuildDetail(city));
         }
 
-        static long Highlight
-        {
-            get
-            {
-                City hover = FindCity(_hover);
-                Actor o = hover != null ? Owner(hover) : null;
-                if (o != null && o.hasClan()) return o.clan.id;
-                return _clan;
-            }
-        }
-
         static string ClanName(Clan pClan) => pClan != null ? pClan.name : "";
 
         static string Age(Actor pActor) => LM.Get("vd_election_age").Replace("$age$", pActor.getAge().ToString());
@@ -102,7 +89,7 @@ namespace DiplomacyOverhaul
             var sb = new StringBuilder("r").Append(_kingdom.id).Append('|');
             Actor king = _kingdom.king;
             sb.Append(king != null && king.isAlive() ? king.data.id : -1).Append('|').Append(Regime.YearsToElection(_kingdom)).Append('|');
-            sb.Append(_pick).Append('|').Append(Highlight).Append('|').Append(string.Join(",", _expanded)).Append('|').Append(Blocs.Raw(_kingdom)).Append('|');
+            sb.Append(_pick).Append('|').Append(_clan).Append('|').Append(string.Join(",", _expanded)).Append('|').Append(Blocs.Raw(_kingdom)).Append('|');
             if (e != null)
             {
                 foreach (Candidate c in e.candidates) sb.Append(c.actor.data.id).Append(':').Append(c.votes).Append(':').Append(c.actor.getName()).Append(',');
@@ -137,7 +124,7 @@ namespace DiplomacyOverhaul
             {
                 Candidate c = e.candidates[i];
                 long id = c.actor.data.id;
-                RectTransform card = Button(_left, LeftX + i * (cw + 4f), y, cw, cardH, Slot, () => { _pick = id; Refresh(); });
+                RectTransform card = Button(_left, LeftX + i * (cw + 4f), y, cw, cardH, Slot, () => { _pick = _pick == id ? -1 : id; Refresh(); });
                 Avatar(card, c.actor, (cw - 26f) / 2f, 5f, 26f);
                 Text(card, Fit(c.actor.getName(), 7, cw - 6f), 0f, 33f, cw, 10f, 7, Color.white, TextAnchor.MiddleCenter);
                 if (c.bloc != null) Text(card, Fit(Blocs.Name(c.bloc), 6, cw - 6f), 0f, 43f, cw, 8f, 6, ParliamentWindow.BlocColor(c.bloc), TextAnchor.MiddleCenter);
@@ -162,14 +149,19 @@ namespace DiplomacyOverhaul
                 order.AddRange(backers);
             }
             List<Vector3> seats = SeatLayout(Parliament.TotalSeats(e.clans), aw, ah, out float size);
+            var owners = new long[seats.Count];
             int s = 0;
             foreach (ParliamentClan pc in order)
             {
                 Color color = ClanColor(e.votes[pc].clan.clan);
-                float alpha = Highlight < 0 || Highlight == pc.clan.id ? 1f : 0.25f;
+                float alpha = _clan < 0 || _clan == pc.clan.id ? 1f : 0.25f;
                 for (int i = 0; i < pc.seats && s < seats.Count; i++, s++)
+                {
                     Swatch(area, seats[s].x - size / 2f, seats[s].y - size / 2f, size, color, alpha);
+                    owners[s] = pc.clan.id;
+                }
             }
+            ParliamentWindow.PointClicks(area, seats, owners, size, SelectClan);
             float rx = aw + 14f, rw = LeftW - rx - 6f;
             string winnerName = e.winner.actor.getName();
             float nameH = Measure(winnerName, 8) <= rw ? 10f : 20f;
@@ -224,8 +216,8 @@ namespace DiplomacyOverhaul
                 float dx = bloc != null ? indent : 0f;
                 long id = pc.clan.id;
                 Candidate c = e.votes[pc];
-                RectTransform row = Button(list, 0f, ry, LeftW - 6f, rowH, null, () => { _clan = _clan == id ? -1 : id; Refresh(); });
-                if (Highlight == id) Rect(row, 0f, 0f, LeftW - 6f, rowH, new Color(1f, 1f, 1f, 0.08f));
+                RectTransform row = Button(list, 0f, ry, LeftW - 6f, rowH, null, () => SelectClan(id));
+                if (_clan == id) Rect(row, 0f, 0f, LeftW - 6f, rowH, new Color(1f, 1f, 1f, 0.08f));
                 Swatch(row, 6f + dx, 3f, 5f, ClanColor(pc.clan), 1f);
                 Text(row, Fit(ClanName(pc.clan), 6, 120f - dx), 16f + dx, 0f, 124f - dx, rowH, 6, Ink, TextAnchor.MiddleLeft);
                 Text(row, pc.seats.ToString(), 140f, 0f, 28f, rowH, 6, Gold, TextAnchor.MiddleRight);

@@ -69,7 +69,7 @@ Located on the third tab on the left of the kingdom window:
 
 - **Republics**: Displays the current consul, years until the next election, projected vote counts, and each clan's voting intention (blocs are grouped and expandable). Includes **Hold Election Now** and **Appoint Consul** buttons for direct intervention.
 - **Monarchies**: Displays the current monarch and the line of succession, with royal-clan vassal rulers listed after domestic royal members.
-- **Fief Map**: Colors each city by its ruling clan; hovering reveals the clan's cities and seat count.
+- **Fief Map**: Colors each city by its ruling clan. Hover to see the city lord and the clan's cities and seat count; click a city or a seat on the left to highlight that clan, and click again to clear it.
 
 ## Player Intervention and Settings
 

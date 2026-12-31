@@ -185,6 +185,9 @@ namespace DiplomacyOverhaul
             float[] shore = Distance(t => _owner[t] != Water), realm = Distance(t => _owner[t] > 0), coast = Distance(t => _owner[t] == Water);
             float[] outside = Distance(t => _owner[t] <= 0);
             float shallow = Mathf.Max(1f, _scale * 0.5f), shelf = Mathf.Max(2f, _scale * 1.25f), rim = _scale >= 4 ? 1.5f : 1f;
+            // 两岸均为本国的窄河不描国界：邻近没有离岸更远的像素即为窄河
+            float narrow = Mathf.Max(1.5f, _scale * 0.5f);
+            float[] open = Distance(t => realm[t] > narrow);
             var cells = new List<int>[cities.Count + 1];
             for (int i = 1; i < cells.Length; i++) cells[i] = new List<int>();
             for (int t = 0; t < n; t++)
@@ -195,7 +198,7 @@ namespace DiplomacyOverhaul
                     cells[own].Add(t);
                     _edge[t] = outside[t] <= 1f ? (byte)2 : OtherCity(t) ? (byte)1 : (byte)0;
                 }
-                else if (realm[t] <= rim) _px[t] = Rim;
+                else if (realm[t] <= rim && (own != Water || open[t] <= narrow + 0.5f)) _px[t] = Rim;
                 else if (own == Water) _px[t] = shore[t] <= shallow ? Shallow : shore[t] <= shelf ? Shelf : Deep;
                 else _px[t] = coast[t] <= 1f ? Shore : Land;
             }

@@ -51,95 +51,33 @@ namespace DiplomacyOverhaul
             return sb.ToString();
         }
 
-        static Texture2D _texture;
-        static City[] _cells;
-        static Color[] _cellColors;
-        static long[] _cellClans;
-        static int _zx0, _zy0, _zw, _zh;
-        static float _scale;
+        static readonly RealmMap _realm = new RealmMap();
+        static bool _drawn;
         static readonly Dictionary<long, GameObject> _marks = new Dictionary<long, GameObject>();
         static long _appliedHighlight = -2, _appliedCity = -2;
 
         static void BuildMap()
         {
             _marks.Clear();
-            _cells = null;
+            _drawn = false;
             _appliedHighlight = _appliedCity = -2;
             float y = Top + 23f, h = MapH;
             RectTransform slot = Sliced(_map, Slot, RightX, y, RightW, h);
-            Rect(slot, 3f, 3f, RightW - 6f, h - 6f, Sea);
-
-            var owner = new Dictionary<TileZone, City>();
-            foreach (City c in _kingdom.getCities())
-            {
-                foreach (TileZone z in c.zones) owner[z] = c;
-            }
-            if (owner.Count == 0) return;
-            int x0 = int.MaxValue, x1 = int.MinValue, y0 = int.MaxValue, y1 = int.MinValue;
-            foreach (TileZone z in owner.Keys)
-            {
-                x0 = Mathf.Min(x0, z.x); x1 = Mathf.Max(x1, z.x);
-                y0 = Mathf.Min(y0, z.y); y1 = Mathf.Max(y1, z.y);
-            }
-            float aspect = (RightW - 10f) / (h - 10f);
-            int zw = x1 - x0 + 5, zh = y1 - y0 + 5;
-            if (zw < zh * aspect) zw = Mathf.CeilToInt(zh * aspect);
-            else zh = Mathf.CeilToInt(zw / aspect);
-            _zx0 = (x0 + x1) / 2 - zw / 2;
-            _zy0 = (y0 + y1) / 2 - zh / 2;
-            _zw = zw;
-            _zh = zh;
-
-            var colors = new Dictionary<City, Color>();
-            var clans = new Dictionary<City, long>();
-            foreach (City c in _kingdom.getCities())
-            {
-                Actor o = Owner(c);
-                colors[c] = o != null && o.hasClan() ? ClanColor(o.clan) : Vacant;
-                clans[c] = OwnerClan(c);
-            }
-            ZoneCalculator zones = World.world.zone_calculator;
-            _cells = new City[zw * zh];
-            _cellColors = new Color[zw * zh];
-            _cellClans = new long[zw * zh];
-            for (int zy = 0; zy < zh; zy++)
-            for (int zx = 0; zx < zw; zx++)
-            {
-                int i = zy * zw + zx;
-                TileZone z = zones.getZone(_zx0 + zx, _zy0 + zy);
-                City city = null;
-                if (z != null && owner.TryGetValue(z, out city))
-                {
-                    _cells[i] = city;
-                    _cellColors[i] = colors[city];
-                    _cellClans[i] = clans[city];
-                }
-                else
-                {
-                    _cellColors[i] = z == null || z.tiles_with_ground * 2 < z.tiles_with_liquid ? Sea : Land;
-                    _cellClans[i] = -1;
-                }
-            }
-            if (_texture != null) Object.Destroy(_texture);
-            _texture = new Texture2D(zw * ZonePx, zh * ZonePx, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-
-            _scale = Mathf.Min((RightW - 6f) / _texture.width, (h - 6f) / _texture.height);
-            float mw = _texture.width * _scale, mh = _texture.height * _scale;
-            float ox = (RightW - mw) / 2f, oy = (h - mh) / 2f;
-            Sprite sprite = Sprite.Create(_texture, new UnityEngine.Rect(0, 0, _texture.width, _texture.height), new Vector2(0.5f, 0.5f), 100f);
-            RectTransform img = Picture(slot, sprite, ox, oy, mw, mh);
-            Image image = img.GetComponent<Image>();
-            image.preserveAspect = false;
+            float mw = RightW - 6f, mh = h - 6f;
+            RectTransform box = Rect(slot, 3f, 3f, mw, mh, Sea);
+            // 仅在打开窗口、疆域或城主氏族变化时执行，强制重建以反映地形改动
+            if (!_realm.Build(_kingdom, mw / mh, true)) return;
+            _drawn = true;
+            RectTransform img = Box(box, 0f, 0f, mw, mh, "map");
+            RawImage image = img.gameObject.AddComponent<RawImage>();
+            image.texture = _realm.texture;
             image.raycastTarget = true;
             img.gameObject.AddComponent<MapPointer>();
 
             foreach (City c in _kingdom.getCities())
             {
-                WorldTile t = c.getTile();
-                if (t == null || t.zone == null) continue;
-                float cx = ox + ((t.zone.x - _zx0) * ZonePx + ZonePx / 2f) * _scale;
-                float cy = oy + mh - ((t.zone.y - _zy0) * ZonePx + ZonePx / 2f) * _scale;
-                RectTransform mark = Box(slot, cx - 6f, cy - 6f, 12f, 12f, "mark");
+                Vector2 at = _realm.Point(c);
+                RectTransform mark = Box(box, at.x * mw - 6f, (1f - at.y) * mh - 6f, 12f, 12f, "mark");
                 if (c.isCapitalCity()) Icon(mark, IconPath, 1f, 1f, 10f);
                 else Swatch(mark, 4f, 4f, 4f, Ink, 1f);
                 _marks[c.id] = Frame(mark, -1f).gameObject;
@@ -150,36 +88,23 @@ namespace DiplomacyOverhaul
 
         static void ApplyMap()
         {
-            if (_cells == null) return;
-            long hl = Highlight;
+            if (!_drawn) return;
+            long hl = _clan;
             City shown = ShownCity();
             long shownId = shown != null ? shown.id : -1;
             if (hl == _appliedHighlight && shownId == _appliedCity) return;
             if (hl != _appliedHighlight)
             {
-                int tw = _zw * ZonePx;
-                var pixels = new Color32[tw * _zh * ZonePx];
-                for (int zy = 0; zy < _zh; zy++)
-                for (int zx = 0; zx < _zw; zx++)
+                var paints = new RealmMap.CityPaint[_realm.cities.Count];
+                for (int i = 0; i < paints.Length; i++)
                 {
-                    int i = zy * _zw + zx;
-                    City mine = _cells[i];
-                    Color color = _cellColors[i];
-                    if (mine != null && hl >= 0 && _cellClans[i] != hl) color = Color.Lerp(color, Edge, 0.6f);
-                    Color border = Color.Lerp(color, Color.black, 0.5f);
-                    bool left = mine != null && Cell(zx - 1, zy) != mine;
-                    bool right = mine != null && Cell(zx + 1, zy) != mine;
-                    bool down = mine != null && Cell(zx, zy - 1) != mine;
-                    bool up = mine != null && Cell(zx, zy + 1) != mine;
-                    for (int py = 0; py < ZonePx; py++)
-                    for (int px = 0; px < ZonePx; px++)
-                    {
-                        bool edge = (px == 0 && left) || (px == ZonePx - 1 && right) || (py == 0 && down) || (py == ZonePx - 1 && up);
-                        pixels[(zy * ZonePx + py) * tw + zx * ZonePx + px] = edge ? border : color;
-                    }
+                    City c = _realm.cities[i];
+                    Actor o = Owner(c);
+                    Color color = o != null && o.hasClan() ? ClanColor(o.clan) : Vacant;
+                    if (hl >= 0 && OwnerClan(c) != hl) color = Color.Lerp(color, Edge, 0.6f);
+                    paints[i].dark = color;
                 }
-                _texture.SetPixels32(pixels);
-                _texture.Apply();
+                _realm.Paint(paints);
             }
             foreach (KeyValuePair<long, GameObject> m in _marks)
             {
@@ -189,15 +114,11 @@ namespace DiplomacyOverhaul
             _appliedCity = shownId;
         }
 
-        static City Cell(int pX, int pY) => pX < 0 || pY < 0 || pX >= _zw || pY >= _zh ? null : _cells[pY * _zw + pX];
-
-        // 将左上角原点、y 向下坐标转换为区块网格索引（纹理 y 轴向上）。
-        internal static City CityAt(Vector2 pPoint)
+        // 归一化坐标，左下为原点
+        internal static City CityAt(Vector2 pNorm)
         {
-            if (_cells == null) return null;
-            int zx = Mathf.FloorToInt(pPoint.x / _scale / ZonePx);
-            int zy = Mathf.FloorToInt((_zh * ZonePx - pPoint.y / _scale) / ZonePx);
-            return Cell(zx, zy);
+            City c = _drawn ? _realm.CityAt(pNorm) : null;
+            return c != null && c.isAlive() && c.kingdom == _kingdom ? c : null;
         }
 
         internal static void Hover(City pCity)
@@ -208,11 +129,30 @@ namespace DiplomacyOverhaul
             Refresh();
         }
 
+        // 点击城市选中其氏族，再次点击同一座城或点击空白处取消
         internal static void Click(City pCity)
         {
-            long clan = OwnerClan(pCity);
-            _clan = pCity == null || clan == _clan ? -1 : clan;
-            if (pCity != null) _city = pCity.id;
+            bool off = pCity == null || pCity.id == _city;
+            _city = off ? -1 : pCity.id;
+            _clan = off ? -1 : OwnerClan(pCity);
+            Refresh();
+        }
+
+        // 自席位或名单选中氏族时，聚焦其议席最多的城
+        static void SelectClan(long pClan)
+        {
+            bool off = pClan == _clan;
+            _clan = off ? -1 : pClan;
+            _city = -1;
+            int best = -1;
+            if (!off)
+                foreach (City c in _kingdom.getCities())
+                {
+                    int seats = OwnerClan(c) == pClan ? Parliament.CitySeats(c) : -1;
+                    if (seats <= best) continue;
+                    best = seats;
+                    _city = c.id;
+                }
             Refresh();
         }
 
@@ -275,7 +215,7 @@ namespace DiplomacyOverhaul
         {
             var rt = (RectTransform)transform;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, pScreen, _camera, out Vector2 local)) return null;
-            return ElectionWindow.CityAt(new Vector2(local.x, -local.y));
+            return ElectionWindow.CityAt(UnityEngine.Rect.PointToNormalized(rt.rect, local));
         }
 
         public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e)

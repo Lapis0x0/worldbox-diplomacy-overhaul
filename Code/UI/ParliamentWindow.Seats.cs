@@ -221,7 +221,7 @@ namespace DiplomacyOverhaul
                         owners[s] = pc.Key;
                     }
                 }
-            PointClicks(area, seats, owners, size);
+            PointClicks(area, seats, owners, size, Select);
             RingNames(area, arcs, ring, rOut + 5f);
 
             string label, text;
@@ -326,7 +326,7 @@ namespace DiplomacyOverhaul
             }
         }
 
-        static void PointClicks(RectTransform pArea, List<Vector3> pSeats, long[] pOwners, float pSize)
+        internal static void PointClicks(RectTransform pArea, List<Vector3> pSeats, long[] pOwners, float pSize, System.Action<long> pSelect)
         {
             Image hit = pArea.GetComponent<Image>();
             if (hit == null)
@@ -349,7 +349,7 @@ namespace DiplomacyOverhaul
                     float d = Vector2.Distance(point, pSeats[i]);
                     if (d < bestDist) { bestDist = d; best = i; }
                 }
-                if (best >= 0) Select(pOwners[best]);
+                if (best >= 0) pSelect(pOwners[best]);
             });
             trigger.triggers.Add(click);
         }
