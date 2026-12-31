@@ -18,6 +18,9 @@ namespace DiplomacyOverhaul
         // 原版每级仅提高生命，此处按同一幅度提高士兵伤害。在并行任务中调用，仅读取字段
         public static float DamageFactor(Actor pActor) => 1f + DamagePerLevel * (pActor.data.level - 1);
 
+        // 交战或受强邻威胁，掌权氏族据此决定是否支持加强训练
+        public static bool Pressed(Kingdom pKingdom) => World.world.wars.hasWars(pKingdom) || Treasury.Threatened(pKingdom);
+
         public static void YearEnd(Kingdom pKingdom)
         {
             if (!Military.On) return;

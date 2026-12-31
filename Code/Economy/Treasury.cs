@@ -23,7 +23,7 @@ namespace DiplomacyOverhaul
         const float ThreatRatio = 1.5f;
 
         public static int Reserve(Kingdom pKingdom) =>
-            Reserve(pKingdom, !World.world.wars.hasWars(pKingdom) && GuardAI.StrongestNeighbor(pKingdom, out float power) != null && Threatened(pKingdom, power));
+            Reserve(pKingdom, !World.world.wars.hasWars(pKingdom) && Threatened(pKingdom));
 
         public static int Reserve(Kingdom pKingdom, bool pThreatened)
         {
@@ -33,6 +33,9 @@ namespace DiplomacyOverhaul
             else if (pThreatened) reserve *= ThreatReserve;
             return Mathf.CeilToInt(reserve);
         }
+
+        // 接壤的最强异阵营邻国实力超过本国 1.5 倍
+        public static bool Threatened(Kingdom pKingdom) => GuardAI.StrongestNeighbor(pKingdom, out float power) != null && Threatened(pKingdom, power);
 
         public static bool Threatened(Kingdom pKingdom, float pNeighborPower) => pNeighborPower > Vassals.Power(pKingdom) * ThreatRatio;
 

@@ -202,7 +202,7 @@ namespace DiplomacyOverhaul
             {
                 id = Training, tab = PolicyTab.Military, axis = PolicyAxis.Central, count = 4, icon = "ui/Icons/iconWarfare",
                 shown = _ => Military.On,
-                lean = (k, pc) => (Is(pc, "militarist") ? PersonalityLean : 0f) + Crown(pc)
+                lean = (k, pc) => (Is(pc, "militarist") ? PersonalityLean : 0f) + (!pc.Local && DiplomacyOverhaul.Training.Pressed(k) ? CrownLean : -CrownLean)
             });
             Add(new Policy
             {
