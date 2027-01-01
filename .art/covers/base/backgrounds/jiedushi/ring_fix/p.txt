@@ -1,0 +1,7 @@
+This is an enlarged detail of a pixel art painting: in a dark storm sky two pale, half transparent colossal figures made of cloud look down at the golden light of a palace below them. Repaint ONLY these two figures, in the same places, the same size, the same pale misty blue-grey cloud colours, just as faint and far away as now, with the same thin warm light from below, melting into the clouds below the shoulders. No hands.
+
+LEFT: the old court official. He stays the same man, bald high forehead, grey topknot with a pin, long thin white moustache and beard, sly narrow eyes, calculating smile. But his nose is wrong, long and pointed like a witch's: give him a normal, broad, blunt, rounded old man's nose, short, seen from the front, not reaching below the upper lip. 
+
+RIGHT: the hooded man is replaced by a powerful palace EUNUCH of the Tang court: a smooth, pale, full, round face WITHOUT any beard or moustache, the only beardless one; soft double chin, thin high brows, heavy half-closed eyelids looking down, a small closed, knowing smile; a black gauze court cap with two short soft ribbons, a plain high round collar; over his shoulder lie the long white hairs of a horsetail whisk. Quiet, polite and dangerous. Not a woman, not comical.
+
+Style: chunky WorldBox pixel characters, faces of a few large flat blocks of colour, crisp stair-stepped edges, same pixel size as the picture. Everything else, clouds, sky, city, palace, light, stays exactly as it is. No text, no frame.
