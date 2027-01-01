@@ -1,0 +1,9 @@
+This is a finished pixel art key art. It lies on a wider canvas, and some areas are flat empty grey: a strip at the far left, a strip at the far right, and one large area in the lower right. Paint ONLY the grey areas, so that the picture simply continues there as if it had always been complete. Everything that is not grey stays exactly as it is.
+
+LOWER RIGHT area: the calm landscape simply goes on. The turquoise river flows on toward us past the little boat and the pink blossoming tree and turns away behind the hill; at its banks green meadow and a few low bushes; the white marble base and the steps of the palace terrace at the right are completed, with green rice terraces below. The sandy road comes from the grey area at the lower right and leads up to the four small soldiers with the red banner. Along the whole bottom edge lies a low ridge of dark slate-blue rocks with a thin warm golden rim of light, the same rocks as at the left of the area. NO people, no emperor, no soldiers, no general, no banner, no animals, no carts in this area; nothing large, nothing that draws the eye.
+
+FAR LEFT strip: the same dark night sky with a few stars and soft clouds, the dark violet mountains, the dark steppe, and the plain dark empty ground below. No riders, no new tents, no moon.
+
+FAR RIGHT strip: the same clouds and green hills run on, the great wall goes on climbing over the hills to the right, the palace hall with its golden roof and white terrace is completed, green terraces and dark rocks below. No new main building, no people, no banner.
+
+Same coarse pixel grid, same pixel size, same limited colours, same light, crisp stair-stepped edges. No grey left, no seams, no frame, no text.

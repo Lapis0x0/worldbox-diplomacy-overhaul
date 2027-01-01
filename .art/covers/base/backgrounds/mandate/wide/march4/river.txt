@@ -1,0 +1,11 @@
+Wide cinematic pixel art painting, 16:9. Theme: the Mandate of Heaven goes west.
+
+The picture shows exactly three things.
+1. A great river that falls from the top right corner of the sky and sweeps in one single mighty curve down and away to the left horizon: one broad band, in only three flat tones, smooth, heavy, unstoppable. 2. High at its source, where the river begins, one looks twice and sees that it is the falling sleeve of a colossal goddess; only her calm profile, shoulder and arm emerge from the empty light sky, in tones hardly darker than the sky itself. 3. One single tiny sailing boat on the river, alone, riding down its steepest part to the west.
+Colours: a bright, wide, empty sky of pale celadon green, the river golden ochre, the desert below one flat pale sand. Broad daylight, no night. Mood: immense, generous, free.
+
+STRICT ECONOMY. The picture contains ONLY the things named above and nothing else. No crowd, no onlookers, no emperor, no palace, no city, no pagoda, no trees, no blossoms, no birds, no extra ribbons, no swirling ornamental clouds, no patterns on the cloth, no jewellery except one plain hairpin. Everything is built from a handful of very large, simple, flat shapes; the whole picture could be cut out of paper in about a dozen pieces. At least half of the surface is one calm, open field of colour. Its freedom lies in ONE huge movement that runs through the whole width in a single breath, not in quantity. It must be understood in one second and as a tiny thumbnail.
+
+TECHNIQUE. Like the official WorldBox illustrations in the reference sheets (their pixel craft only, not their content): coarse, strict pixel grid as if painted at about 240 pixels wide and enlarged with nearest-neighbour; flat colours, crisp stair-stepped edges, at most 12 colours. The face is small, simple and quiet, a few pixels, sculptural like an old stone figure; never an anime or comic face. Imperial Chinese world, nothing Japanese.
+
+Not allowed: smooth gradients, anti-aliasing, blur, photographic or 3D rendering, generic mobile-game look, any text, letters, numbers, logos, watermarks, frames or borders.

@@ -1,0 +1,11 @@
+Wide cinematic pixel art painting, 16:9. Theme: the Mandate of Heaven goes west.
+
+The picture shows exactly three things.
+1. Xihe, who drives the sun: a small, upright, calm figure of a woman standing on the back of ONE immense Chinese dragon, holding one rein. 2. The dragon: one single, unbroken, gigantic S-curve rushing from the right edge to the left edge, simple as a river, its body mostly in flat colour with hardly any scales, its head low and stretched forward. 3. Behind her, half hidden by the dragon's back, the gigantic round sun, one flat disc that fills a third of the height. Beneath them nothing but one long flat line of desert horizon. 
+Colours: a vast flat vermilion-orange sky, the sun pale yellow, the dragon deep wine-dark, the figure white. Mood: unstoppable, hot, majestic.
+
+STRICT ECONOMY. The picture contains ONLY the things named above and nothing else. No crowd, no onlookers, no emperor, no palace, no city, no pagoda, no trees, no blossoms, no birds, no extra ribbons, no swirling ornamental clouds, no patterns on the cloth, no jewellery except one plain hairpin. Everything is built from a handful of very large, simple, flat shapes; the whole picture could be cut out of paper in about a dozen pieces. At least half of the surface is one calm, open field of colour. Its freedom lies in ONE huge movement that runs through the whole width in a single breath, not in quantity. It must be understood in one second and as a tiny thumbnail.
+
+TECHNIQUE. Like the official WorldBox illustrations in the reference sheets (their pixel craft only, not their content): coarse, strict pixel grid as if painted at about 240 pixels wide and enlarged with nearest-neighbour; flat colours, crisp stair-stepped edges, at most 12 colours. The face is small, simple and quiet, a few pixels, sculptural like an old stone figure; never an anime or comic face. Imperial Chinese world, nothing Japanese.
+
+Not allowed: smooth gradients, anti-aliasing, blur, photographic or 3D rendering, generic mobile-game look, any text, letters, numbers, logos, watermarks, frames or borders.

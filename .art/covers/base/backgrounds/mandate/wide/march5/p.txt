@@ -1,0 +1,13 @@
+Wide cinematic pixel art painting, 16:9. Theme: the Mandate of Heaven goes west; a colossal goddess of a Chinese empire carries the sun into the night, and her own body is the border between night and day.
+
+The FIRST picture is the composition sketch: keep its layout, its one enormous free stride from right to left, the sweep of robe and train running off the right edge in a single breath, the small sun in the outstretched hand, the large calm night at the left, the tiny walker with his camel on the bare curved ridge. It is only a flat cut-out; now PAINT it.
+The SECOND picture shows how it should be painted: its depth, its brushwork, its glowing light from the sun on cheek, arm and folds, the half-transparent cloth in which stars still shine, its quiet sculptural face. Do not copy its composition, its village, its fires, its cart or its rocks.
+The third sheet shows the official WorldBox pixel craft.
+
+Paint her of light and wind: clear and firm at the face, the hand, the forward knee and foot; toward the right the robe loosens in long, broad, confident strokes and turns without any border into the morning sky itself, so that one cannot say where cloth ends and dawn begins. The night before her is deep and alive, with a few stars and very soft, broad strokes of wind, otherwise empty. Under her trailing hem the dark earth just begins to warm. The ridge is a simple dark shape. She is fully and modestly robed in a Tang dress with one wide sleeve, high knot of hair with a plain pin.
+
+Colours: deep teal-blue night; apricot, pale gold, milky white and a breath of rose for the morning. Mood: daring, free, warm, like taking a deep breath.
+
+Only these things: the goddess, the sun, the night, the morning, the ridge, one man and one camel (four legs, correct anatomy). No crowd, no buildings, no trees, no flowers, no birds, no separate fluttering ribbons, no ornament, no scattered curls of cloud. Large shapes first, detail only where the light falls. One idea, understood in a second, worth looking at for an hour.
+
+Coarse, strict, visible pixel grid as if painted at about 300 pixels wide and enlarged with nearest-neighbour, crisp stair-stepped edges, a limited palette with several tones of each hue for real volume and atmosphere; not flat vector poster art, not anime. Imperial Chinese world, nothing Japanese. No text, no logo, no frame.

@@ -1,0 +1,11 @@
+Square cover painting for "Diplomacy Overhaul", a mod for the god game WorldBox about kingdoms, vassals, treaties, parliaments and dynasties. It stands for the whole game, not for one event.
+
+Scene: {画面}
+Palette: {配色与光线}
+
+Composition for a square: one clear, simple overall shape that is recognisable at 200 pixels wide; the subject lies in the upper two thirds. Generous, uncluttered, pleasant to look at for a long time.
+Title area: the lowest third over the whole width is quiet and darker ground, water, table edge or shade without any important detail, because a title will lie there.
+
+STYLE. The first reference sheet shows OFFICIAL WorldBox illustrations: match their hand-pixelled technique: a coarse strict pixel grid, as if painted at about 240 pixels wide and enlarged with nearest-neighbour; flat shapes of colour with crisp stair-stepped edges; a limited, harmonious palette of 20 to 28 colours; solid, well observed forms; clear depth between foreground, middle distance and background. The light is natural, soft and quiet. The mood is calm, dignified and inviting, like the title screen of a classic grand strategy game: balanced, timeless, not dramatic. Colours are clear, natural and slightly muted, never sugary, never yellowed.
+
+Not allowed: action, fighting, fire, explosions, storms, screaming or grimacing faces, close-up faces, blood, harsh rim light, neon glow, oversaturated colours; smooth gradients, anti-aliasing, blur, photographic or 3D rendering, generic mobile-game look, any text, letters, numbers, logos, watermarks, frames or borders.

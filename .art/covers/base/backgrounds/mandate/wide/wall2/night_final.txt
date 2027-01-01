@@ -1,0 +1,5 @@
+The first picture is an enlarged detail of a pixel art painting: a khan in a dark cloak on a white horse in the snow, seen from behind at a slant. The horse is drawn wrongly: it has five legs, a body that is far too short, no hindquarters and no tail, and two eyes on one side. Repaint ONLY the horse and the rider's leg correctly. The second picture shows a horse and rider in the same pose drawn correctly: follow its anatomy.
+
+Correct horse: standing still, facing right; exactly FOUR legs, two hind legs under round full hindquarters at the left, two front legs under the chest at the right; a long enough back; a pale tail hanging down and blown a little to the left; one eye, two ears, simple bridle. The rider sits in the middle of its back, one bent leg with a boot in the stirrup.
+
+Everything else stays exactly the same: the place and size of the rider and of the horse's head, the fur hat, the fur collar, the dark cloak streaming to the left with its orange rim light, the colours, the light, the pink haze, the snow, the same pixel size with crisp stair-stepped edges. The horse is pale grey in shade with the same thin light rim. No text, no frame.
