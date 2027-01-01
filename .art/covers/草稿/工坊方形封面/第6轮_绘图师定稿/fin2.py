@@ -2,7 +2,7 @@ from PIL import Image,ImageFilter
 import numpy as np
 C="/Users/shizhiyun/Documents/Git/worldbox-diplomacy-overhaul/.art/covers/"
 # 标题：去掉火漆印，补回 L 右侧和下方的黑边
-t=np.array(Image.open(C+"base/title_layer.png").convert("RGBA")); H,W=t.shape[:2]
+t=np.array(Image.open(C+"标题/title_layer.png").convert("RGBA")); H,W=t.shape[:2]
 rgb=t[...,:3].astype(int); t[380:,1328:]=0; t[560:,1300:]=0
 lit=(t[...,3]>128)&(t[...,:3].max(2)>75); lit[:, :1240]=False; lit[:330]=False
 ring=np.array(Image.fromarray((lit*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(37)))>0

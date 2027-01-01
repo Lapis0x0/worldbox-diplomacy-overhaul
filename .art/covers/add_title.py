@@ -15,7 +15,7 @@ TITLE_W, LEFT, BOTTOM = 1010, 88, 62  # 标题宽度、左边距、下边距
 if len(sys.argv) < 3:
     raise SystemExit(__doc__)
 out, srcs = sys.argv[1], sys.argv[2:]
-title = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "base", "title_layer.png"))
+title = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "标题", "title_layer.png"))
 os.makedirs(out, exist_ok=True)
 
 cols = min(len(srcs), 4)

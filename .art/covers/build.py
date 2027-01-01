@@ -5,8 +5,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 COVERS = [
-    (".art/covers/diplomacy_source.png", "preview.png"),
-    (".art/covers/performance_source.png", "packages/performance-overhaul/preview.png"),
+    (".art/covers/定稿/封面/外交大修_工坊封面原图.png", "preview.png"),
+    (".art/covers/定稿/封面/性能大修_工坊封面原图.png", "packages/performance-overhaul/preview.png"),
 ]
 
 

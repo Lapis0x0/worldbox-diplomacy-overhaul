@@ -1,12 +1,12 @@
 import sys,os
 from PIL import Image
 import numpy as np
-src="/Users/shizhiyun/Documents/Git/worldbox-diplomacy-overhaul/.art/covers/base/square6/mapmaker_blue_final.png"
+src="/Users/shizhiyun/Documents/Git/worldbox-diplomacy-overhaul/.art/covers/定稿/封面/外交大修_绘图师方图_无标题底图.png"
 o=Image.open(src).convert("RGB").transpose(Image.FLIP_LEFT_RIGHT).crop((0,0,2048,1536)); X0=2736-2048
 if sys.argv[1]=="prep":
     c=Image.new("RGB",(2736,1536),(128,128,128)); c.paste(o,(X0,0)); c.save("in.png"); raise SystemExit
 o=np.array(o).astype(float); OG=o.mean(2); C="/Users/shizhiyun/Documents/Git/worldbox-diplomacy-overhaul/.art/covers/"
-T=Image.open(C+"base/title_layer.png"); T=T.resize((1010,round(T.height*1010/T.width)),Image.LANCZOS); S=Image.new("RGB",(2000,1130))
+T=Image.open(C+"标题/title_layer.png"); T=T.resize((1010,round(T.height*1010/T.width)),Image.LANCZOS); S=Image.new("RGB",(2000,1130))
 for i in range(4):
     p=f"w_{i}.png"
     if not os.path.exists(p): continue
