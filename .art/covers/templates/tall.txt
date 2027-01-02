@@ -1,4 +1,4 @@
-Portrait cover art (2:3) for the BASE GAME MOD "Diplomacy Overhaul" for WorldBox: rival monarchs, treaties, vassals, parliaments, dynasties that rise and fall. The third reference is its current, older cover: keep only its emblems as identity marks: a BLUE banner with a white LION, a RED banner with a white EAGLE, a parchment treaty with a round red wax seal. Do not copy its layout.
+Portrait cover art (2:3) for the BASE GAME MOD "Diplomacy Overhaul" for WorldBox: rival monarchs, treaties, vassals, parliaments, dynasties that rise and fall. The third reference only shows how the emblems look: a BLUE banner with a white LION, a RED banner with a white EAGLE. Use an emblem only where the scene names it; no scroll and no wax seal unless the scene names them.
 
 Scene: {画面}
 Palette: {主色调} dominate; the burning accent is {亮色与光源}.

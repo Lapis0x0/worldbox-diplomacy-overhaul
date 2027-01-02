@@ -1,0 +1,39 @@
+Wide cinematic key art (16:9, landscape) for the BASE GAME MOD "Diplomacy Overhaul" for WorldBox: rival monarchs, treaties, vassals, parliaments, dynasties that rise and fall. The third reference only shows how the emblems look (blue banner with a white lion, red banner with a white eagle); use an emblem only where the scene names it. No scroll and no wax seal unless the scene names them.
+
+Scene: Crown against church. The camera stands INSIDE a dark gothic cathedral, at the back of the nave, and looks towards the altar; the whole picture is the interior. Behind the altar the huge stained-glass window is bursting: a colossal king with shaggy red hair, a big hooked nose, a heavy jaw, a fur-collared crimson cloak and a jewelled gold crown thrusts his head and one huge hand through it from the night outside, leaning down over the altar, scowling, shards of red, blue, green and gold glass flying around his crown. Right below his chin, on the altar steps, stands a tiny old bishop in a plain white robe and a tall mitre, leaning on a thin crosier, completely unafraid, one open palm raised against the king: stop; he is smaller than the king's nose. In the foreground the dark silhouettes of the congregation of many peoples in their pews, seen from behind, all looking up.
+Palette: near-black indigo stone, with the jewel colours of the glass; the burning accent is the golden blaze of light that pours in around the king's head.
+
+Composition for a wide screen: the main subject is colossal, instantly readable as a tiny thumbnail; the scene fills the whole width. Epic contrast of tiny and colossal, strong depth, one clear focal point, not cluttered. A picture a player wants as wallpaper.
+The lower left corner is a calm, darker part of the scene itself, without faces.
+
+STYLE (most important). The first reference sheet shows OFFICIAL WorldBox illustrations. Match them exactly: hand-pixelled illustration on a coarse strict pixel grid, as if painted at about 240 pixels wide and enlarged with nearest-neighbour; big flat shapes of colour with crisp stair-stepped edges; a very limited palette of 16 to 24 colours built from ONE dominant hue plus ONE burning accent; strong dramatic lighting with thick rim light along silhouettes; dark, heavy, confident shadows; slightly grotesque, characterful, cartoonish figures with chunky hands and strong noses; lots of depth between foreground, middle and background. It must feel like the box art of a grand strategy game expansion drawn by the WorldBox artist: bold, cool, iconic, readable as a tiny thumbnail. The second reference sheet shows how WorldBox draws its peoples (elf, human king, frog folk, orc, dwarves, sheep folk): keep that character design language, but do not copy those pictures.
+
+Not allowed: smooth gradients, anti-aliasing, blur, photographic or 3D rendering, generic mobile-game look, any text, letters, numbers, logos, watermarks, frames or borders.
+
+
+
+===== 第 2 步：去掉两面旗（只贴回旗子所在的两块） =====
+
+Edit this picture. Remove both hanging banners completely, with their poles, cords and tassels: the blue one with the lion on the left and the red one with the eagle on the right. Where they hung, continue what is behind them: dark indigo gothic stone wall, pillars and blind arches in the same shadow, same coarse pixel grid and same colours as the stone around them. Hang nothing else there. Keep everything else exactly as it is: the king, the crown, the glass, the bishop, the altar, the statues, the congregation, the framing.
+
+
+===== 第 3 步：主教转身、青蛙背影（青蛙取自这一步） =====
+
+Edit this picture. Change ONLY two small figures; everything else stays exactly as it is, in the same place.
+
+1. The bishop on the altar steps. The king is deeper in the scene, behind the altar, so the bishop must face INTO the picture, towards the king, with his back to the congregation and to us. Redraw him at the same spot, same size, same height, same white robe with gold trim and tall mitre, in a three-quarter view FROM BEHIND: we see his back, the back of the white cape with one gold cross on it, the back of the mitre; his head is turned up to the right towards the king's face, so only the edge of his cheek, nose and white beard show. His LEFT hand, on the left side of the picture, holds the golden crosier upright. His RIGHT arm, on the right side of the picture, is stretched up and forward towards the king: stop. We see the BACK of this right hand, never the palm: four fingers together pointing up, and the thumb sticks out on the LEFT side of the hand, towards his own head.
+
+2. The frog person in the pews at the lower left, next to the big pillar. He also looks at the altar, seen strictly from behind, like his neighbours: a wide, smooth, flat green frog head, symmetrical, with two round eye bulges on top, one left and one right, seen from the back as plain green domes with a golden rim light. No eye, no pupil, no mouth, no ear visible. Under it the shoulders of his grey-purple cloak. Same size and place as now.
+
+Same coarse strict pixel grid, same flat colours, crisp stair-stepped edges, same golden rim light. No banners.
+
+
+===== 第 4 步：裁出主教一块（576x432）放大 4 倍，按原图颗粒重画，再缩回贴上。图 1 为原图裁块，图 2 为第 3 步裁块 =====
+
+Both pictures are the same small detail of a pixel-art painting, enlarged four times with nearest-neighbour, so its square pixels are now big visible blocks.
+
+Picture 1 is the original and the only authority for the pixel style: look at how its bishop is built from big square blocks of flat colour, with stepped edges, almost no thin lines, no dark outlines, a face made of a handful of blocks, a hand made of a few blocks, strong warm yellow rim light and mauve shadows.
+Picture 2 shows the right pose, but it was drawn with much too fine lines.
+
+Redraw Picture 1 with the bishop in the pose of Picture 2: seen from behind in three-quarter view, back of the white cape with a gold cross, mitre from behind, face almost hidden, only brow, big nose and white beard in lost profile looking up right; left hand on the left holds the golden crosier; right arm stretched up to the right, back of the hand towards us, fingers up, thumb on the left side of the hand.
+Draw him with exactly the same block size as the bishop, candles and altar of Picture 1: every block about 18 pixels wide in this enlargement. Nothing on him may be thinner than one block: no fine lines between the fingers, no fine beard strands, no thin contour lines, no smooth curves. Simplify like a sprite: few colours, big shapes. Everything around him stays exactly as in Picture 1, same position and same framing.

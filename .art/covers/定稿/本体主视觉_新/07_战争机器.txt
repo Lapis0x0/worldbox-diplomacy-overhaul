@@ -1,0 +1,20 @@
+Wide cinematic key art (16:9, landscape) for the BASE GAME MOD "Diplomacy Overhaul" for WorldBox: rival monarchs, treaties, vassals, parliaments, dynasties that rise and fall. The third reference is another picture of the same series: match its sense of a giant, one dark heavy mass with a burning rim of light, far too big for the picture, and its calm.
+
+Scene: The price of war. An empty suit of knight's armour, as big as a mountain, leans down over a golden wheat field and a tiny village, resting its weight on one iron fist. Its back and shoulders fill the sky and run out of the picture. There is nobody in it: the visor hangs open on darkness, and in that darkness, small as a candle flame, stands a king at a steering wheel, looking out over the land to the horizon. Through a long crack in the breastplate glows a warm light, with the minute silhouettes of hundreds of people turning a wheel. In the field below a few peasants have stopped their harvest and look up.
+Palette: storm grey and dark iron, almost black, dominate; the burning accent is the low golden sun on the edge of the armour and in the wheat.
+
+Composition for a wide screen: the main subject is colossal, instantly readable as a tiny thumbnail; the scene fills the whole width. Epic contrast of tiny and colossal, strong depth, one clear focal point, not cluttered. A picture a player wants as wallpaper.
+The lower left corner is a calm, darker part of the scene itself, without faces.
+
+STYLE (most important). The first reference sheet shows OFFICIAL WorldBox illustrations. Match them exactly: hand-pixelled illustration on a coarse strict pixel grid, as if painted at about 240 pixels wide and enlarged with nearest-neighbour; big flat shapes of colour with crisp stair-stepped edges; a very limited palette of 16 to 24 colours built from ONE dominant hue plus ONE burning accent; strong dramatic lighting with thick rim light along silhouettes; dark, heavy, confident shadows; slightly grotesque, characterful, cartoonish figures with chunky hands and strong noses; lots of depth between foreground, middle and background. It must feel like the box art of a grand strategy game expansion drawn by the WorldBox artist: bold, cool, iconic, readable as a tiny thumbnail. The second reference sheet shows how WorldBox draws its peoples (elf, human king, frog folk, orc, dwarves, sheep folk): keep that character design language, but do not copy those pictures.
+
+Not allowed: smooth gradients, anti-aliasing, blur, photographic or 3D rendering, generic mobile-game look, any text, letters, numbers, logos, watermarks, frames or borders.
+
+
+
+===== 第三张参考图：定稿/节度使/01_跪着的巨人.png =====
+
+===== 第 2 步：裁出胸口裂缝一块（576x432）放大 4 倍，把端枪似的小人改成推木杠的劳工，缩回贴上 =====
+
+This is a small detail of a pixel-art painting, enlarged four times with nearest-neighbour, so its square pixels are big visible blocks. Inside a glowing crack in a giant's armour, rows of tiny dark silhouettes work on ledges beside a big wheel. They look like soldiers aiming rifles. Redraw only these little figures as medieval labourers: on every ledge they lean forward in a row and push one long thick wooden beam with both arms, backs bent, bare heads or simple hoods; the man at the wheel grips a spoke and pulls. No guns, no hats with brims, nothing thin sticking out.
+Same size, same number, same places, same flat dark brown silhouettes against the glow, same block size of about 18 pixels; nothing thinner than one block. Everything else stays exactly as it is, same framing.
