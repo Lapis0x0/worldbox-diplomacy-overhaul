@@ -33,6 +33,8 @@ if missing:
 PY
 echo "✓ JSON"
 
+tools/i18n.py check || fail "其他语言的译文没同步，按 release skill 的「同步译文」处理"
+
 build=$(dotnet build -nologo -v q 2>&1 || true)
 echo "$build" | grep -q "Build succeeded" || { echo "$build" | grep -E " error " >&2; fail "编译没通过"; }
 echo "✓ 编译"

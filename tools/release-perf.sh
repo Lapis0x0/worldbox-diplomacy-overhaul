@@ -24,10 +24,10 @@ import json, sys
 src = sys.argv[1]
 for f in ["mod.json", "default_config.json"]:
     json.load(open(f"{src}/{f}", encoding="utf-8"))
-loc = {l: json.load(open(f"{src}/Locales/{l}.json", encoding="utf-8")) for l in ["ch", "cz", "en", "br"]}
+loc = {l: json.load(open(f"{src}/Locales/{l}.json", encoding="utf-8")) for l in ["ch", "cz", "en", "br", "ru", "tr"]}
 if loc["ch"] != loc["cz"]:
     sys.exit("ch.json 和 cz.json 内容不一致")
-for l in ["en", "br"]:
+for l in ["en", "br", "ru", "tr"]:
     missing = sorted(set(loc["ch"]) ^ set(loc[l]))
     if missing:
         sys.exit(f"ch.json 和 {l}.json 的 key 不一致: " + ", ".join(missing))
